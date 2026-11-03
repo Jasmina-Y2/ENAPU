@@ -1,2 +1,104 @@
-/* For information on how to create your own theme, please refer to:
-http://ionicframework.com/docs/theming/ */
+/**
+ * Ionic con Paleta de Colores Minimalista Unity
+ * Diseñado en modo iOS con estética limpia y moderna
+ */
+
+:root {
+  /* ========================================================
+   * PALETA OFICIAL MINIMALISTA UNITY
+   * ======================================================== */
+  
+  /* Primary: Unity Accent Blue (#228be6) */
+  --ion-color-primary: #228be6;
+  --ion-color-primary-rgb: 34, 139, 230;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-shade: #1c7ed6;
+  --ion-color-primary-tint: #339af0;
+
+  /* Secondary: Unity Cyan (#00b4d8) */
+  --ion-color-secondary: #00b4d8;
+  --ion-color-secondary-rgb: 0, 180, 216;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-shade: #009ec0;
+  --ion-color-secondary-tint: #1ac2e0;
+
+  /* Tertiary: Unity Dark Slate (#343a40) */
+  --ion-color-tertiary: #343a40;
+  --ion-color-tertiary-rgb: 52, 58, 64;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-shade: #2e3338;
+  --ion-color-tertiary-tint: #495057;
+
+  /* Success: Unity Play / Active Green (#37b24d) */
+  --ion-color-success: #37b24d;
+  --ion-color-success-rgb: 55, 178, 77;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-shade: #2f9e44;
+  --ion-color-success-tint: #40c057;
+
+  /* Warning: Unity Alert Amber (#f59f00) */
+  --ion-color-warning: #f59f00;
+  --ion-color-warning-rgb: 245, 159, 0;
+  --ion-color-warning-contrast: #000000;
+  --ion-color-warning-shade: #d9822b;
+  --ion-color-warning-tint: #fab005;
+
+  /* Danger: Unity Error Red (#e03131) */
+  --ion-color-danger: #e03131;
+  --ion-color-danger-rgb: 224, 49, 49;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-shade: #c92a2a;
+  --ion-color-danger-tint: #f03e3e;
+
+  /* Dark: Unity Deep (#191919) */
+  --ion-color-dark: #191919;
+  --ion-color-dark-rgb: 25, 25, 25;
+  --ion-color-dark-contrast: #ffffff;
+  --ion-color-dark-shade: #161616;
+  --ion-color-dark-tint: #303030;
+
+  /* Medium: Unity Inspector Muted (#868e96) */
+  --ion-color-medium: #868e96;
+  --ion-color-medium-rgb: 134, 142, 150;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-shade: #767d84;
+  --ion-color-medium-tint: #9299a0;
+
+  /* Light: Unity Surface Neutral (#f8f9fa) */
+  --ion-color-light: #f8f9fa;
+  --ion-color-light-rgb: 248, 249, 250;
+  --ion-color-light-contrast: #212529;
+  --ion-color-light-shade: #dadee2;
+  --ion-color-light-tint: #f9fafb;
+
+  /* Tipografía y Bordes Estilo iOS Minimalista */
+  --ion-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --ion-card-border-radius: 14px;
+}
+
+/* Tarjetas y Contenedores Minimalistas */
+ion-card.ios {
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  margin: 16px 12px;
+}
+
+/* Barra de Navegación iOS */
+ion-toolbar.ios {
+  --border-width: 0 0 0.55px 0;
+  --border-color: rgba(0, 0, 0, 0.12);
+}
+
+/* Botones iOS Minimalistas */
+ion-button.ios {
+  --border-radius: 10px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+/* Items del Menú Lateral */
+ion-item.selected {
+  --color: var(--ion-color-primary) !important;
+  font-weight: 600;
+}

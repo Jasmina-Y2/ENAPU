@@ -137,6 +137,24 @@ La aplicación ya cuenta con el archivo centralizado **[`src/config/api.ts`](src
 
 ---
 
+## 🎨 Paleta de Colores Minimalista Unity & Modo iOS
+
+La interfaz de usuario ha sido configurada globalmente con el modo **iOS** (`setupIonicReact({ mode: 'ios' })`) para una experiencia limpia, con bordes redondeados y tipografía moderna inspirada en el diseño minimalista del **Unity Editor**:
+
+| Color / Token Ionic | Hex | Muestra | Uso en la Aplicación |
+|---|---|---|---|
+| `--ion-color-primary` | `#228be6` | 🟦 Azul Unity Accent | Botones primarios, enlaces activos y destacados |
+| `--ion-color-secondary` | `#00b4d8` | 🔷 Cyan Unity | Indicadores de estado, acciones secundarias |
+| `--ion-color-tertiary` | `#343a40` | ⬛ Slate Oscuro | Barras de herramientas, tarjetas de inspección |
+| `--ion-color-success` | `#37b24d` | 🟩 Verde Play | Operaciones completadas, estado 'Activo' |
+| `--ion-color-warning` | `#f59f00` | 🟨 Ámbar Alert | Advertencias, operaciones en curso |
+| `--ion-color-danger` | `#e03131` | 🟥 Rojo Error | Errores, operaciones canceladas o críticas |
+| `--ion-color-dark` | `#191919` | ⬛ Deep Neutral | Textos de alto contraste y fondos oscuros |
+| `--ion-color-medium` | `#868e96` | 🔘 Gris Inspector | Textos secundarios, descripciones y subtítulos |
+| `--ion-color-light` | `#f8f9fa` | ⬜ Superficie Clara | Fondos de pantalla y tarjetas |
+
+---
+
 ## 💡 Plantilla de Ejemplo para Conectar cada `.tsx` a la API
 
 Cada compañero puede importar los endpoints directamente desde `../config/api` y consumir su servicio con `fetch`:
