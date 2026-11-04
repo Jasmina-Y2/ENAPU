@@ -26,7 +26,7 @@ import {
   refreshOutline,
   checkmarkCircleOutline,
   businessOutline,
-  cloudDoneOutline,
+  personOutline,
   layersOutline,
   boatOutline,
   locationOutline,
@@ -144,11 +144,11 @@ const Terminales: React.FC = () => {
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={cloudDoneOutline} /> Servidor Cloud
+              <IonIcon icon={personOutline} /> Encargado de Módulo
             </div>
-            <div className="min-kpi-value">Deno Deploy</div>
+            <div className="min-kpi-value">Steven Cañete</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Neon PostgreSQL Online
+              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
             </div>
           </div>
         </div>

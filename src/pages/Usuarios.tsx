@@ -27,7 +27,7 @@ import {
   checkmarkCircleOutline,
   personCircleOutline,
   shieldCheckmarkOutline,
-  lockClosedOutline,
+  personOutline,
   mailOutline,
   chevronForwardOutline,
   atOutline,
@@ -143,11 +143,11 @@ const Usuarios: React.FC = () => {
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={lockClosedOutline} /> Autenticación Cloud
+              <IonIcon icon={personOutline} /> Encargada de Módulo
             </div>
-            <div className="min-kpi-value">Deno API</div>
+            <div className="min-kpi-value">Yazmin Llacua</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Neon PostgreSQL Online
+              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
             </div>
           </div>
         </div>

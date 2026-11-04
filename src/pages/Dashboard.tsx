@@ -25,6 +25,8 @@ import {
   arrowForwardOutline,
   checkmarkCircleOutline,
   gridOutline,
+  businessOutline,
+  layersOutline,
   serverOutline,
   globeOutline,
   personOutline,
@@ -108,20 +110,20 @@ const Dashboard: React.FC = () => {
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={serverOutline} /> Base de Datos
+              <IonIcon icon={businessOutline} /> Sedes Portuarias
             </div>
-            <div className="min-kpi-value">Neon DB</div>
+            <div className="min-kpi-value">5 Terminales</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> PostgreSQL Cloud
+              <IonIcon icon={checkmarkCircleOutline} /> Cobertura Nacional
             </div>
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={globeOutline} /> Servidor Backend
+              <IonIcon icon={layersOutline} /> Gestión Portuaria
             </div>
-            <div className="min-kpi-value">Deno Deploy</div>
+            <div className="min-kpi-value">SIO y SIA</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Oak Framework Activo
+              <IonIcon icon={checkmarkCircleOutline} /> Operaciones y Finanzas
             </div>
           </div>
         </div>
