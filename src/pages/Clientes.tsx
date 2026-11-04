@@ -11,6 +11,14 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonCard,
+  IonCardHeader,
+  IonCardTitle,
+  IonCardSubtitle,
+  IonCardContent,
+  IonGrid,
+  IonRow,
+  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -19,6 +27,9 @@ import {
   peopleOutline,
   globeOutline,
   personOutline,
+  businessOutline,
+  chevronForwardOutline,
+  documentTextOutline,
 } from 'ionicons/icons';
 
 const Clientes: React.FC = () => {
@@ -119,46 +130,94 @@ const Clientes: React.FC = () => {
           debounce={150}
         />
 
-        {/* 5. Tabla de Datos Minimalista */}
-        <div className="min-table-wrapper">
-          <table className="min-table">
-            <thead>
-              <tr>
-                <th style={{ width: '8%' }}>ID</th>
-                <th style={{ width: '16%' }}>RUC</th>
-                <th style={{ width: '38%' }}>Razón Social</th>
-                <th style={{ width: '14%' }}>País</th>
-                <th style={{ width: '14%' }}>Tipo</th>
-                <th style={{ width: '10%' }}>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredClientes.map((c) => (
-                <tr key={c.id}>
-                  <td>
-                    <span className="min-badge min-badge-gray">#{c.id}</span>
-                  </td>
-                  <td>
-                    <span style={{ fontFamily: 'monospace', color: '#38bdf8' }}>{c.ruc}</span>
-                  </td>
-                  <td>
-                    <strong style={{ color: '#0f172a' }}>{c.razon_social}</strong>
-                  </td>
-                  <td>{c.pais}</td>
-                  <td>
-                    <span className="min-badge min-badge-blue">{c.tipo}</span>
-                  </td>
-                  <td>
-                    <span className="min-badge min-badge-green">
-                      <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
-                      {c.estado}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
+        <IonGrid style={{ padding: 0 }}>
+          <IonRow>
+            {filteredClientes.map((c) => (
+              <IonCol size="12" sizeMd="6" sizeLg="4" key={c.id} style={{ padding: '8px' }}>
+                <IonCard className="min-terminal-card">
+                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
+                    <div className="min-card-header-row">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div className="min-card-avatar">
+                          <IonIcon icon={businessOutline} />
+                        </div>
+                        <div>
+                          <IonCardTitle
+                            style={{
+                              fontSize: '1.05rem',
+                              fontWeight: 700,
+                              color: '#0f172a',
+                              letterSpacing: '-0.2px',
+                              margin: 0,
+                            }}
+                          >
+                            {c.razon_social}
+                          </IonCardTitle>
+                          <IonCardSubtitle
+                            style={{
+                              fontSize: '0.8rem',
+                              color: '#64748b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              marginTop: '3px',
+                            }}
+                          >
+                            <IonIcon icon={globeOutline} style={{ fontSize: '13px' }} />
+                            País: {c.pais}
+                          </IonCardSubtitle>
+                        </div>
+                      </div>
+
+                      {/* Estado */}
+                      <span className="min-badge min-badge-green">
+                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
+                        {c.estado}
+                      </span>
+                    </div>
+                  </IonCardHeader>
+
+                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
+                    {/* RUC y Tipo */}
+                    <div style={{ fontSize: '0.82rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                      <IonIcon icon={documentTextOutline} style={{ color: '#0c66e4' }} />
+                      RUC: <strong style={{ color: '#0f172a' }}>{c.ruc}</strong>
+                    </div>
+
+                    <div className="min-card-meta-chips">
+                      <span className="min-chip min-chip-blue">
+                        <IonIcon icon={peopleOutline} />
+                        {c.tipo}
+                      </span>
+                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
+                        ID #{c.id}
+                      </span>
+                    </div>
+
+                    {/* Botón Táctil */}
+                    <IonButton
+                      fill="clear"
+                      color="primary"
+                      expand="block"
+                      style={{
+                        marginTop: '12px',
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                        '--padding-start': '0',
+                        '--padding-end': '0',
+                      }}
+                      onClick={() => alert(`Ficha comercial de ${c.razon_social}`)}
+                    >
+                      Ver Cuenta Comercial
+                      <IonIcon slot="end" icon={chevronForwardOutline} />
+                    </IonButton>
+                  </IonCardContent>
+                </IonCard>
+              </IonCol>
+            ))}
+          </IonRow>
+        </IonGrid>
       </IonContent>
     </IonPage>
   );

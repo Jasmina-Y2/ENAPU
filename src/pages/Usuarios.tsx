@@ -12,6 +12,14 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonCard,
+  IonCardHeader,
+  IonCardTitle,
+  IonCardSubtitle,
+  IonCardContent,
+  IonGrid,
+  IonRow,
+  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -20,6 +28,9 @@ import {
   personCircleOutline,
   shieldCheckmarkOutline,
   lockClosedOutline,
+  mailOutline,
+  chevronForwardOutline,
+  atOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 
@@ -149,61 +160,109 @@ const Usuarios: React.FC = () => {
           debounce={150}
         />
 
-        {/* 5. Tabla de Datos Minimalista */}
-        <div className="min-table-wrapper">
-          {loading ? (
-            <div style={{ textAlign: 'center', padding: '50px 20px', color: '#94a3b8' }}>
-              <IonSpinner name="crescent" style={{ color: '#2563eb', marginBottom: '12px' }} />
-              <div>Cargando lista de usuarios...</div>
-            </div>
-          ) : error ? (
-            <div style={{ textAlign: 'center', padding: '30px 20px', color: '#ef4444' }}>
-              <div>{error}</div>
-              <IonButton fill="outline" color="primary" style={{ marginTop: '14px' }} onClick={cargarUsuarios}>
-                <IonIcon slot="start" icon={refreshOutline} />
-                Reintentar
-              </IonButton>
-            </div>
-          ) : (
-            <table className="min-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '8%' }}>ID</th>
-                  <th style={{ width: '28%' }}>Nombres y Apellidos</th>
-                  <th style={{ width: '18%' }}>Usuario</th>
-                  <th style={{ width: '24%' }}>Correo Electrónico</th>
-                  <th style={{ width: '12%' }}>Rol</th>
-                  <th style={{ width: '10%' }}>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsuarios.map((u) => (
-                  <tr key={u.id_usuario}>
-                    <td>
-                      <span className="min-badge min-badge-gray">#{u.id_usuario}</span>
-                    </td>
-                    <td>
-                      <strong style={{ color: '#0f172a' }}>{u.nombres_apellidos}</strong>
-                    </td>
-                    <td>
-                      <span style={{ color: '#94a3b8' }}>@{u.nombre_usuario}</span>
-                    </td>
-                    <td>{u.correo}</td>
-                    <td>
-                      <span className="min-badge min-badge-blue">{u.rol}</span>
-                    </td>
-                    <td>
-                      <span className="min-badge min-badge-green">
-                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
-                        {u.estado}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '60px 20px', color: '#94a3b8' }}>
+            <IonSpinner name="crescent" style={{ color: '#0c66e4', marginBottom: '12px' }} />
+            <div>Cargando lista de usuarios desde la nube...</div>
+          </div>
+        ) : error ? (
+          <div style={{ textAlign: 'center', padding: '40px 20px', color: '#ef4444' }}>
+            <div>{error}</div>
+            <IonButton fill="outline" color="primary" style={{ marginTop: '14px' }} onClick={cargarUsuarios}>
+              <IonIcon slot="start" icon={refreshOutline} />
+              Reintentar
+            </IonButton>
+          </div>
+        ) : (
+          <IonGrid style={{ padding: 0 }}>
+            <IonRow>
+              {filteredUsuarios.map((u) => (
+                <IonCol size="12" sizeMd="6" sizeLg="4" key={u.id_usuario} style={{ padding: '8px' }}>
+                  <IonCard className="min-terminal-card">
+                    <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
+                      <div className="min-card-header-row">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div className="min-card-avatar">
+                            <IonIcon icon={personCircleOutline} />
+                          </div>
+                          <div>
+                            <IonCardTitle
+                              style={{
+                                fontSize: '1.05rem',
+                                fontWeight: 700,
+                                color: '#0f172a',
+                                letterSpacing: '-0.2px',
+                                margin: 0,
+                              }}
+                            >
+                              {u.nombres_apellidos}
+                            </IonCardTitle>
+                            <IonCardSubtitle
+                              style={{
+                                fontSize: '0.8rem',
+                                color: '#64748b',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                marginTop: '3px',
+                              }}
+                            >
+                              <IonIcon icon={atOutline} style={{ fontSize: '13px' }} />
+                              {u.nombre_usuario}
+                            </IonCardSubtitle>
+                          </div>
+                        </div>
+
+                        {/* Estado */}
+                        <span className="min-badge min-badge-green">
+                          <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
+                          {u.estado}
+                        </span>
+                      </div>
+                    </IonCardHeader>
+
+                    <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
+                      {/* Correo y Chips */}
+                      <div style={{ fontSize: '0.82rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                        <IonIcon icon={mailOutline} style={{ color: '#0c66e4' }} />
+                        {u.correo}
+                      </div>
+
+                      <div className="min-card-meta-chips">
+                        <span className="min-chip min-chip-blue">
+                          <IonIcon icon={shieldCheckmarkOutline} />
+                          Rol: {u.rol}
+                        </span>
+                        <span className="min-chip" style={{ marginLeft: 'auto' }}>
+                          ID #{u.id_usuario}
+                        </span>
+                      </div>
+
+                      {/* Botón Táctil de Gestión */}
+                      <IonButton
+                        fill="clear"
+                        color="primary"
+                        expand="block"
+                        style={{
+                          marginTop: '12px',
+                          fontSize: '0.85rem',
+                          fontWeight: 600,
+                          '--padding-start': '0',
+                          '--padding-end': '0',
+                        }}
+                        onClick={() => alert(`Gestionar permisos para ${u.nombres_apellidos}`)}
+                      >
+                        Gestionar Usuario
+                        <IonIcon slot="end" icon={chevronForwardOutline} />
+                      </IonButton>
+                    </IonCardContent>
+                  </IonCard>
+                </IonCol>
+              ))}
+            </IonRow>
+          </IonGrid>
+        )}
       </IonContent>
     </IonPage>
   );

@@ -11,6 +11,14 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonCard,
+  IonCardHeader,
+  IonCardTitle,
+  IonCardSubtitle,
+  IonCardContent,
+  IonGrid,
+  IonRow,
+  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -19,6 +27,10 @@ import {
   navigateOutline,
   speedometerOutline,
   personOutline,
+  flagOutline,
+  chevronForwardOutline,
+  barcodeOutline,
+  boatOutline,
 } from 'ionicons/icons';
 
 const Naves: React.FC = () => {
@@ -29,7 +41,7 @@ const Naves: React.FC = () => {
     { id: 2, imo: 'IMO 9529243', nombre: 'CSAV TOCONAO', bandera: 'Liberia', tipo: 'Granelero', trb: '82,500 TRB', estado: 'Operativo' },
     { id: 3, imo: 'IMO 9235282', nombre: 'MSC KATIE', bandera: 'Panamá', tipo: 'Portacontenedores', trb: '110,000 TRB', estado: 'Operativo' },
     { id: 4, imo: 'MAT-IQ-0492', nombre: 'BARCAZA LORETO II', bandera: 'Perú', tipo: 'Barcaza Fluvial', trb: '2,800 TRB', estado: 'Operativo' },
-    { id: 5, imo: 'MAT-YU-1092', nombre: 'B/C HUALLAGA V', bandera: 'Perú', tipo: 'Carga General Fluvial', trb: '1,500 TRB', estado: 'En Mantenimiento' },
+    { id: 5, imo: 'MAT-YU-1092', nombre: 'B/C HUALLAGA V', bandera: 'Perú', tipo: 'Carga General Fluvial', trb: '1,500 TRB', estado: 'Mantenimiento' },
   ];
 
   const filteredNaves = navesDemo.filter((n) =>
@@ -119,46 +131,98 @@ const Naves: React.FC = () => {
           debounce={150}
         />
 
-        {/* 5. Tabla de Datos Minimalista */}
-        <div className="min-table-wrapper">
-          <table className="min-table">
-            <thead>
-              <tr>
-                <th style={{ width: '8%' }}>ID</th>
-                <th style={{ width: '18%' }}>Matrícula IMO</th>
-                <th style={{ width: '28%' }}>Nombre de Nave</th>
-                <th style={{ width: '16%' }}>Bandera</th>
-                <th style={{ width: '18%' }}>Tipo de Buque</th>
-                <th style={{ width: '12%' }}>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredNaves.map((n) => (
-                <tr key={n.id}>
-                  <td>
-                    <span className="min-badge min-badge-gray">#{n.id}</span>
-                  </td>
-                  <td>
-                    <span style={{ fontFamily: 'monospace', color: '#38bdf8' }}>{n.imo}</span>
-                  </td>
-                  <td>
-                    <strong style={{ color: '#0f172a' }}>{n.nombre}</strong>
-                  </td>
-                  <td>{n.bandera}</td>
-                  <td>
-                    <span className="min-badge min-badge-blue">{n.tipo}</span>
-                  </td>
-                  <td>
-                    <span className="min-badge min-badge-green">
-                      <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
-                      {n.estado}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
+        <IonGrid style={{ padding: 0 }}>
+          <IonRow>
+            {filteredNaves.map((n) => (
+              <IonCol size="12" sizeMd="6" sizeLg="4" key={n.id} style={{ padding: '8px' }}>
+                <IonCard className="min-terminal-card">
+                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
+                    <div className="min-card-header-row">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div className="min-card-avatar">
+                          <IonIcon icon={boatOutline} />
+                        </div>
+                        <div>
+                          <IonCardTitle
+                            style={{
+                              fontSize: '1.05rem',
+                              fontWeight: 700,
+                              color: '#0f172a',
+                              letterSpacing: '-0.2px',
+                              margin: 0,
+                            }}
+                          >
+                            {n.nombre}
+                          </IonCardTitle>
+                          <IonCardSubtitle
+                            style={{
+                              fontSize: '0.8rem',
+                              color: '#64748b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              marginTop: '3px',
+                            }}
+                          >
+                            <IonIcon icon={flagOutline} style={{ fontSize: '13px' }} />
+                            Bandera: {n.bandera}
+                          </IonCardSubtitle>
+                        </div>
+                      </div>
+
+                      {/* Estado */}
+                      <span className="min-badge min-badge-green">
+                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
+                        {n.estado}
+                      </span>
+                    </div>
+                  </IonCardHeader>
+
+                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
+                    {/* Matrícula y Tipo */}
+                    <div style={{ fontSize: '0.82rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                      <IonIcon icon={barcodeOutline} style={{ color: '#0c66e4' }} />
+                      Matrícula: <strong style={{ color: '#0f172a' }}>{n.imo}</strong>
+                    </div>
+
+                    <div className="min-card-meta-chips">
+                      <span className="min-chip min-chip-blue">
+                        <IonIcon icon={navigateOutline} />
+                        {n.tipo}
+                      </span>
+                      <span className="min-chip">
+                        <IonIcon icon={speedometerOutline} />
+                        {n.trb}
+                      </span>
+                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
+                        ID #{n.id}
+                      </span>
+                    </div>
+
+                    {/* Botón Táctil */}
+                    <IonButton
+                      fill="clear"
+                      color="primary"
+                      expand="block"
+                      style={{
+                        marginTop: '12px',
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                        '--padding-start': '0',
+                        '--padding-end': '0',
+                      }}
+                      onClick={() => alert(`Ficha técnica de ${n.nombre}`)}
+                    >
+                      Ver Ficha de Nave
+                      <IonIcon slot="end" icon={chevronForwardOutline} />
+                    </IonButton>
+                  </IonCardContent>
+                </IonCard>
+              </IonCol>
+            ))}
+          </IonRow>
+        </IonGrid>
       </IonContent>
     </IonPage>
   );

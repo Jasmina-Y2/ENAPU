@@ -11,6 +11,14 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonCard,
+  IonCardHeader,
+  IonCardTitle,
+  IonCardSubtitle,
+  IonCardContent,
+  IonGrid,
+  IonRow,
+  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -19,6 +27,9 @@ import {
   listOutline,
   shieldCheckmarkOutline,
   personOutline,
+  chevronForwardOutline,
+  flagOutline,
+  gitCommitOutline,
 } from 'ionicons/icons';
 
 const EstadosOperacion: React.FC = () => {
@@ -118,42 +129,92 @@ const EstadosOperacion: React.FC = () => {
           debounce={150}
         />
 
-        {/* 5. Tabla de Datos Minimalista */}
-        <div className="min-table-wrapper">
-          <table className="min-table">
-            <thead>
-              <tr>
-                <th style={{ width: '8%' }}>ID</th>
-                <th style={{ width: '12%' }}>Código</th>
-                <th style={{ width: '24%' }}>Nombre de Estado</th>
-                <th style={{ width: '42%' }}>Descripción Operativa</th>
-                <th style={{ width: '14%' }}>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredEstados.map((e) => (
-                <tr key={e.id}>
-                  <td>
-                    <span className="min-badge min-badge-gray">#{e.id}</span>
-                  </td>
-                  <td>
-                    <span className="min-badge min-badge-blue">{e.codigo}</span>
-                  </td>
-                  <td>
-                    <strong style={{ color: '#0f172a' }}>{e.nombre}</strong>
-                  </td>
-                  <td>{e.descripcion}</td>
-                  <td>
-                    <span className="min-badge min-badge-green">
-                      <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
-                      {e.estado}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
+        <IonGrid style={{ padding: 0 }}>
+          <IonRow>
+            {filteredEstados.map((e) => (
+              <IonCol size="12" sizeMd="6" sizeLg="4" key={e.id} style={{ padding: '8px' }}>
+                <IonCard className="min-terminal-card">
+                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
+                    <div className="min-card-header-row">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div className="min-card-avatar">
+                          <IonIcon icon={gitCommitOutline} />
+                        </div>
+                        <div>
+                          <IonCardTitle
+                            style={{
+                              fontSize: '1.05rem',
+                              fontWeight: 700,
+                              color: '#0f172a',
+                              letterSpacing: '-0.2px',
+                              margin: 0,
+                            }}
+                          >
+                            {e.nombre}
+                          </IonCardTitle>
+                          <IonCardSubtitle
+                            style={{
+                              fontSize: '0.8rem',
+                              color: '#64748b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              marginTop: '3px',
+                            }}
+                          >
+                            <IonIcon icon={flagOutline} style={{ fontSize: '13px' }} />
+                            Orden de Flujo: Etapa {e.orden}
+                          </IonCardSubtitle>
+                        </div>
+                      </div>
+
+                      {/* Estado */}
+                      <span className="min-badge min-badge-green">
+                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
+                        {e.estado}
+                      </span>
+                    </div>
+                  </IonCardHeader>
+
+                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
+                    {/* Descripción Operativa */}
+                    <p style={{ fontSize: '0.83rem', color: '#475569', margin: '0 0 10px 0', lineHeight: 1.4 }}>
+                      {e.descripcion}
+                    </p>
+
+                    <div className="min-card-meta-chips">
+                      <span className="min-chip min-chip-blue">
+                        Código: {e.codigo}
+                      </span>
+                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
+                        Etapa #{e.orden}
+                      </span>
+                    </div>
+
+                    {/* Botón Táctil */}
+                    <IonButton
+                      fill="clear"
+                      color="primary"
+                      expand="block"
+                      style={{
+                        marginTop: '12px',
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                        '--padding-start': '0',
+                        '--padding-end': '0',
+                      }}
+                      onClick={() => alert(`Configuración de la etapa ${e.nombre}`)}
+                    >
+                      Configurar Etapa
+                      <IonIcon slot="end" icon={chevronForwardOutline} />
+                    </IonButton>
+                  </IonCardContent>
+                </IonCard>
+              </IonCol>
+            ))}
+          </IonRow>
+        </IonGrid>
       </IonContent>
     </IonPage>
   );

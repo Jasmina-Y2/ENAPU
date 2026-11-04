@@ -11,6 +11,14 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonCard,
+  IonCardHeader,
+  IonCardTitle,
+  IonCardSubtitle,
+  IonCardContent,
+  IonGrid,
+  IonRow,
+  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -19,6 +27,10 @@ import {
   receiptOutline,
   trendingUpOutline,
   personOutline,
+  cashOutline,
+  chevronForwardOutline,
+  calendarOutline,
+  businessOutline,
 } from 'ionicons/icons';
 
 const Facturas: React.FC = () => {
@@ -119,52 +131,94 @@ const Facturas: React.FC = () => {
           debounce={150}
         />
 
-        {/* 5. Tabla de Datos Minimalista */}
-        <div className="min-table-wrapper">
-          <table className="min-table">
-            <thead>
-              <tr>
-                <th style={{ width: '8%' }}>ID</th>
-                <th style={{ width: '18%' }}>N° Factura</th>
-                <th style={{ width: '34%' }}>Cliente / Razón Social</th>
-                <th style={{ width: '14%' }}>Fecha</th>
-                <th style={{ width: '14%' }}>Total</th>
-                <th style={{ width: '12%' }}>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredFacturas.map((f) => (
-                <tr key={f.id}>
-                  <td>
-                    <span className="min-badge min-badge-gray">#{f.id}</span>
-                  </td>
-                  <td>
-                    <span style={{ fontFamily: 'monospace', color: '#38bdf8', fontWeight: 600 }}>
-                      {f.numero}
-                    </span>
-                  </td>
-                  <td>
-                    <strong style={{ color: '#0f172a' }}>{f.cliente}</strong>
-                  </td>
-                  <td>{f.fecha_emision}</td>
-                  <td>
-                    <span style={{ fontWeight: 600, color: '#f8fafc' }}>{f.total}</span>
-                  </td>
-                  <td>
-                    <span
-                      className={`min-badge ${
-                        f.estado === 'Cobrada' ? 'min-badge-green' : 'min-badge-blue'
-                      }`}
+        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
+        <IonGrid style={{ padding: 0 }}>
+          <IonRow>
+            {filteredFacturas.map((f) => (
+              <IonCol size="12" sizeMd="6" sizeLg="4" key={f.id} style={{ padding: '8px' }}>
+                <IonCard className="min-terminal-card">
+                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
+                    <div className="min-card-header-row">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div className="min-card-avatar">
+                          <IonIcon icon={receiptOutline} />
+                        </div>
+                        <div>
+                          <IonCardTitle
+                            style={{
+                              fontSize: '1.05rem',
+                              fontWeight: 700,
+                              color: '#0f172a',
+                              letterSpacing: '-0.2px',
+                              margin: 0,
+                            }}
+                          >
+                            {f.numero}
+                          </IonCardTitle>
+                          <IonCardSubtitle
+                            style={{
+                              fontSize: '0.8rem',
+                              color: '#64748b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              marginTop: '3px',
+                            }}
+                          >
+                            <IonIcon icon={businessOutline} style={{ fontSize: '13px' }} />
+                            {f.cliente}
+                          </IonCardSubtitle>
+                        </div>
+                      </div>
+
+                      {/* Estado */}
+                      <span className={`min-badge ${f.estado === 'Cobrada' ? 'min-badge-green' : 'min-badge-blue'}`}>
+                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
+                        {f.estado}
+                      </span>
+                    </div>
+                  </IonCardHeader>
+
+                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
+                    {/* Fecha y Monto */}
+                    <div style={{ fontSize: '0.82rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                      <IonIcon icon={calendarOutline} style={{ color: '#0c66e4' }} />
+                      Emisión: {f.fecha_emision} &bull; Total: <strong style={{ color: '#0c66e4', fontSize: '0.95rem' }}>{f.total}</strong>
+                    </div>
+
+                    <div className="min-card-meta-chips">
+                      <span className="min-chip min-chip-blue">
+                        <IonIcon icon={cashOutline} />
+                        Moneda: {f.moneda}
+                      </span>
+                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
+                        ID #{f.id}
+                      </span>
+                    </div>
+
+                    {/* Botón Táctil */}
+                    <IonButton
+                      fill="clear"
+                      color="primary"
+                      expand="block"
+                      style={{
+                        marginTop: '12px',
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                        '--padding-start': '0',
+                        '--padding-end': '0',
+                      }}
+                      onClick={() => alert(`Visualizar comprobante electrónico ${f.numero}`)}
                     >
-                      <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
-                      {f.estado}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                      Ver Factura Electrónica
+                      <IonIcon slot="end" icon={chevronForwardOutline} />
+                    </IonButton>
+                  </IonCardContent>
+                </IonCard>
+              </IonCol>
+            ))}
+          </IonRow>
+        </IonGrid>
       </IonContent>
     </IonPage>
   );

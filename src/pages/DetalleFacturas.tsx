@@ -11,6 +11,14 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonCard,
+  IonCardHeader,
+  IonCardTitle,
+  IonCardSubtitle,
+  IonCardContent,
+  IonGrid,
+  IonRow,
+  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -19,6 +27,9 @@ import {
   documentTextOutline,
   receiptOutline,
   personOutline,
+  cashOutline,
+  chevronForwardOutline,
+  layersOutline,
 } from 'ionicons/icons';
 
 const DetalleFacturas: React.FC = () => {
@@ -118,41 +129,93 @@ const DetalleFacturas: React.FC = () => {
           debounce={150}
         />
 
-        {/* 5. Tabla de Datos Minimalista */}
-        <div className="min-table-wrapper">
-          <table className="min-table">
-            <thead>
-              <tr>
-                <th style={{ width: '8%' }}>ID</th>
-                <th style={{ width: '20%' }}>Factura Asociada</th>
-                <th style={{ width: '36%' }}>Servicio Liquidado</th>
-                <th style={{ width: '16%' }}>Cantidad / Unidad</th>
-                <th style={{ width: '20%', textAlign: 'right' }}>Subtotal</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredDetalles.map((d) => (
-                <tr key={d.id}>
-                  <td>
-                    <span className="min-badge min-badge-gray">#{d.id}</span>
-                  </td>
-                  <td>
-                    <span style={{ fontFamily: 'monospace', color: '#38bdf8', fontWeight: 600 }}>
-                      {d.factura}
-                    </span>
-                  </td>
-                  <td>
-                    <strong style={{ color: '#0f172a' }}>{d.servicio}</strong>
-                  </td>
-                  <td>{d.cantidad}</td>
-                  <td style={{ textAlign: 'right' }}>
-                    <span style={{ fontWeight: 600, color: '#10b981' }}>{d.subtotal}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
+        <IonGrid style={{ padding: 0 }}>
+          <IonRow>
+            {filteredDetalles.map((d) => (
+              <IonCol size="12" sizeMd="6" sizeLg="4" key={d.id} style={{ padding: '8px' }}>
+                <IonCard className="min-terminal-card">
+                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
+                    <div className="min-card-header-row">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div className="min-card-avatar">
+                          <IonIcon icon={documentTextOutline} />
+                        </div>
+                        <div>
+                          <IonCardTitle
+                            style={{
+                              fontSize: '1.05rem',
+                              fontWeight: 700,
+                              color: '#0f172a',
+                              letterSpacing: '-0.2px',
+                              margin: 0,
+                            }}
+                          >
+                            {d.servicio}
+                          </IonCardTitle>
+                          <IonCardSubtitle
+                            style={{
+                              fontSize: '0.8rem',
+                              color: '#64748b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              marginTop: '3px',
+                            }}
+                          >
+                            <IonIcon icon={receiptOutline} style={{ fontSize: '13px' }} />
+                            Factura: {d.factura}
+                          </IonCardSubtitle>
+                        </div>
+                      </div>
+
+                      {/* Monto Subtotal */}
+                      <span className="min-badge min-badge-green" style={{ fontSize: '0.82rem' }}>
+                        {d.subtotal}
+                      </span>
+                    </div>
+                  </IonCardHeader>
+
+                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
+                    {/* Cantidad y Precio Unitario */}
+                    <div style={{ fontSize: '0.82rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                      <IonIcon icon={cashOutline} style={{ color: '#0c66e4' }} />
+                      Tarifa: {d.precio_unit} &bull; Cantidad: <strong style={{ color: '#0f172a' }}>{d.cantidad}</strong>
+                    </div>
+
+                    <div className="min-card-meta-chips">
+                      <span className="min-chip min-chip-blue">
+                        <IonIcon icon={layersOutline} />
+                        Ítem #{d.id}
+                      </span>
+                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
+                        {d.factura}
+                      </span>
+                    </div>
+
+                    {/* Botón Táctil */}
+                    <IonButton
+                      fill="clear"
+                      color="primary"
+                      expand="block"
+                      style={{
+                        marginTop: '12px',
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                        '--padding-start': '0',
+                        '--padding-end': '0',
+                      }}
+                      onClick={() => alert(`Auditoría de liquidación: ${d.servicio} (${d.subtotal})`)}
+                    >
+                      Auditar Liquidación
+                      <IonIcon slot="end" icon={chevronForwardOutline} />
+                    </IonButton>
+                  </IonCardContent>
+                </IonCard>
+              </IonCol>
+            ))}
+          </IonRow>
+        </IonGrid>
       </IonContent>
     </IonPage>
   );

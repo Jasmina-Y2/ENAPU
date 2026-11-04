@@ -11,6 +11,14 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonCard,
+  IonCardHeader,
+  IonCardTitle,
+  IonCardSubtitle,
+  IonCardContent,
+  IonGrid,
+  IonRow,
+  IonCol,
 } from '@ionic/react';
 import {
   refreshOutline,
@@ -19,22 +27,25 @@ import {
   gridOutline,
   serverOutline,
   globeOutline,
+  personOutline,
+  chevronForwardOutline,
+  folderOpenOutline,
 } from 'ionicons/icons';
 
 const Dashboard: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
   const resumenModulos = [
-    { id: 1, modulo: 'Terminales Portuarios', encargado: 'Steven Cañete', ruta: '/terminales', registros: '5 Sedes', estado: 'Activo' },
-    { id: 2, modulo: 'Operaciones Portuarias', encargado: 'Steven Cañete', ruta: '/operaciones', registros: 'SIO Tráfico', estado: 'Activo' },
-    { id: 3, modulo: 'Control de Naves', encargado: 'Steven Cañete', ruta: '/naves', registros: 'Padrón Buques', estado: 'Activo' },
+    { id: 1, modulo: 'Terminales Portuarios', encargado: 'Steven Cañete', ruta: '/terminales', registros: '5 Sedes Activas', estado: 'Activo' },
+    { id: 2, modulo: 'Operaciones Portuarias', encargado: 'Steven Cañete', ruta: '/operaciones', registros: 'SIO Tráfico Marítimo', estado: 'Activo' },
+    { id: 3, modulo: 'Control de Naves', encargado: 'Steven Cañete', ruta: '/naves', registros: 'Padrón de Buques IMO', estado: 'Activo' },
     { id: 4, modulo: 'Clientes y Navieras', encargado: 'Yazmin Llacua', ruta: '/clientes', registros: 'Cartera Comercial', estado: 'Activo' },
-    { id: 5, modulo: 'Tipos de Carga', encargado: 'Yazmin Llacua', ruta: '/tipo_carga', registros: 'Clasificación', estado: 'Activo' },
-    { id: 6, modulo: 'Estados de Operación', encargado: 'Yazmin Llacua', ruta: '/estado_operacion', registros: 'Etapas APN', estado: 'Activo' },
-    { id: 7, modulo: 'Servicios y Tarifas', encargado: 'Khareliz Flores', ruta: '/servicios', registros: 'Catálogo SIA', estado: 'Activo' },
-    { id: 8, modulo: 'Facturación Electrónica', encargado: 'Khareliz Flores', ruta: '/facturas', registros: 'Cobranzas', estado: 'Activo' },
-    { id: 9, modulo: 'Detalle de Facturas', encargado: 'Khareliz Flores', ruta: '/detalle_factura', registros: 'Liquidación', estado: 'Activo' },
-    { id: 10, modulo: 'Usuarios y Roles', encargado: 'Yazmin Llacua', ruta: '/usuarios', registros: 'Seguridad', estado: 'Activo' },
+    { id: 5, modulo: 'Tipos de Carga', encargado: 'Yazmin Llacua', ruta: '/tipo_carga', registros: 'Clasificación de Carga', estado: 'Activo' },
+    { id: 6, modulo: 'Estados de Operación', encargado: 'Yazmin Llacua', ruta: '/estado_operacion', registros: 'Etapas de Maniobra', estado: 'Activo' },
+    { id: 7, modulo: 'Servicios y Tarifas', encargado: 'Khareliz Flores', ruta: '/servicios', registros: 'Catálogo SIA Oficial', estado: 'Activo' },
+    { id: 8, modulo: 'Facturación Electrónica', encargado: 'Khareliz Flores', ruta: '/facturas', registros: 'Cobranzas y SUNAT', estado: 'Activo' },
+    { id: 9, modulo: 'Detalle de Facturas', encargado: 'Khareliz Flores', ruta: '/detalle_factura', registros: 'Liquidación por Nave', estado: 'Activo' },
+    { id: 10, modulo: 'Usuarios y Roles', encargado: 'Yazmin Llacua', ruta: '/usuarios', registros: 'Seguridad y Accesos', estado: 'Activo' },
   ];
 
   const filteredModulos = resumenModulos.filter((m) =>
@@ -123,54 +134,89 @@ const Dashboard: React.FC = () => {
           debounce={150}
         />
 
-        {/* 5. Tabla de Datos Minimalista */}
-        <div className="min-table-wrapper">
-          <table className="min-table">
-            <thead>
-              <tr>
-                <th style={{ width: '8%' }}>#</th>
-                <th style={{ width: '32%' }}>Módulo del Sistema</th>
-                <th style={{ width: '24%' }}>Persona Encargada</th>
-                <th style={{ width: '18%' }}>Registros / Enfoque</th>
-                <th style={{ width: '10%' }}>Estado</th>
-                <th style={{ width: '8%', textAlign: 'right' }}>Acceso</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredModulos.map((m) => (
-                <tr key={m.id}>
-                  <td>
-                    <span className="min-badge min-badge-gray">#{m.id}</span>
-                  </td>
-                  <td>
-                    <strong style={{ color: '#0f172a' }}>{m.modulo}</strong>
-                  </td>
-                  <td>{m.encargado}</td>
-                  <td>
-                    <span className="min-badge min-badge-blue">{m.registros}</span>
-                  </td>
-                  <td>
-                    <span className="min-badge min-badge-green">
-                      <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
-                      {m.estado}
-                    </span>
-                  </td>
-                  <td style={{ textAlign: 'right' }}>
+        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
+        <IonGrid style={{ padding: 0 }}>
+          <IonRow>
+            {filteredModulos.map((m) => (
+              <IonCol size="12" sizeMd="6" sizeLg="4" key={m.id} style={{ padding: '8px' }}>
+                <IonCard className="min-terminal-card">
+                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
+                    <div className="min-card-header-row">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div className="min-card-avatar">
+                          <IonIcon icon={folderOpenOutline} />
+                        </div>
+                        <div>
+                          <IonCardTitle
+                            style={{
+                              fontSize: '1.05rem',
+                              fontWeight: 700,
+                              color: '#0f172a',
+                              letterSpacing: '-0.2px',
+                              margin: 0,
+                            }}
+                          >
+                            {m.modulo}
+                          </IonCardTitle>
+                          <IonCardSubtitle
+                            style={{
+                              fontSize: '0.8rem',
+                              color: '#64748b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              marginTop: '3px',
+                            }}
+                          >
+                            <IonIcon icon={personOutline} style={{ fontSize: '13px' }} />
+                            Encargado: {m.encargado}
+                          </IonCardSubtitle>
+                        </div>
+                      </div>
+
+                      {/* Estado */}
+                      <span className="min-badge min-badge-green">
+                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
+                        {m.estado}
+                      </span>
+                    </div>
+                  </IonCardHeader>
+
+                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
+                    {/* Chips de Metadatos */}
+                    <div className="min-card-meta-chips">
+                      <span className="min-chip min-chip-blue">
+                        <IonIcon icon={gridOutline} />
+                        {m.registros}
+                      </span>
+                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
+                        Módulo #{m.id}
+                      </span>
+                    </div>
+
+                    {/* Botón Táctil de Navegación */}
                     <IonButton
-                      fill="outline"
+                      fill="clear"
                       color="primary"
-                      size="small"
+                      expand="block"
+                      style={{
+                        marginTop: '12px',
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                        '--padding-start': '0',
+                        '--padding-end': '0',
+                      }}
                       onClick={() => (window.location.href = m.ruta)}
                     >
-                      Abrir
-                      <IonIcon slot="end" icon={arrowForwardOutline} />
+                      Abrir Módulo
+                      <IonIcon slot="end" icon={chevronForwardOutline} />
                     </IonButton>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </IonCardContent>
+                </IonCard>
+              </IonCol>
+            ))}
+          </IonRow>
+        </IonGrid>
       </IonContent>
     </IonPage>
   );

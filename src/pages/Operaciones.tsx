@@ -11,6 +11,14 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonCard,
+  IonCardHeader,
+  IonCardTitle,
+  IonCardSubtitle,
+  IonCardContent,
+  IonGrid,
+  IonRow,
+  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -19,6 +27,10 @@ import {
   boatOutline,
   trendingUpOutline,
   personOutline,
+  locationOutline,
+  chevronForwardOutline,
+  calendarOutline,
+  layersOutline,
 } from 'ionicons/icons';
 
 const Operaciones: React.FC = () => {
@@ -120,44 +132,94 @@ const Operaciones: React.FC = () => {
           debounce={150}
         />
 
-        {/* 5. Tabla de Datos Minimalista */}
-        <div className="min-table-wrapper">
-          <table className="min-table">
-            <thead>
-              <tr>
-                <th style={{ width: '8%' }}>ID</th>
-                <th style={{ width: '28%' }}>Nave / Buque</th>
-                <th style={{ width: '24%' }}>Terminal Portuario</th>
-                <th style={{ width: '20%' }}>Tipo de Maniobra</th>
-                <th style={{ width: '10%' }}>Carga</th>
-                <th style={{ width: '10%' }}>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredOperaciones.map((op) => (
-                <tr key={op.id}>
-                  <td>
-                    <span className="min-badge min-badge-gray">#{op.id}</span>
-                  </td>
-                  <td>
-                    <strong style={{ color: '#0f172a' }}>{op.nave}</strong>
-                  </td>
-                  <td>{op.terminal}</td>
-                  <td>{op.tipo_mov}</td>
-                  <td>
-                    <span className="min-badge min-badge-blue">{op.tm}</span>
-                  </td>
-                  <td>
-                    <span className="min-badge min-badge-green">
-                      <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
-                      {op.estado}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
+        <IonGrid style={{ padding: 0 }}>
+          <IonRow>
+            {filteredOperaciones.map((op) => (
+              <IonCol size="12" sizeMd="6" sizeLg="4" key={op.id} style={{ padding: '8px' }}>
+                <IonCard className="min-terminal-card">
+                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
+                    <div className="min-card-header-row">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div className="min-card-avatar">
+                          <IonIcon icon={boatOutline} />
+                        </div>
+                        <div>
+                          <IonCardTitle
+                            style={{
+                              fontSize: '1.05rem',
+                              fontWeight: 700,
+                              color: '#0f172a',
+                              letterSpacing: '-0.2px',
+                              margin: 0,
+                            }}
+                          >
+                            {op.nave}
+                          </IonCardTitle>
+                          <IonCardSubtitle
+                            style={{
+                              fontSize: '0.8rem',
+                              color: '#64748b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              marginTop: '3px',
+                            }}
+                          >
+                            <IonIcon icon={locationOutline} style={{ fontSize: '13px' }} />
+                            {op.terminal}
+                          </IonCardSubtitle>
+                        </div>
+                      </div>
+
+                      {/* Estado */}
+                      <span className="min-badge min-badge-green">
+                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
+                        {op.estado}
+                      </span>
+                    </div>
+                  </IonCardHeader>
+
+                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
+                    {/* Maniobra y Fecha */}
+                    <div style={{ fontSize: '0.82rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                      <IonIcon icon={calendarOutline} style={{ color: '#0c66e4' }} />
+                      Fecha: {op.fecha} &bull; <strong style={{ color: '#0f172a' }}>{op.tipo_mov}</strong>
+                    </div>
+
+                    <div className="min-card-meta-chips">
+                      <span className="min-chip min-chip-blue">
+                        <IonIcon icon={layersOutline} />
+                        Carga: {op.tm}
+                      </span>
+                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
+                        Operación #{op.id}
+                      </span>
+                    </div>
+
+                    {/* Botón Táctil */}
+                    <IonButton
+                      fill="clear"
+                      color="primary"
+                      expand="block"
+                      style={{
+                        marginTop: '12px',
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                        '--padding-start': '0',
+                        '--padding-end': '0',
+                      }}
+                      onClick={() => alert(`Bitácora de maniobra para ${op.nave}`)}
+                    >
+                      Monitorear Maniobra
+                      <IonIcon slot="end" icon={chevronForwardOutline} />
+                    </IonButton>
+                  </IonCardContent>
+                </IonCard>
+              </IonCol>
+            ))}
+          </IonRow>
+        </IonGrid>
       </IonContent>
     </IonPage>
   );
