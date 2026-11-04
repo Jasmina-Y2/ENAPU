@@ -8,7 +8,18 @@ import {
   IonTitle,
   IonToolbar,
   IonBadge,
+  IonSearchbar,
+  IonButton,
+  IonIcon,
 } from '@ionic/react';
+import {
+  addOutline,
+  refreshOutline,
+  checkmarkCircleOutline,
+  navigateOutline,
+  speedometerOutline,
+  personOutline,
+} from 'ionicons/icons';
 
 const Naves: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -37,7 +48,7 @@ const Naves: React.FC = () => {
           </IonButtons>
           <IonTitle>Control de Naves</IonTitle>
           <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 10px', borderRadius: '6px' }}>
+            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
               SIGEP ENAPU
             </IonBadge>
           </IonButtons>
@@ -45,55 +56,68 @@ const Naves: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista */}
+        {/* 2. Hero de Página Minimalista con IonButton */}
         <div className="min-page-hero">
           <div className="min-hero-title-group">
-            <div className="min-hero-badge">Núcleo SIO • Flota</div>
+            <div className="min-hero-badge">
+              <IonIcon icon={navigateOutline} style={{ marginRight: '4px' }} />
+              Núcleo SIO - Flota
+            </div>
             <h1 className="min-hero-title">Control de Naves</h1>
             <p className="min-hero-subtitle">
               Padrón de buques mercantes, portacontenedores, barcazas fluviales y números de matrícula IMO
             </p>
           </div>
           <div className="min-hero-actions">
-            <button className="min-btn-outline" onClick={() => window.location.reload()}>
-              ↻ Actualizar Lista
-            </button>
-            <button className="min-btn-primary" onClick={() => alert('Registrar Nueva Nave')}>
-              + Registrar Nave
-            </button>
+            <IonButton fill="outline" color="light" onClick={() => window.location.reload()}>
+              <IonIcon slot="start" icon={refreshOutline} />
+              Actualizar Lista
+            </IonButton>
+            <IonButton color="primary" onClick={() => alert('Registrar Nueva Nave')}>
+              <IonIcon slot="start" icon={addOutline} />
+              Registrar Nave
+            </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas */}
+        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Flota Registrada</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={navigateOutline} /> Flota Registrada
+            </div>
             <div className="min-kpi-value">{navesDemo.length} Naves</div>
-            <div className="min-kpi-sub">● Marítimas y Fluviales</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Marítimas y Fluviales
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Capacidad Total</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={speedometerOutline} /> Capacidad Total
+            </div>
             <div className="min-kpi-value">291,800 TRB</div>
-            <div className="min-kpi-sub">● Tonelaje Bruto</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Tonelaje Bruto
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Encargado de Módulo</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={personOutline} /> Encargado de Módulo
+            </div>
             <div className="min-kpi-value">Steven Cañete</div>
-            <div className="min-kpi-sub">● Asignación Oficial</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
+            </div>
           </div>
         </div>
 
-        {/* 4. Barra de Búsqueda Minimalista */}
-        <div className="min-search-bar">
-          <span className="min-search-icon">🔍</span>
-          <input
-            type="text"
-            placeholder="Buscar por nombre de nave, número IMO o bandera..."
-            className="min-search-input"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
+        {/* 4. IonSearchbar Componente Oficial de Ionic */}
+        <IonSearchbar
+          value={searchTerm}
+          onIonInput={(e) => setSearchTerm(e.detail.value!)}
+          placeholder="Buscar por nombre de nave, número IMO o bandera..."
+          debounce={150}
+        />
 
         {/* 5. Tabla de Datos Minimalista */}
         <div className="min-table-wrapper">
@@ -125,7 +149,10 @@ const Naves: React.FC = () => {
                     <span className="min-badge min-badge-blue">{n.tipo}</span>
                   </td>
                   <td>
-                    <span className="min-badge min-badge-green">● {n.estado}</span>
+                    <span className="min-badge min-badge-green">
+                      <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
+                      {n.estado}
+                    </span>
                   </td>
                 </tr>
               ))}

@@ -8,7 +8,18 @@ import {
   IonTitle,
   IonToolbar,
   IonBadge,
+  IonSearchbar,
+  IonButton,
+  IonIcon,
 } from '@ionic/react';
+import {
+  refreshOutline,
+  arrowForwardOutline,
+  checkmarkCircleOutline,
+  gridOutline,
+  serverOutline,
+  globeOutline,
+} from 'ionicons/icons';
 
 const Dashboard: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -41,7 +52,7 @@ const Dashboard: React.FC = () => {
           </IonButtons>
           <IonTitle>Dashboard Gerencial</IonTitle>
           <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 10px', borderRadius: '6px' }}>
+            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
               SIGEP ENAPU
             </IonBadge>
           </IonButtons>
@@ -49,55 +60,68 @@ const Dashboard: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista */}
+        {/* 2. Hero de Página Minimalista con IonButton */}
         <div className="min-page-hero">
           <div className="min-hero-title-group">
-            <div className="min-hero-badge">Panel General • Gerencia</div>
+            <div className="min-hero-badge">
+              <IonIcon icon={gridOutline} style={{ marginRight: '4px' }} />
+              Panel General - Gerencia
+            </div>
             <h1 className="min-hero-title">Dashboard Gerencial</h1>
             <p className="min-hero-subtitle">
               Monitoreo integral de operaciones portuarias, sedes, finanzas y usuarios
             </p>
           </div>
           <div className="min-hero-actions">
-            <button className="min-btn-outline" onClick={() => window.location.reload()}>
-              ↻ Actualizar Indicadores
-            </button>
-            <button className="min-btn-primary" onClick={() => (window.location.href = '/operaciones')}>
+            <IonButton fill="outline" color="light" onClick={() => window.location.reload()}>
+              <IonIcon slot="start" icon={refreshOutline} />
+              Actualizar Indicadores
+            </IonButton>
+            <IonButton color="primary" onClick={() => (window.location.href = '/operaciones')}>
+              <IonIcon slot="end" icon={arrowForwardOutline} />
               Ver Operaciones
-            </button>
+            </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas */}
+        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Módulos Conectados</div>
-            <div className="min-kpi-value">11 Módulos</div>
-            <div className="min-kpi-sub">● 100% Funcionales</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={gridOutline} /> Modulos Conectados
+            </div>
+            <div className="min-kpi-value">11 Modulos</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> 100% Funcionales
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Base de Datos</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={serverOutline} /> Base de Datos
+            </div>
             <div className="min-kpi-value">Neon DB</div>
-            <div className="min-kpi-sub">● PostgreSQL en la Nube</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> PostgreSQL Cloud
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Servidor Backend</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={globeOutline} /> Servidor Backend
+            </div>
             <div className="min-kpi-value">Deno Deploy</div>
-            <div className="min-kpi-sub">● Oak Framework Activo</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Oak Framework Activo
+            </div>
           </div>
         </div>
 
-        {/* 4. Barra de Búsqueda Minimalista */}
-        <div className="min-search-bar">
-          <span className="min-search-icon">🔍</span>
-          <input
-            type="text"
-            placeholder="Buscar módulo o persona encargada..."
-            className="min-search-input"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
+        {/* 4. IonSearchbar Componente Oficial de Ionic */}
+        <IonSearchbar
+          value={searchTerm}
+          onIonInput={(e) => setSearchTerm(e.detail.value!)}
+          placeholder="Buscar modulo o persona encargada..."
+          debounce={150}
+        />
 
         {/* 5. Tabla de Datos Minimalista */}
         <div className="min-table-wrapper">
@@ -126,16 +150,21 @@ const Dashboard: React.FC = () => {
                     <span className="min-badge min-badge-blue">{m.registros}</span>
                   </td>
                   <td>
-                    <span className="min-badge min-badge-green">● {m.estado}</span>
+                    <span className="min-badge min-badge-green">
+                      <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
+                      {m.estado}
+                    </span>
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    <button
-                      className="min-btn-outline"
-                      style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                    <IonButton
+                      fill="outline"
+                      color="light"
+                      size="small"
                       onClick={() => (window.location.href = m.ruta)}
                     >
-                      Abrir &rarr;
-                    </button>
+                      Abrir
+                      <IonIcon slot="end" icon={arrowForwardOutline} />
+                    </IonButton>
                   </td>
                 </tr>
               ))}

@@ -9,7 +9,18 @@ import {
   IonToolbar,
   IonSpinner,
   IonBadge,
+  IonSearchbar,
+  IonButton,
+  IonIcon,
 } from '@ionic/react';
+import {
+  addOutline,
+  refreshOutline,
+  checkmarkCircleOutline,
+  businessOutline,
+  cloudDoneOutline,
+  layersOutline,
+} from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 
 interface Terminal {
@@ -65,7 +76,7 @@ const Terminales: React.FC = () => {
           </IonButtons>
           <IonTitle>Terminales Portuarios</IonTitle>
           <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 10px', borderRadius: '6px' }}>
+            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
               SIGEP ENAPU
             </IonBadge>
           </IonButtons>
@@ -73,57 +84,70 @@ const Terminales: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista */}
+        {/* 2. Hero de Página Minimalista con IonButton */}
         <div className="min-page-hero">
           <div className="min-hero-title-group">
-            <div className="min-hero-badge">Módulo Operativo • Sedes</div>
+            <div className="min-hero-badge">
+              <IonIcon icon={businessOutline} style={{ marginRight: '4px' }} />
+              Modulo Operativo - Sedes
+            </div>
             <h1 className="min-hero-title">Terminales Portuarios</h1>
             <p className="min-hero-subtitle">
               Administración de muelles, infraestructura y sedes portuarias nacionales
             </p>
           </div>
           <div className="min-hero-actions">
-            <button className="min-btn-outline" onClick={cargarTerminales}>
-              ↻ Actualizar Lista
-            </button>
-            <button className="min-btn-primary" onClick={() => alert('Formulario de Nuevo Terminal')}>
-              + Nuevo Terminal
-            </button>
+            <IonButton fill="outline" color="light" onClick={cargarTerminales}>
+              <IonIcon slot="start" icon={refreshOutline} />
+              Actualizar Lista
+            </IonButton>
+            <IonButton color="primary" onClick={() => alert('Formulario de Nuevo Terminal')}>
+              <IonIcon slot="start" icon={addOutline} />
+              Nuevo Terminal
+            </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas */}
+        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Total Terminales</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={businessOutline} /> Total Terminales
+            </div>
             <div className="min-kpi-value">{terminales.length || 5}</div>
-            <div className="min-kpi-sub">● Sedes Activas</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Sedes Activas
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Infraestructura</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={layersOutline} /> Infraestructura
+            </div>
             <div className="min-kpi-value">
               {terminales.reduce((acc, curr) => acc + (curr.num_muelles || 0), 0) || 12}
             </div>
-            <div className="min-kpi-sub">● Muelles Operativos</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Muelles Operativos
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Conexión Backend</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={cloudDoneOutline} /> Servidor Cloud
+            </div>
             <div className="min-kpi-value">Deno Deploy</div>
-            <div className="min-kpi-sub">● Neon PostgreSQL Cloud</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Neon PostgreSQL Online
+            </div>
           </div>
         </div>
 
-        {/* 4. Barra de Búsqueda Minimalista */}
-        <div className="min-search-bar">
-          <span className="min-search-icon">🔍</span>
-          <input
-            type="text"
-            placeholder="Buscar terminal por nombre, departamento o tipo de vía..."
-            className="min-search-input"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
+        {/* 4. IonSearchbar Componente Oficial de Ionic */}
+        <IonSearchbar
+          value={searchTerm}
+          onIonInput={(e) => setSearchTerm(e.detail.value!)}
+          placeholder="Buscar terminal por nombre, departamento o tipo de via..."
+          debounce={150}
+        />
 
         {/* 5. Tabla de Datos Minimalista */}
         <div className="min-table-wrapper">
@@ -135,13 +159,10 @@ const Terminales: React.FC = () => {
           ) : error ? (
             <div style={{ textAlign: 'center', padding: '30px 20px', color: '#ef4444' }}>
               <div>{error}</div>
-              <button
-                className="min-btn-outline"
-                style={{ margin: '14px auto 0 auto' }}
-                onClick={cargarTerminales}
-              >
+              <IonButton fill="outline" color="light" style={{ marginTop: '14px' }} onClick={cargarTerminales}>
+                <IonIcon slot="start" icon={refreshOutline} />
                 Reintentar
-              </button>
+              </IonButton>
             </div>
           ) : (
             <table className="min-table">
@@ -170,7 +191,10 @@ const Terminales: React.FC = () => {
                     </td>
                     <td>{terminal.num_muelles} muelles</td>
                     <td>
-                      <span className="min-badge min-badge-green">● {terminal.estado}</span>
+                      <span className="min-badge min-badge-green">
+                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
+                        {terminal.estado}
+                      </span>
                     </td>
                   </tr>
                 ))}

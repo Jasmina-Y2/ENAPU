@@ -8,7 +8,18 @@ import {
   IonTitle,
   IonToolbar,
   IonBadge,
+  IonSearchbar,
+  IonButton,
+  IonIcon,
 } from '@ionic/react';
+import {
+  addOutline,
+  refreshOutline,
+  checkmarkCircleOutline,
+  pricetagsOutline,
+  shieldCheckmarkOutline,
+  personOutline,
+} from 'ionicons/icons';
 
 const Servicios: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -36,7 +47,7 @@ const Servicios: React.FC = () => {
           </IonButtons>
           <IonTitle>Servicios y Tarifas</IonTitle>
           <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 10px', borderRadius: '6px' }}>
+            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
               SIGEP ENAPU
             </IonBadge>
           </IonButtons>
@@ -44,55 +55,68 @@ const Servicios: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista */}
+        {/* 2. Hero de Página Minimalista con IonButton */}
         <div className="min-page-hero">
           <div className="min-hero-title-group">
-            <div className="min-hero-badge">Finanzas SIA • Tarifario</div>
+            <div className="min-hero-badge">
+              <IonIcon icon={pricetagsOutline} style={{ marginRight: '4px' }} />
+              Finanzas SIA - Tarifario
+            </div>
             <h1 className="min-hero-title">Servicios y Tarifas</h1>
             <p className="min-hero-subtitle">
               Catálogo oficial de tarifas portuarias aprobadas por OSITRAN y APN para ENAPU S.A.
             </p>
           </div>
           <div className="min-hero-actions">
-            <button className="min-btn-outline" onClick={() => window.location.reload()}>
-              ↻ Actualizar Lista
-            </button>
-            <button className="min-btn-primary" onClick={() => alert('Nuevo Servicio')}>
-              + Nuevo Servicio
-            </button>
+            <IonButton fill="outline" color="light" onClick={() => window.location.reload()}>
+              <IonIcon slot="start" icon={refreshOutline} />
+              Actualizar Lista
+            </IonButton>
+            <IonButton color="primary" onClick={() => alert('Nuevo Servicio')}>
+              <IonIcon slot="start" icon={addOutline} />
+              Nuevo Servicio
+            </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas */}
+        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Tarifas Aprobadas</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={pricetagsOutline} /> Tarifas Aprobadas
+            </div>
             <div className="min-kpi-value">{serviciosDemo.length} Servicios</div>
-            <div className="min-kpi-sub">● Tarifario Vigente 2026</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Tarifario Vigente 2026
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Regulación</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={shieldCheckmarkOutline} /> Regulación
+            </div>
             <div className="min-kpi-value">OSITRAN / APN</div>
-            <div className="min-kpi-sub">● Normativa Oficial</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Normativa Oficial
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Encargada de Módulo</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={personOutline} /> Encargada de Módulo
+            </div>
             <div className="min-kpi-value">Khareliz Flores</div>
-            <div className="min-kpi-sub">● Asignación Oficial</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
+            </div>
           </div>
         </div>
 
-        {/* 4. Barra de Búsqueda Minimalista */}
-        <div className="min-search-bar">
-          <span className="min-search-icon">🔍</span>
-          <input
-            type="text"
-            placeholder="Buscar por código o nombre de servicio portuario..."
-            className="min-search-input"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
+        {/* 4. IonSearchbar Componente Oficial de Ionic */}
+        <IonSearchbar
+          value={searchTerm}
+          onIonInput={(e) => setSearchTerm(e.detail.value!)}
+          placeholder="Buscar por código o nombre de servicio portuario..."
+          debounce={150}
+        />
 
         {/* 5. Tabla de Datos Minimalista */}
         <div className="min-table-wrapper">
@@ -122,7 +146,10 @@ const Servicios: React.FC = () => {
                     <span style={{ color: '#38bdf8', fontWeight: 600 }}>{s.tarifa}</span>
                   </td>
                   <td>
-                    <span className="min-badge min-badge-green">● {s.estado}</span>
+                    <span className="min-badge min-badge-green">
+                      <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
+                      {s.estado}
+                    </span>
                   </td>
                 </tr>
               ))}

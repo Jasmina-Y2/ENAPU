@@ -1,6 +1,7 @@
 /**
  * Tema Minimalista Moderno - SIGEP ENAPU
- * Diseño limpio, elegante y uniforme para toda la aplicación Ionic
+ * Componentes Nativos Ionic (IonSearchbar, IonButton, IonIcon, IonBadge)
+ * Sin emojis - Iconografía 100% Ionicons
  */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -92,12 +93,40 @@ ion-content {
   --color: #f8fafc !important;
 }
 
+/* IonSearchbar Minimalista Oficial */
+ion-searchbar {
+  --background: #111827 !important;
+  --color: #ffffff !important;
+  --placeholder-color: #64748b !important;
+  --icon-color: #64748b !important;
+  --clear-button-color: #94a3b8 !important;
+  --border-radius: 8px !important;
+  --box-shadow: none !important;
+  padding: 0 !important;
+  margin-bottom: 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 8px !important;
+  transition: border-color 0.15s;
+}
+
+ion-searchbar:focus-within {
+  border-color: #2563eb !important;
+}
+
+/* IonButton Minimalista */
+ion-button {
+  --border-radius: 8px !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
 /* Banner de Encabezado Unificado de Página */
 .min-page-hero {
   background: linear-gradient(135deg, #111827 0%, #1e293b 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
-  padding: 22px 24px;
+  padding: 20px 24px;
   margin-bottom: 20px;
   display: flex;
   justify-content: space-between;
@@ -149,49 +178,6 @@ ion-content {
   gap: 10px;
 }
 
-/* Botones Minimalistas */
-.min-btn-primary {
-  background: #2563eb;
-  color: #ffffff;
-  border: none;
-  border-radius: 8px;
-  padding: 9px 18px;
-  font-size: 0.86rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
-}
-
-.min-btn-primary:hover {
-  background: #1d4ed8;
-  transform: translateY(-1px);
-}
-
-.min-btn-outline {
-  background: rgba(255, 255, 255, 0.04);
-  color: #cbd5e1;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  padding: 8px 16px;
-  font-size: 0.86rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.min-btn-outline:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.25);
-}
-
 /* Fila de Tarjetas KPI / Métricas */
 .min-kpi-grid {
   display: grid;
@@ -218,6 +204,9 @@ ion-content {
   letter-spacing: 0.5px;
   color: #64748b;
   font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .min-kpi-value {
@@ -231,43 +220,9 @@ ion-content {
   font-size: 0.78rem;
   color: #10b981;
   font-weight: 500;
-}
-
-/* Barra de Búsqueda y Filtro */
-.min-search-bar {
   display: flex;
   align-items: center;
-  background: #111827;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  padding: 8px 14px;
-  margin-bottom: 16px;
-  gap: 10px;
-  transition: border-color 0.15s;
-}
-
-.min-search-bar:focus-within {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 1px #2563eb;
-}
-
-.min-search-icon {
-  color: #64748b;
-  font-size: 16px;
-}
-
-.min-search-input {
-  background: transparent;
-  border: none;
-  color: #ffffff;
-  font-size: 0.88rem;
-  flex: 1;
-  outline: none;
-  font-family: inherit;
-}
-
-.min-search-input::placeholder {
-  color: #64748b;
+  gap: 4px;
 }
 
 /* Tabla de Datos Minimalista */
@@ -315,6 +270,7 @@ ion-content {
 .min-badge {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   padding: 3px 8px;
   border-radius: 6px;
   font-size: 0.75rem;

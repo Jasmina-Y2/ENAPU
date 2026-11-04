@@ -8,7 +8,18 @@ import {
   IonTitle,
   IonToolbar,
   IonBadge,
+  IonSearchbar,
+  IonButton,
+  IonIcon,
 } from '@ionic/react';
+import {
+  addOutline,
+  refreshOutline,
+  checkmarkCircleOutline,
+  receiptOutline,
+  trendingUpOutline,
+  personOutline,
+} from 'ionicons/icons';
 
 const Facturas: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -37,7 +48,7 @@ const Facturas: React.FC = () => {
           </IonButtons>
           <IonTitle>Facturación</IonTitle>
           <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 10px', borderRadius: '6px' }}>
+            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
               SIGEP ENAPU
             </IonBadge>
           </IonButtons>
@@ -45,55 +56,68 @@ const Facturas: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista */}
+        {/* 2. Hero de Página Minimalista con IonButton */}
         <div className="min-page-hero">
           <div className="min-hero-title-group">
-            <div className="min-hero-badge">Finanzas SIA • Facturación</div>
+            <div className="min-hero-badge">
+              <IonIcon icon={receiptOutline} style={{ marginRight: '4px' }} />
+              Finanzas SIA - Facturación
+            </div>
             <h1 className="min-hero-title">Facturación</h1>
             <p className="min-hero-subtitle">
               Emisión de comprobantes electrónicos, control de cobranzas e integración con SUNAT
             </p>
           </div>
           <div className="min-hero-actions">
-            <button className="min-btn-outline" onClick={() => window.location.reload()}>
-              ↻ Actualizar Lista
-            </button>
-            <button className="min-btn-primary" onClick={() => alert('Emitir Nueva Factura')}>
-              + Emitir Factura
-            </button>
+            <IonButton fill="outline" color="light" onClick={() => window.location.reload()}>
+              <IonIcon slot="start" icon={refreshOutline} />
+              Actualizar Lista
+            </IonButton>
+            <IonButton color="primary" onClick={() => alert('Emitir Nueva Factura')}>
+              <IonIcon slot="start" icon={addOutline} />
+              Emitir Factura
+            </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas */}
+        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Facturado del Mes</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={receiptOutline} /> Facturado del Mes
+            </div>
             <div className="min-kpi-value">USD 160.1K</div>
-            <div className="min-kpi-sub">● Total Servicios Liquidados</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Total Servicios Liquidados
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Cobranza Efectiva</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={trendingUpOutline} /> Cobranza Efectiva
+            </div>
             <div className="min-kpi-value">78.5%</div>
-            <div className="min-kpi-sub">● Cumplimiento de Pago</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Cumplimiento de Pago
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Encargada de Módulo</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={personOutline} /> Encargada de Módulo
+            </div>
             <div className="min-kpi-value">Khareliz Flores</div>
-            <div className="min-kpi-sub">● Asignación Oficial</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
+            </div>
           </div>
         </div>
 
-        {/* 4. Barra de Búsqueda Minimalista */}
-        <div className="min-search-bar">
-          <span className="min-search-icon">🔍</span>
-          <input
-            type="text"
-            placeholder="Buscar por número de factura, cliente o estado de pago..."
-            className="min-search-input"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
+        {/* 4. IonSearchbar Componente Oficial de Ionic */}
+        <IonSearchbar
+          value={searchTerm}
+          onIonInput={(e) => setSearchTerm(e.detail.value!)}
+          placeholder="Buscar por número de factura, cliente o estado de pago..."
+          debounce={150}
+        />
 
         {/* 5. Tabla de Datos Minimalista */}
         <div className="min-table-wrapper">
@@ -132,7 +156,8 @@ const Facturas: React.FC = () => {
                         f.estado === 'Cobrada' ? 'min-badge-green' : 'min-badge-blue'
                       }`}
                     >
-                      ● {f.estado}
+                      <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
+                      {f.estado}
                     </span>
                   </td>
                 </tr>

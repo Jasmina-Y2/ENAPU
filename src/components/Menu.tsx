@@ -20,6 +20,7 @@ import {
   receiptOutline,
   documentTextOutline,
   personCircleOutline,
+  checkmarkCircleOutline,
 } from 'ionicons/icons';
 import { useLocation } from 'react-router-dom';
 import './Menu.css';
@@ -55,7 +56,7 @@ const Menu: React.FC = () => {
         {/* Encabezado Minimalista de la Barra Lateral */}
         <div className="min-sidebar-header">
           <div className="min-brand-avatar">
-            <span>⚓</span>
+            <IonIcon icon={boatOutline} style={{ fontSize: '20px' }} />
           </div>
           <div className="min-brand-info">
             <h2 className="min-brand-title">SIGEP - ENAPU</h2>
@@ -65,7 +66,7 @@ const Menu: React.FC = () => {
 
         {/* LISTA CON EXACTAMENTE LOS 11 MENÚS */}
         <div className="min-menu-container">
-          <div className="min-menu-caption">MÓDULOS DEL SISTEMA ({menuItems.length})</div>
+          <div className="min-menu-caption">MODULOS DEL SISTEMA ({menuItems.length})</div>
           <IonList className="min-nav-list">
             {menuItems.map((item) => {
               const isSelected = location.pathname === item.url;
@@ -87,10 +88,11 @@ const Menu: React.FC = () => {
           </IonList>
         </div>
 
-        {/* Footer Minimalista */}
+        {/* Footer Minimalista con IonIcon */}
         <div className="min-sidebar-footer">
           <div className="min-footer-status">
-            <span className="min-status-dot">●</span> API Deno Deploy Online
+            <IonIcon icon={checkmarkCircleOutline} style={{ color: '#10b981', fontSize: '14px', marginRight: '4px' }} />
+            API Deno Deploy Online
           </div>
         </div>
       </IonContent>

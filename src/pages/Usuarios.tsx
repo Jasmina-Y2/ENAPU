@@ -9,7 +9,18 @@ import {
   IonToolbar,
   IonSpinner,
   IonBadge,
+  IonSearchbar,
+  IonButton,
+  IonIcon,
 } from '@ionic/react';
+import {
+  addOutline,
+  refreshOutline,
+  checkmarkCircleOutline,
+  personCircleOutline,
+  shieldCheckmarkOutline,
+  lockClosedOutline,
+} from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 
 interface Usuario {
@@ -67,7 +78,7 @@ const Usuarios: React.FC = () => {
           </IonButtons>
           <IonTitle>Usuarios y Roles</IonTitle>
           <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 10px', borderRadius: '6px' }}>
+            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
               SIGEP ENAPU
             </IonBadge>
           </IonButtons>
@@ -75,55 +86,68 @@ const Usuarios: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista */}
+        {/* 2. Hero de Página Minimalista con IonButton */}
         <div className="min-page-hero">
           <div className="min-hero-title-group">
-            <div className="min-hero-badge">Administración • Seguridad</div>
+            <div className="min-hero-badge">
+              <IonIcon icon={personCircleOutline} style={{ marginRight: '4px' }} />
+              Administración - Seguridad
+            </div>
             <h1 className="min-hero-title">Usuarios y Roles</h1>
             <p className="min-hero-subtitle">
               Control de accesos, roles de operadores, administradores y permisos de sede
             </p>
           </div>
           <div className="min-hero-actions">
-            <button className="min-btn-outline" onClick={cargarUsuarios}>
-              ↻ Actualizar Lista
-            </button>
-            <button className="min-btn-primary" onClick={() => alert('Nuevo Usuario')}>
-              + Nuevo Usuario
-            </button>
+            <IonButton fill="outline" color="light" onClick={cargarUsuarios}>
+              <IonIcon slot="start" icon={refreshOutline} />
+              Actualizar Lista
+            </IonButton>
+            <IonButton color="primary" onClick={() => alert('Nuevo Usuario')}>
+              <IonIcon slot="start" icon={addOutline} />
+              Nuevo Usuario
+            </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas */}
+        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Usuarios Registrados</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={personCircleOutline} /> Usuarios Registrados
+            </div>
             <div className="min-kpi-value">{usuarios.length}</div>
-            <div className="min-kpi-sub">● Cuentas en Sistema</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Cuentas en Sistema
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Roles Activos</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={shieldCheckmarkOutline} /> Roles Activos
+            </div>
             <div className="min-kpi-value">Admin / Operador</div>
-            <div className="min-kpi-sub">● Niveles de Seguridad</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Niveles de Seguridad
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Autenticación Cloud</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={lockClosedOutline} /> Autenticación Cloud
+            </div>
             <div className="min-kpi-value">Deno API</div>
-            <div className="min-kpi-sub">● Neon PostgreSQL</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Neon PostgreSQL Online
+            </div>
           </div>
         </div>
 
-        {/* 4. Barra de Búsqueda Minimalista */}
-        <div className="min-search-bar">
-          <span className="min-search-icon">🔍</span>
-          <input
-            type="text"
-            placeholder="Buscar por nombre, usuario, correo o rol..."
-            className="min-search-input"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
+        {/* 4. IonSearchbar Componente Oficial de Ionic */}
+        <IonSearchbar
+          value={searchTerm}
+          onIonInput={(e) => setSearchTerm(e.detail.value!)}
+          placeholder="Buscar por nombre, usuario, correo o rol..."
+          debounce={150}
+        />
 
         {/* 5. Tabla de Datos Minimalista */}
         <div className="min-table-wrapper">
@@ -135,13 +159,10 @@ const Usuarios: React.FC = () => {
           ) : error ? (
             <div style={{ textAlign: 'center', padding: '30px 20px', color: '#ef4444' }}>
               <div>{error}</div>
-              <button
-                className="min-btn-outline"
-                style={{ margin: '14px auto 0 auto' }}
-                onClick={cargarUsuarios}
-              >
+              <IonButton fill="outline" color="light" style={{ marginTop: '14px' }} onClick={cargarUsuarios}>
+                <IonIcon slot="start" icon={refreshOutline} />
                 Reintentar
-              </button>
+              </IonButton>
             </div>
           ) : (
             <table className="min-table">
@@ -172,7 +193,10 @@ const Usuarios: React.FC = () => {
                       <span className="min-badge min-badge-blue">{u.rol}</span>
                     </td>
                     <td>
-                      <span className="min-badge min-badge-green">● {u.estado}</span>
+                      <span className="min-badge min-badge-green">
+                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
+                        {u.estado}
+                      </span>
                     </td>
                   </tr>
                 ))}

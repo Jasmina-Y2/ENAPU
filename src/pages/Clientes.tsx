@@ -8,7 +8,18 @@ import {
   IonTitle,
   IonToolbar,
   IonBadge,
+  IonSearchbar,
+  IonButton,
+  IonIcon,
 } from '@ionic/react';
+import {
+  addOutline,
+  refreshOutline,
+  checkmarkCircleOutline,
+  peopleOutline,
+  globeOutline,
+  personOutline,
+} from 'ionicons/icons';
 
 const Clientes: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -37,7 +48,7 @@ const Clientes: React.FC = () => {
           </IonButtons>
           <IonTitle>Clientes y Navieras</IonTitle>
           <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 10px', borderRadius: '6px' }}>
+            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
               SIGEP ENAPU
             </IonBadge>
           </IonButtons>
@@ -45,55 +56,68 @@ const Clientes: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista */}
+        {/* 2. Hero de Página Minimalista con IonButton */}
         <div className="min-page-hero">
           <div className="min-hero-title-group">
-            <div className="min-hero-badge">Catálogos • Comercial</div>
+            <div className="min-hero-badge">
+              <IonIcon icon={peopleOutline} style={{ marginRight: '4px' }} />
+              Catálogos - Comercial
+            </div>
             <h1 className="min-hero-title">Clientes y Navieras</h1>
             <p className="min-hero-subtitle">
               Padrón oficial de empresas navieras, agencias de aduana y clientes portuarios
             </p>
           </div>
           <div className="min-hero-actions">
-            <button className="min-btn-outline" onClick={() => window.location.reload()}>
-              ↻ Actualizar Lista
-            </button>
-            <button className="min-btn-primary" onClick={() => alert('Nuevo Cliente')}>
-              + Nuevo Cliente
-            </button>
+            <IonButton fill="outline" color="light" onClick={() => window.location.reload()}>
+              <IonIcon slot="start" icon={refreshOutline} />
+              Actualizar Lista
+            </IonButton>
+            <IonButton color="primary" onClick={() => alert('Nuevo Cliente')}>
+              <IonIcon slot="start" icon={addOutline} />
+              Nuevo Cliente
+            </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas */}
+        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Cartera Registrada</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={peopleOutline} /> Cartera Registrada
+            </div>
             <div className="min-kpi-value">{clientesDemo.length} Empresas</div>
-            <div className="min-kpi-sub">● Clientes Habilitados</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Clientes Habilitados
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Líneas Navieras</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={globeOutline} /> Líneas Navieras
+            </div>
             <div className="min-kpi-value">3 Internacionales</div>
-            <div className="min-kpi-sub">● Cobertura Global</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Cobertura Global
+            </div>
           </div>
           <div className="min-kpi-card">
-            <div className="min-kpi-label">Encargada de Módulo</div>
+            <div className="min-kpi-label">
+              <IonIcon icon={personOutline} /> Encargada de Módulo
+            </div>
             <div className="min-kpi-value">Yazmin Llacua</div>
-            <div className="min-kpi-sub">● Asignación Oficial</div>
+            <div className="min-kpi-sub">
+              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
+            </div>
           </div>
         </div>
 
-        {/* 4. Barra de Búsqueda Minimalista */}
-        <div className="min-search-bar">
-          <span className="min-search-icon">🔍</span>
-          <input
-            type="text"
-            placeholder="Buscar cliente por RUC, razón social o tipo..."
-            className="min-search-input"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
+        {/* 4. IonSearchbar Componente Oficial de Ionic */}
+        <IonSearchbar
+          value={searchTerm}
+          onIonInput={(e) => setSearchTerm(e.detail.value!)}
+          placeholder="Buscar cliente por RUC, razón social o tipo..."
+          debounce={150}
+        />
 
         {/* 5. Tabla de Datos Minimalista */}
         <div className="min-table-wrapper">
@@ -125,7 +149,10 @@ const Clientes: React.FC = () => {
                     <span className="min-badge min-badge-blue">{c.tipo}</span>
                   </td>
                   <td>
-                    <span className="min-badge min-badge-green">● {c.estado}</span>
+                    <span className="min-badge min-badge-green">
+                      <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
+                      {c.estado}
+                    </span>
                   </td>
                 </tr>
               ))}

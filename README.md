@@ -55,11 +55,11 @@ ionic build
 
 ---
 
-## 👥 Personas Encargadas / Distribución del Equipo
+## Personas Encargadas / Distribución del Equipo
 
 A continuación se detalla la asignación de módulos para cada uno de los integrantes del equipo:
 
-### 1. 🧑‍💻 **CAÑETE ICHILLUMPA, Steven Richard**
+### 1. CAÑETE ICHILLUMPA, Steven Richard
 - **Módulos asignados:**
   - `Dashboard.tsx` (/dashboard) - Panel general con KPIs
   - `Operaciones.tsx` (/operaciones) - Movimientos operativos SIO
@@ -68,7 +68,7 @@ A continuación se detalla la asignación de módulos para cada uno de los integ
 
 ---
 
-### 2. 👩‍💻 **LLACUA MALLMA, Yazmin Grayce**
+### 2. LLACUA MALLMA, Yazmin Grayce
 - **Módulos asignados:**
   - `Clientes.tsx` (/clientes) - Cartera de clientes y líneas navieras
   - `EstadosOperacion.tsx` (/estado_operacion) - Catálogo de etapas operativas
@@ -77,7 +77,7 @@ A continuación se detalla la asignación de módulos para cada uno de los integ
 
 ---
 
-### 3. 👩‍💻 **FLORES SILVA, Khareliz Jheazmyn**
+### 3. FLORES SILVA, Khareliz Jheazmyn
 - **Módulos asignados:**
   - `Servicios.tsx` (/servicios) - Catálogo tarifario del SIA
   - `Facturas.tsx` (/facturas) - Emisión y cobranza de facturas
@@ -85,101 +85,77 @@ A continuación se detalla la asignación de módulos para cada uno de los integ
 
 ---
 
-## 📄 Páginas Creadas (en `ENAPU/src/pages/`)
+## Páginas Creadas (en `ENAPU/src/pages/`)
 
-Cada archivo utiliza componentes nativos de Ionic (`IonPage`, `IonHeader`, `IonToolbar`, `IonTitle`, `IonContent`, `IonCard`, `IonButton`, `IonIcon`, `IonBadge`), con botones de acción (*Nuevo Registro*, *Actualizar*) y el espacio delimitado para que cada compañero trabaje su parte:
+Cada archivo utiliza componentes nativos oficiales de Ionic (`IonPage`, `IonHeader`, `IonToolbar`, `IonTitle`, `IonContent`, `IonSearchbar`, `IonButton`, `IonIcon`, `IonBadge`, `IonSpinner`), con iconografía exclusiva de Ionicons (sin emojis) y botones de acción unificados:
 
 | # | Archivo `.tsx` | Ruta en el Menú | Módulo / Propósito | Persona Encargada | Endpoint API Backend |
 |---|----------------|-----------------|--------------------|-------------------|----------------------|
-| 1 | `Dashboard.tsx` | `/dashboard` | Panel gerencial con resumen de operaciones, terminales y finanzas. | **Steven Cañete** | `/api/*` |
-| 2 | `Terminales.tsx` | `/terminales` | Gestión de terminales portuarios (Ilo, Iquitos, Yurimaguas, Huacho, Arica). | **Steven Cañete** | `/api/terminal` |
-| 3 | `Operaciones.tsx` | `/operaciones` | Ciclo de maniobras, atraque, desatraque y TM movilizadas (SIO). | **Steven Cañete** | `/api/operacion_portuaria` |
-| 4 | `Naves.tsx` | `/naves` | Registro de buques mercantes, portacontenedores, barcazas y matrículas IMO. | **Steven Cañete** | `/api/nave` |
-| 5 | `Clientes.tsx` | `/clientes` | Cartera comercial de clientes, mineras y líneas navieras. | **Yazmin Llacua** | `/api/cliente` |
-| 6 | `EstadosOperacion.tsx` | `/estado_operacion` | Catálogo de estados (Programado, En Atraque, En Operación, etc.). | **Yazmin Llacua** | `/api/estado_operacion` |
-| 7 | `TiposCarga.tsx` | `/tipo_carga` | Clasificación de carga (Granel sólido, líquido, contenedores TEU, etc.). | **Yazmin Llacua** | `/api/tipo_carga` |
-| 8 | `Servicios.tsx` | `/servicios` | Catálogo de servicios portuarios y tarifas oficiales (SIA). | **Khareliz Flores** | `/api/servicio` |
-| 9 | `Facturas.tsx` | `/facturas` | Emisión y control de facturas electrónicas y cobranzas. | **Khareliz Flores** | `/api/factura` |
-| 10 | `DetalleFacturas.tsx` | `/detalle_factura` | Desglose de ítems, cantidades y tarifas facturadas. | **Khareliz Flores** | `/api/detalle_factura` |
-| 11 | `Usuarios.tsx` | `/usuarios` | Administración de usuarios y roles del sistema. | **Yazmin Llacua** | `/api/usuario` |
+| 1 | `Dashboard.tsx` | `/dashboard` | Panel gerencial con resumen de operaciones, terminales y finanzas. | Steven Cañete | `/api/*` |
+| 2 | `Terminales.tsx` | `/terminales` | Gestión de terminales portuarios (Ilo, Iquitos, Yurimaguas, Huacho, Arica). | Steven Cañete | `/api/terminal` |
+| 3 | `Operaciones.tsx` | `/operaciones` | Ciclo de maniobras, atraque, desatraque y TM movilizadas (SIO). | Steven Cañete | `/api/operacion_portuaria` |
+| 4 | `Naves.tsx` | `/naves` | Registro de buques mercantes, portacontenedores, barcazas y matrículas IMO. | Steven Cañete | `/api/nave` |
+| 5 | `Clientes.tsx` | `/clientes` | Cartera comercial de clientes, mineras y líneas navieras. | Yazmin Llacua | `/api/cliente` |
+| 6 | `EstadosOperacion.tsx` | `/estado_operacion` | Catálogo de estados (Programado, En Atraque, En Operación, etc.). | Yazmin Llacua | `/api/estado_operacion` |
+| 7 | `TiposCarga.tsx` | `/tipo_carga` | Clasificación de carga (Granel sólido, líquido, contenedores TEU, etc.). | Yazmin Llacua | `/api/tipo_carga` |
+| 8 | `Servicios.tsx` | `/servicios` | Catálogo de servicios portuarios y tarifas oficiales (SIA). | Khareliz Flores | `/api/servicio` |
+| 9 | `Facturas.tsx` | `/facturas` | Emisión y control de facturas electrónicas y cobranzas. | Khareliz Flores | `/api/factura` |
+| 10 | `DetalleFacturas.tsx` | `/detalle_factura` | Desglose de ítems, cantidades y tarifas facturadas. | Khareliz Flores | `/api/detalle_factura` |
+| 11 | `Usuarios.tsx` | `/usuarios` | Administración de usuarios y roles del sistema. | Yazmin Llacua | `/api/usuario` |
 
 ---
 
-## 📱 Menú Lateral Reorganizado: `Menu.tsx`
+## Menú Lateral Oficial: `Menu.tsx` (Exactamente 11 Módulos)
 
-Se estructuró en 4 secciones con iconos de Ionic (`ionicons/icons`):
+El menú lateral contiene **exactamente los 11 menús** del sistema SIGEP-ENAPU, utilizando íconos oficiales de Ionicons (`ionicons/icons`) sin emojis:
 
-### 📊 Operaciones Portuarias
-- 📊 **Dashboard Gerencial** (`speedometerOutline`) &rarr; `/dashboard`
-- 🚢 **Operaciones Portuarias** (`boatOutline`) &rarr; `/operaciones`
-- 🧭 **Control de Naves** (`navigateOutline`) &rarr; `/naves`
-- 🏢 **Terminales Portuarios** (`businessOutline`) &rarr; `/terminales`
-
-### 📦 Catálogos y Registro
-- 👥 **Clientes y Navieras** (`peopleOutline`) &rarr; `/clientes`
-- 📦 **Tipos de Carga** (`cubeOutline`) &rarr; `/tipo_carga`
-- 📋 **Estados de Operación** (`listOutline`) &rarr; `/estado_operacion`
-
-### 💰 Finanzas y Facturación
-- 🏷️ **Servicios y Tarifas** (`pricetagsOutline`) &rarr; `/servicios`
-- 🧾 **Facturación** (`receiptOutline`) &rarr; `/facturas`
-- 📄 **Detalle de Facturas** (`documentTextOutline`) &rarr; `/detalle_factura`
-
-### 👤 Administración
-- 👤 **Usuarios y Roles** (`personCircleOutline`) &rarr; `/usuarios`
+1. **Dashboard Gerencial** (`speedometerOutline`) -> `/dashboard` (Steven Cañete)
+2. **Terminales Portuarios** (`businessOutline`) -> `/terminales` (Steven Cañete)
+3. **Operaciones Portuarias** (`boatOutline`) -> `/operaciones` (Steven Cañete)
+4. **Control de Naves** (`navigateOutline`) -> `/naves` (Steven Cañete)
+5. **Clientes y Navieras** (`peopleOutline`) -> `/clientes` (Yazmin Llacua)
+6. **Tipos de Carga** (`cubeOutline`) -> `/tipo_carga` (Yazmin Llacua)
+7. **Estados de Operación** (`listOutline`) -> `/estado_operacion` (Yazmin Llacua)
+8. **Servicios y Tarifas** (`pricetagsOutline`) -> `/servicios` (Khareliz Flores)
+9. **Facturación** (`receiptOutline`) -> `/facturas` (Khareliz Flores)
+10. **Detalle de Facturas** (`documentTextOutline`) -> `/detalle_factura` (Khareliz Flores)
+11. **Usuarios y Roles** (`personCircleOutline`) -> `/usuarios` (Yazmin Llacua)
 
 ---
 
-## 🌐 Conexión a la API Backend en Producción (Deno Deploy)
+## Conexión a la API Backend en Producción (Deno Deploy)
 
 La aplicación ya cuenta con el archivo centralizado **[`src/config/api.ts`](src/config/api.ts)** apuntando al servidor desplegado en la nube:
 - **URL Base:** `https://enapu-deno-2gfy4696me2e.llacuagrayce.deno.net/api`
 
 ---
 
-## 🎨 Diseño Minimalista Elegante Unificado & Modo iOS
+## Diseño Minimalista Elegante Unificado & Modo iOS
 
-La aplicación ha sido rediseñada con una estética **minimalista profesional y uniforme** en todas sus páginas:
+La aplicación ha sido configurada con una estética **minimalista profesional y uniforme** en todas sus páginas, usando exclusivamente componentes oficiales de Ionic:
 
 | Elemento / Color | Hex | Muestra | Uso en la Aplicación |
 |---|---|---|---|
-| **Azul Principal Minimalista** | `#2563eb` | 🟦 Azul Royal | Botones primarios `+ Nuevo`, destacados e indicador activo |
-| **Dark Slate Background** | `#0b1120` | ⬛ Slate Profundo | Fondo general limpio de la aplicación y toolbar |
-| **Sidebar & Cards** | `#0f172a` / `#111827` | ⬛ Slate Surface | Contenedores de tarjetas, menú lateral y tablas |
-| **Active Item Indicator** | `rgba(37,99,235,0.14)`| 🔘 Borde Azul | Borde izquierdo `#2563eb` e iluminación sutil |
-| **Badge Éxito / Operativo** | `#10b981` | 🟩 Esmeralda | Estados 'Activo', 'Operativo', 'Cobrada' |
-| **Badge Info / Primario** | `#38bdf8` | 🔷 Cyan Sky | Identificadores, tipos de vía y códigos |
-| **Bordes & Separadores** | `rgba(255,255,255,0.08)`| 🔘 Borde Sutil | Delimitación limpia de contenedores y filas |
-| **Tipografía Limpia** | `Inter` | 🔤 Inter Font | Tipografía estándar para títulos, tablas y textos |
+| **Azul Principal Minimalista** | `#2563eb` | Azul Royal | Botones primarios IonButton, destacados e indicador activo |
+| **Dark Slate Background** | `#0b1120` | Slate Profundo | Fondo general limpio de la aplicación y toolbar |
+| **Sidebar & Cards** | `#0f172a` / `#111827` | Slate Surface | Contenedores de tarjetas, menú lateral y tablas |
+| **Active Item Indicator** | `rgba(37,99,235,0.14)`| Borde Azul | Borde izquierdo `#2563eb` e iluminación sutil |
+| **Badge Exito / Operativo** | `#10b981` | Esmeralda | Estados 'Activo', 'Operativo', 'Cobrada' |
+| **Badge Info / Primario** | `#38bdf8` | Cyan Sky | Identificadores, tipos de vía y códigos |
+| **Bordes & Separadores** | `rgba(255,255,255,0.08)`| Borde Sutil | Delimitación limpia de contenedores y filas |
+| **Buscador Nativo** | `IonSearchbar` | Componente Ionic | Búsqueda y filtrado reactivo en tiempo real |
+| **Tipografía Limpia** | `Inter` | Inter Font | Tipografía estándar para títulos, tablas y textos |
 
 ---
 
-## 📑 Los 11 Menús Oficiales del Sistema (Sidebar Minimalista)
-
-El menú lateral contiene **exactamente los 11 menús** del sistema SIGEP-ENAPU, con el mismo formato limpio y uniforme en cada pantalla:
-
-1. 📊 **Dashboard Gerencial** &rarr; `/dashboard` (Steven Cañete)
-2. 🏢 **Terminales Portuarios** &rarr; `/terminales` (Steven Cañete)
-3. 🚢 **Operaciones Portuarias** &rarr; `/operaciones` (Steven Cañete)
-4. 🧭 **Control de Naves** &rarr; `/naves` (Steven Cañete)
-5. 👥 **Clientes y Navieras** &rarr; `/clientes` (Yazmin Llacua)
-6. 📦 **Tipos de Carga** &rarr; `/tipo_carga` (Yazmin Llacua)
-7. 📋 **Estados de Operación** &rarr; `/estado_operacion` (Yazmin Llacua)
-8. 🏷️ **Servicios y Tarifas** &rarr; `/servicios` (Khareliz Flores)
-9. 🧾 **Facturación** &rarr; `/facturas` (Khareliz Flores)
-10. 📄 **Detalle de Facturas** &rarr; `/detalle_factura` (Khareliz Flores)
-11. 👤 **Usuarios y Roles** &rarr; `/usuarios` (Yazmin Llacua)
-
----
-
-## 🏛️ Estructura Uniforme en Todas las Páginas
+## Estructura Uniforme en Todas las Páginas
 
 Todas las vistas comparten exactamente la misma arquitectura visual minimalista:
-1. **IonHeader & Toolbar Nativo:** Título de sección, botón de menú lateral y distintivo `SIGEP ENAPU`.
-2. **Hero Banner:** Título principal en negrita, subtítulo explicativo y botones de acción (`+ Nuevo`, `↻ Actualizar`).
-3. **Fila de 3 KPIs:** Tarjetas estadísticas compactas (Registros, Cobertura, Estado Cloud).
-4. **Buscador en Tiempo Real:** Input con icono lupa para filtrar los registros al instante.
-5. **Tabla de Datos Minimalista:** Filas limpias con hover sutil, badges de estado y códigos.
+1. **IonHeader & Toolbar Nativo:** Título de sección, botón de menú lateral `IonMenuButton` y distintivo `SIGEP ENAPU` (`IonBadge`).
+2. **Hero Banner:** Título principal en negrita, subtítulo explicativo y botones `IonButton` (`+ Nuevo`, `↻ Actualizar Lista`).
+3. **Fila de 3 KPIs:** Tarjetas estadísticas compactas con `IonIcon` (Registros, Cobertura, Estado Cloud).
+4. **Buscador en Tiempo Real con `IonSearchbar`:** Componente oficial de Ionic con icono nativo y debounce reactivo.
+5. **Tabla de Datos Minimalista:** Filas limpias con hover suave, badges de estado y códigos.
 
 ---
 
