@@ -12,6 +12,7 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonAlert,
 } from '@ionic/react';
 import {
   addOutline,
@@ -44,6 +45,8 @@ const Terminales: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [filterVia, setFilterVia] = useState<string>('todos');
+  const [selectedTerminal, setSelectedTerminal] = useState<Terminal | null>(null);
+  const [showAlert, setShowAlert] = useState<boolean>(false);
 
   const cargarTerminales = async () => {
     setLoading(true);
@@ -67,11 +70,17 @@ const Terminales: React.FC = () => {
     cargarTerminales();
   }, []);
 
+  const abrirDetalle = (terminal: Terminal) => {
+    setSelectedTerminal(terminal);
+    setShowAlert(true);
+  };
+
   const filteredTerminales = terminales.filter((t) => {
     const matchesSearch =
       t.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
       t.departamento.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      t.tipo_via.toLowerCase().includes(searchTerm.toLowerCase());
+      (t.tipo_via.toLowerCase().includes(searchTerm.toLowerCase())) &&
+      (filterVia === 'todos' || t.tipo_via.toLowerCase() === filterVia.toLowerCase());
     const matchesVia =
       filterVia === 'todos' || t.tipo_via.toLowerCase() === filterVia.toLowerCase();
     return matchesSearch && matchesVia;
@@ -186,7 +195,7 @@ const Terminales: React.FC = () => {
 
         {/* 5. Encabezados de Columna estilo Unity Hub */}
         <div className="hub-list-header">
-          <div className="hub-col-name">Terminal / Sede Portuaria</div>
+          <div className="hub-col-name">Terminal / Sede Portuaria (Toca para ver detalles)</div>
           <div className="hub-col-meta">Vía de Acceso</div>
           <div className="hub-col-status">Estado Operativo</div>
           <div className="hub-col-actions"></div>
@@ -213,7 +222,13 @@ const Terminales: React.FC = () => {
         ) : (
           <div>
             {filteredTerminales.map((terminal) => (
-              <div className="hub-item-card" key={terminal.id_terminal}>
+              <div
+                className="hub-item-card"
+                key={terminal.id_terminal}
+                style={{ cursor: 'pointer' }}
+                onClick={() => abrirDetalle(terminal)}
+                title="Toca para desplegar los detalles completos"
+              >
                 <div className="hub-item-left">
                   <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
                   <div className="hub-item-icon-box">
@@ -247,7 +262,11 @@ const Terminales: React.FC = () => {
                     <IonButton
                       fill="clear"
                       className="hub-action-btn"
-                      onClick={() => alert(`Detalles del ${terminal.nombre} en ${terminal.departamento}`)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        abrirDetalle(terminal);
+                      }}
+                      title="Opciones y detalles"
                     >
                       <IonIcon icon={ellipsisHorizontalOutline} />
                     </IonButton>
@@ -257,6 +276,34 @@ const Terminales: React.FC = () => {
             ))}
           </div>
         )}
+
+        {/* 7. Alerta Nativa de Detalles del Terminal */}
+        <IonAlert
+          isOpen={showAlert}
+          onDidDismiss={() => setShowAlert(false)}
+          header={selectedTerminal?.nombre || 'Detalle del Terminal'}
+          subHeader={selectedTerminal ? `Departamento: ${selectedTerminal.departamento} • Sede Oficial ENAPU` : ''}
+          message={
+            selectedTerminal
+              ? `• ID de Registro: #${selectedTerminal.id_terminal}\n• Vía de Acceso: ${selectedTerminal.tipo_via}\n• Muelles Operativos: ${selectedTerminal.num_muelles} muelles\n• Estado Operativo: ${selectedTerminal.estado}\n• Encargado de Módulo: Steven Cañete (ENAPU S.A.)`
+              : ''
+          }
+          buttons={[
+            {
+              text: 'Cerrar',
+              role: 'cancel',
+            },
+            {
+              text: 'Ver en Mapa',
+              handler: () => {
+                if (selectedTerminal) {
+                  const query = encodeURIComponent(`${selectedTerminal.nombre} ${selectedTerminal.departamento} Peru`);
+                  window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
+                }
+              },
+            },
+          ]}
+        />
       </IonContent>
     </IonPage>
   );

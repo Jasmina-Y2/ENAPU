@@ -12,6 +12,7 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonAlert,
 } from '@ionic/react';
 import {
   addOutline,
@@ -43,6 +44,8 @@ const Usuarios: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [filterRol, setFilterRol] = useState<string>('todos');
+  const [selectedUser, setSelectedUser] = useState<Usuario | null>(null);
+  const [showAlert, setShowAlert] = useState<boolean>(false);
 
   const cargarUsuarios = async () => {
     setLoading(true);
@@ -65,6 +68,11 @@ const Usuarios: React.FC = () => {
   useEffect(() => {
     cargarUsuarios();
   }, []);
+
+  const abrirDetalle = (u: Usuario) => {
+    setSelectedUser(u);
+    setShowAlert(true);
+  };
 
   const filteredUsuarios = usuarios.filter((u) => {
     const matchesSearch =
@@ -181,7 +189,7 @@ const Usuarios: React.FC = () => {
 
         {/* 5. Encabezados de Columna estilo Unity Hub */}
         <div className="hub-list-header">
-          <div className="hub-col-name">Usuario / Nombre y Credencial</div>
+          <div className="hub-col-name">Usuario / Nombre y Credencial (Toca para ver detalles)</div>
           <div className="hub-col-meta">Nivel de Acceso</div>
           <div className="hub-col-status">Estado de Cuenta</div>
           <div className="hub-col-actions"></div>
@@ -208,7 +216,13 @@ const Usuarios: React.FC = () => {
         ) : (
           <div>
             {filteredUsuarios.map((u) => (
-              <div className="hub-item-card" key={u.id_usuario}>
+              <div
+                className="hub-item-card"
+                key={u.id_usuario}
+                style={{ cursor: 'pointer' }}
+                onClick={() => abrirDetalle(u)}
+                title="Toca para desplegar los datos de la cuenta"
+              >
                 <div className="hub-item-left">
                   <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
                   <div className="hub-item-icon-box">
@@ -242,7 +256,11 @@ const Usuarios: React.FC = () => {
                     <IonButton
                       fill="clear"
                       className="hub-action-btn"
-                      onClick={() => alert(`Gestionar permisos para ${u.nombres_apellidos}`)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        abrirDetalle(u);
+                      }}
+                      title="Opciones y detalles"
                     >
                       <IonIcon icon={ellipsisHorizontalOutline} />
                     </IonButton>
@@ -252,6 +270,20 @@ const Usuarios: React.FC = () => {
             ))}
           </div>
         )}
+
+        {/* 7. Alerta Nativa de Detalles del Usuario */}
+        <IonAlert
+          isOpen={showAlert}
+          onDidDismiss={() => setShowAlert(false)}
+          header={selectedUser?.nombres_apellidos || 'Cuenta de Usuario'}
+          subHeader={selectedUser ? `@${selectedUser.nombre_usuario} • Rol: ${selectedUser.rol}` : ''}
+          message={
+            selectedUser
+              ? `• ID Usuario: #${selectedUser.id_usuario}\n• Correo Electrónico: ${selectedUser.correo}\n• Permisos / Nivel: ${selectedUser.rol}\n• Estado de la Cuenta: ${selectedUser.estado}\n• Encargada de Seguridad: Yazmin Llacua (ENAPU S.A.)`
+              : ''
+          }
+          buttons={['Cerrar']}
+        />
       </IonContent>
     </IonPage>
   );

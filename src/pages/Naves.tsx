@@ -11,6 +11,7 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonAlert,
 } from '@ionic/react';
 import {
   addOutline,
@@ -27,17 +28,34 @@ import {
   barcodeOutline,
 } from 'ionicons/icons';
 
+interface NaveDemo {
+  id: number;
+  imo: string;
+  nombre: string;
+  bandera: string;
+  tipo: string;
+  trb: string;
+  estado: string;
+}
+
 const Naves: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterTipo, setFilterTipo] = useState('todos');
+  const [selectedNave, setSelectedNave] = useState<NaveDemo | null>(null);
+  const [showAlert, setShowAlert] = useState<boolean>(false);
 
-  const navesDemo = [
+  const navesDemo: NaveDemo[] = [
     { id: 1, imo: 'IMO 9632064', nombre: 'MAERSK DANUBE', bandera: 'Dinamarca', tipo: 'Portacontenedores', trb: '95,000 TRB', estado: 'Operativo' },
     { id: 2, imo: 'IMO 9529243', nombre: 'CSAV TOCONAO', bandera: 'Liberia', tipo: 'Granelero', trb: '82,500 TRB', estado: 'Operativo' },
     { id: 3, imo: 'IMO 9235282', nombre: 'MSC KATIE', bandera: 'Panamá', tipo: 'Portacontenedores', trb: '110,000 TRB', estado: 'Operativo' },
     { id: 4, imo: 'MAT-IQ-0492', nombre: 'BARCAZA LORETO II', bandera: 'Perú', tipo: 'Barcaza Fluvial', trb: '2,800 TRB', estado: 'Operativo' },
     { id: 5, imo: 'MAT-YU-1092', nombre: 'B/C HUALLAGA V', bandera: 'Perú', tipo: 'Carga General Fluvial', trb: '1,500 TRB', estado: 'Mantenimiento' },
   ];
+
+  const abrirDetalle = (n: NaveDemo) => {
+    setSelectedNave(n);
+    setShowAlert(true);
+  };
 
   const filteredNaves = navesDemo.filter((n) => {
     const matchesSearch =
@@ -159,7 +177,7 @@ const Naves: React.FC = () => {
 
         {/* 5. Encabezados de Columna estilo Unity Hub */}
         <div className="hub-list-header">
-          <div className="hub-col-name">Nave / Buque y Matrícula</div>
+          <div className="hub-col-name">Nave / Buque y Matrícula (Toca para ver detalles)</div>
           <div className="hub-col-meta">Bandera / Capacidad</div>
           <div className="hub-col-status">Estado Operativo</div>
           <div className="hub-col-actions"></div>
@@ -173,7 +191,13 @@ const Naves: React.FC = () => {
         ) : (
           <div>
             {filteredNaves.map((n) => (
-              <div className="hub-item-card" key={n.id}>
+              <div
+                className="hub-item-card"
+                key={n.id}
+                style={{ cursor: 'pointer' }}
+                onClick={() => abrirDetalle(n)}
+                title="Toca para desplegar los datos técnicos de la nave"
+              >
                 <div className="hub-item-left">
                   <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
                   <div className="hub-item-icon-box">
@@ -207,7 +231,11 @@ const Naves: React.FC = () => {
                     <IonButton
                       fill="clear"
                       className="hub-action-btn"
-                      onClick={() => alert(`Ficha técnica del buque ${n.nombre}`)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        abrirDetalle(n);
+                      }}
+                      title="Opciones y detalles"
                     >
                       <IonIcon icon={ellipsisHorizontalOutline} />
                     </IonButton>
@@ -217,6 +245,20 @@ const Naves: React.FC = () => {
             ))}
           </div>
         )}
+
+        {/* 7. Alerta Nativa de Detalles de la Nave */}
+        <IonAlert
+          isOpen={showAlert}
+          onDidDismiss={() => setShowAlert(false)}
+          header={selectedNave?.nombre || 'Ficha de Nave'}
+          subHeader={selectedNave ? `Matrícula: ${selectedNave.imo} • Bandera: ${selectedNave.bandera}` : ''}
+          message={
+            selectedNave
+              ? `• ID Registro: #${selectedNave.id}\n• Tipo de Nave: ${selectedNave.tipo}\n• Capacidad de Carga: ${selectedNave.trb}\n• Estado Operativo: ${selectedNave.estado}\n• Encargado de Módulo: Steven Cañete (ENAPU S.A.)`
+              : ''
+          }
+          buttons={['Cerrar']}
+        />
       </IonContent>
     </IonPage>
   );

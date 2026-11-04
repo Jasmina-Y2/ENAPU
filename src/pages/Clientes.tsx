@@ -11,6 +11,7 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonAlert,
 } from '@ionic/react';
 import {
   addOutline,
@@ -26,17 +27,33 @@ import {
   cardOutline,
 } from 'ionicons/icons';
 
+interface ClienteDemo {
+  id: number;
+  ruc: string;
+  razon_social: string;
+  pais: string;
+  tipo: string;
+  estado: string;
+}
+
 const Clientes: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterTipo, setFilterTipo] = useState('todos');
+  const [selectedCliente, setSelectedCliente] = useState<ClienteDemo | null>(null);
+  const [showAlert, setShowAlert] = useState<boolean>(false);
 
-  const clientesDemo = [
+  const clientesDemo: ClienteDemo[] = [
     { id: 1, ruc: '20100047218', razon_social: 'COMPAÑÍA SUDAMERICANA DE VAPORES S.A.', pais: 'Perú', tipo: 'Línea Naviera', estado: 'Activo' },
     { id: 2, ruc: '20512836201', razon_social: 'MAERSK PERU S.A.', pais: 'Dinamarca', tipo: 'Línea Naviera', estado: 'Activo' },
     { id: 3, ruc: '20254053891', razon_social: 'MEDITERRANEAN SHIPPING COMPANY DEL PERU S.A.C.', pais: 'Suiza', tipo: 'Línea Naviera', estado: 'Activo' },
     { id: 4, ruc: '20305849204', razon_social: 'MINERA CHINALCO PERU S.A.', pais: 'Perú', tipo: 'Cliente Exportador', estado: 'Activo' },
     { id: 5, ruc: '20504938201', razon_social: 'SOUTHERN PERU COPPER CORPORATION', pais: 'Perú', tipo: 'Cliente Minero', estado: 'Activo' },
   ];
+
+  const abrirDetalle = (c: ClienteDemo) => {
+    setSelectedCliente(c);
+    setShowAlert(true);
+  };
 
   const filteredClientes = clientesDemo.filter((c) => {
     const matchesSearch =
@@ -158,7 +175,7 @@ const Clientes: React.FC = () => {
 
         {/* 5. Encabezados de Columna estilo Unity Hub */}
         <div className="hub-list-header">
-          <div className="hub-col-name">Empresa / Razón Social y RUC</div>
+          <div className="hub-col-name">Empresa / Razón Social y RUC (Toca para ver detalles)</div>
           <div className="hub-col-meta">Clasificación</div>
           <div className="hub-col-status">Estado Comercial</div>
           <div className="hub-col-actions"></div>
@@ -172,7 +189,13 @@ const Clientes: React.FC = () => {
         ) : (
           <div>
             {filteredClientes.map((c) => (
-              <div className="hub-item-card" key={c.id}>
+              <div
+                className="hub-item-card"
+                key={c.id}
+                style={{ cursor: 'pointer' }}
+                onClick={() => abrirDetalle(c)}
+                title="Toca para desplegar los datos comerciales"
+              >
                 <div className="hub-item-left">
                   <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
                   <div className="hub-item-icon-box">
@@ -206,7 +229,11 @@ const Clientes: React.FC = () => {
                     <IonButton
                       fill="clear"
                       className="hub-action-btn"
-                      onClick={() => alert(`Ficha comercial de ${c.razon_social}`)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        abrirDetalle(c);
+                      }}
+                      title="Opciones y detalles"
                     >
                       <IonIcon icon={ellipsisHorizontalOutline} />
                     </IonButton>
@@ -216,6 +243,20 @@ const Clientes: React.FC = () => {
             ))}
           </div>
         )}
+
+        {/* 7. Alerta Nativa de Detalles del Cliente */}
+        <IonAlert
+          isOpen={showAlert}
+          onDidDismiss={() => setShowAlert(false)}
+          header={selectedCliente?.razon_social || 'Ficha de Cliente'}
+          subHeader={selectedCliente ? `RUC: ${selectedCliente.ruc} • País: ${selectedCliente.pais}` : ''}
+          message={
+            selectedCliente
+              ? `• ID Comercial: #${selectedCliente.id}\n• Tipo de Cuenta: ${selectedCliente.tipo}\n• Estado de Cartera: ${selectedCliente.estado}\n• País de Registro: ${selectedCliente.pais}\n• Encargada de Cuenta: Yazmin Llacua (ENAPU S.A.)`
+              : ''
+          }
+          buttons={['Cerrar']}
+        />
       </IonContent>
     </IonPage>
   );
