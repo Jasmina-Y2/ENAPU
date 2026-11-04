@@ -12,6 +12,14 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
+  IonCard,
+  IonCardHeader,
+  IonCardTitle,
+  IonCardSubtitle,
+  IonCardContent,
+  IonGrid,
+  IonRow,
+  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -20,6 +28,10 @@ import {
   businessOutline,
   cloudDoneOutline,
   layersOutline,
+  boatOutline,
+  locationOutline,
+  waterOutline,
+  chevronForwardOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 
@@ -84,26 +96,26 @@ const Terminales: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista con IonButton */}
+        {/* 2. Hero de Página Minimalista */}
         <div className="min-page-hero">
           <div className="min-hero-title-group">
             <div className="min-hero-badge">
               <IonIcon icon={businessOutline} style={{ marginRight: '4px' }} />
-              Modulo Operativo - Sedes
+              Módulo Operativo - Sedes
             </div>
             <h1 className="min-hero-title">Terminales Portuarios</h1>
             <p className="min-hero-subtitle">
-              Administración de muelles, infraestructura y sedes portuarias nacionales
+              Administración móvil de muelles, infraestructura y sedes portuarias nacionales
             </p>
           </div>
           <div className="min-hero-actions">
             <IonButton fill="outline" color="light" onClick={cargarTerminales}>
               <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar Lista
+              Actualizar
             </IonButton>
             <IonButton color="primary" onClick={() => alert('Formulario de Nuevo Terminal')}>
               <IonIcon slot="start" icon={addOutline} />
-              Nuevo Terminal
+              Nuevo
             </IonButton>
           </div>
         </div>
@@ -145,63 +157,116 @@ const Terminales: React.FC = () => {
         <IonSearchbar
           value={searchTerm}
           onIonInput={(e) => setSearchTerm(e.detail.value!)}
-          placeholder="Buscar terminal por nombre, departamento o tipo de via..."
+          placeholder="Buscar terminal por nombre, departamento o vía..."
           debounce={150}
         />
 
-        {/* 5. Tabla de Datos Minimalista */}
-        <div className="min-table-wrapper">
-          {loading ? (
-            <div style={{ textAlign: 'center', padding: '50px 20px', color: '#94a3b8' }}>
-              <IonSpinner name="crescent" style={{ color: '#2563eb', marginBottom: '12px' }} />
-              <div>Cargando terminales portuarios...</div>
-            </div>
-          ) : error ? (
-            <div style={{ textAlign: 'center', padding: '30px 20px', color: '#ef4444' }}>
-              <div>{error}</div>
-              <IonButton fill="outline" color="light" style={{ marginTop: '14px' }} onClick={cargarTerminales}>
-                <IonIcon slot="start" icon={refreshOutline} />
-                Reintentar
-              </IonButton>
-            </div>
-          ) : (
-            <table className="min-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '8%' }}>ID</th>
-                  <th style={{ width: '32%' }}>Nombre del Terminal</th>
-                  <th style={{ width: '22%' }}>Departamento</th>
-                  <th style={{ width: '16%' }}>Tipo de Vía</th>
-                  <th style={{ width: '12%' }}>Muelles</th>
-                  <th style={{ width: '10%' }}>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredTerminales.map((terminal) => (
-                  <tr key={terminal.id_terminal}>
-                    <td>
-                      <span className="min-badge min-badge-gray">#{terminal.id_terminal}</span>
-                    </td>
-                    <td>
-                      <strong style={{ color: '#ffffff' }}>{terminal.nombre}</strong>
-                    </td>
-                    <td>{terminal.departamento}</td>
-                    <td>
-                      <span className="min-badge min-badge-blue">{terminal.tipo_via}</span>
-                    </td>
-                    <td>{terminal.num_muelles} muelles</td>
-                    <td>
-                      <span className="min-badge min-badge-green">
-                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '4px' }} />
-                        {terminal.estado}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+        {/* 5. VISTA EN CARDS (Mobile-First UI/UX) */}
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '60px 20px', color: '#94a3b8' }}>
+            <IonSpinner name="crescent" style={{ color: '#2563eb', marginBottom: '12px' }} />
+            <div>Cargando terminales portuarios desde la nube...</div>
+          </div>
+        ) : error ? (
+          <div style={{ textAlign: 'center', padding: '40px 20px', color: '#ef4444' }}>
+            <div>{error}</div>
+            <IonButton fill="outline" color="light" style={{ marginTop: '14px' }} onClick={cargarTerminales}>
+              <IonIcon slot="start" icon={refreshOutline} />
+              Reintentar
+            </IonButton>
+          </div>
+        ) : (
+          <IonGrid style={{ padding: 0 }}>
+            <IonRow>
+              {filteredTerminales.map((terminal) => (
+                <IonCol size="12" sizeMd="6" sizeLg="4" key={terminal.id_terminal} style={{ padding: '8px' }}>
+                  <IonCard className="min-terminal-card">
+                    <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
+                      <div className="min-card-header-row">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div className="min-card-avatar">
+                            <IonIcon
+                              icon={terminal.tipo_via === 'Marítimo' ? boatOutline : waterOutline}
+                            />
+                          </div>
+                          <div>
+                            <IonCardTitle
+                              style={{
+                                fontSize: '1.05rem',
+                                fontWeight: 700,
+                                color: '#ffffff',
+                                letterSpacing: '-0.2px',
+                                margin: 0,
+                              }}
+                            >
+                              {terminal.nombre}
+                            </IonCardTitle>
+                            <IonCardSubtitle
+                              style={{
+                                fontSize: '0.8rem',
+                                color: '#94a3b8',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                marginTop: '3px',
+                              }}
+                            >
+                              <IonIcon icon={locationOutline} style={{ fontSize: '13px' }} />
+                              {terminal.departamento}
+                            </IonCardSubtitle>
+                          </div>
+                        </div>
+
+                        {/* Estado */}
+                        <span className="min-badge min-badge-green">
+                          <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
+                          {terminal.estado}
+                        </span>
+                      </div>
+                    </IonCardHeader>
+
+                    <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
+                      {/* Chips de Información Rápida */}
+                      <div className="min-card-meta-chips">
+                        <span className="min-chip min-chip-blue">
+                          <IonIcon
+                            icon={terminal.tipo_via === 'Marítimo' ? boatOutline : waterOutline}
+                          />
+                          {terminal.tipo_via}
+                        </span>
+                        <span className="min-chip">
+                          <IonIcon icon={layersOutline} />
+                          {terminal.num_muelles} Muelles
+                        </span>
+                        <span className="min-chip" style={{ marginLeft: 'auto' }}>
+                          ID #{terminal.id_terminal}
+                        </span>
+                      </div>
+
+                      {/* Botón de Acción Móvil */}
+                      <IonButton
+                        fill="clear"
+                        color="primary"
+                        expand="block"
+                        style={{
+                          marginTop: '12px',
+                          fontSize: '0.85rem',
+                          fontWeight: 600,
+                          '--padding-start': '0',
+                          '--padding-end': '0',
+                        }}
+                        onClick={() => alert(`Detalles del ${terminal.nombre} en ${terminal.departamento}`)}
+                      >
+                        Gestionar Terminal
+                        <IonIcon slot="end" icon={chevronForwardOutline} />
+                      </IonButton>
+                    </IonCardContent>
+                  </IonCard>
+                </IonCol>
+              ))}
+            </IonRow>
+          </IonGrid>
+        )}
       </IonContent>
     </IonPage>
   );
