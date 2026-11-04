@@ -137,21 +137,24 @@ La aplicación ya cuenta con el archivo centralizado **[`src/config/api.ts`](src
 
 ---
 
-## 🎨 Paleta de Colores Minimalista Unity & Modo iOS
+## 🎨 Paleta de Colores Oficial Unity Hub Dark Theme & Modo iOS
 
-La interfaz de usuario ha sido configurada globalmente con el modo **iOS** (`setupIonicReact({ mode: 'ios' })`) para una experiencia limpia, con bordes redondeados y tipografía moderna inspirada en el diseño minimalista del **Unity Editor**:
+La interfaz de usuario ha sido adaptada fielmente al diseño **Unity Hub (Dark Theme)** oficial:
 
-| Color / Token Ionic | Hex | Muestra | Uso en la Aplicación |
+| Elemento / Color | Hex | Muestra | Uso en la Aplicación |
 |---|---|---|---|
-| `--ion-color-primary` | `#228be6` | 🟦 Azul Unity Accent | Botones primarios, enlaces activos y destacados |
-| `--ion-color-secondary` | `#00b4d8` | 🔷 Cyan Unity | Indicadores de estado, acciones secundarias |
-| `--ion-color-tertiary` | `#343a40` | ⬛ Slate Oscuro | Barras de herramientas, tarjetas de inspección |
-| `--ion-color-success` | `#37b24d` | 🟩 Verde Play | Operaciones completadas, estado 'Activo' |
-| `--ion-color-warning` | `#f59f00` | 🟨 Ámbar Alert | Advertencias, operaciones en curso |
-| `--ion-color-danger` | `#e03131` | 🟥 Rojo Error | Errores, operaciones canceladas o críticas |
-| `--ion-color-dark` | `#191919` | ⬛ Deep Neutral | Textos de alto contraste y fondos oscuros |
-| `--ion-color-medium` | `#868e96` | 🔘 Gris Inspector | Textos secundarios, descripciones y subtítulos |
-| `--ion-color-light` | `#f8f9fa` | ⬜ Superficie Clara | Fondos de pantalla y tarjetas |
+| **Background Principal** | `#181818` | ⬛ Dark Charcoal | Fondo general de las vistas y tabla de datos |
+| **Sidebar / Drawer** | `#191919` | ⬛ Deep Sidebar | Fondo del menú lateral y encabezados de ventana |
+| **Active Item (Pill)** | `#2e2e2e` | 🔘 Selected Gray | Píldora redondeada para la opción activa del menú |
+| **Unity Primary Blue** | `#0275d8` | 🟦 Unity Blue | Botón principal `+ New project` / `+ Nuevo` |
+| **Secondary Button** | `#262626` | 🔘 Dark Button | Botón secundario `Add ⌄` y filtros con borde `#383838` |
+| **Filter Pills** | `#222222` | 🔘 Filter Pill | Filtros desplegables `Editor version ⌄`, `Platform ⌄` |
+| **Developer Info Banner** | `#0d2847` | 🔷 Banner Navy | Franja superior de notificación e integración Deno |
+| **Hover Row** | `#212121` | ⬛ Row Hover | Efecto visual al pasar el cursor sobre proyectos |
+| **Warning / Alert** | `#f59f00` | 🟨 Warning Icon | Icono de advertencia en versiones de proyectos |
+| **GitLab / Cloud Icon** | `#fc6d26` | 🦊 GitLab Orange | Distintivo de repositorio sincronizado |
+| **Text Primary** | `#ffffff` | ⬜ Blanco Puro | Nombres de proyectos, títulos principales |
+| **Text Secondary / Path** | `#757575` | 🔘 Gris Ruta | Rutas de directorios locales (`C:\ENAPU\...`) |
 
 ---
 

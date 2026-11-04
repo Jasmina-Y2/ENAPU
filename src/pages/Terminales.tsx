@@ -1,26 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import {
-  IonButtons,
   IonContent,
-  IonHeader,
-  IonMenuButton,
   IonPage,
-  IonTitle,
-  IonToolbar,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonButton,
-  IonIcon,
-  IonBadge,
-  IonList,
-  IonItem,
-  IonLabel,
   IonSpinner,
 } from '@ionic/react';
-import { businessOutline, addOutline, refreshOutline, checkmarkCircleOutline } from 'ionicons/icons';
+import UnityHeader from '../components/UnityHeader';
 import { ENDPOINTS } from '../config/api';
 
 interface Terminal {
@@ -36,6 +20,8 @@ const Terminales: React.FC = () => {
   const [terminales, setTerminales] = useState<Terminal[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [starred, setStarred] = useState<{ [key: number]: boolean }>({ 1: true, 2: true });
 
   const cargarTerminales = async () => {
     setLoading(true);
@@ -59,90 +45,181 @@ const Terminales: React.FC = () => {
     cargarTerminales();
   }, []);
 
+  const toggleStar = (id: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setStarred((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const filteredTerminales = terminales.filter((t) =>
+    t.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    t.departamento.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    t.tipo_via.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
-          <IonButtons slot="start">
-            <IonMenuButton />
-          </IonButtons>
-          <IonTitle>Gestión de Terminales Portuarios</IonTitle>
-        </IonToolbar>
-      </IonHeader>
+      <IonContent fullscreen>
+        {/* Barra Superior Unity Hub y Banner Informativo */}
+        <UnityHeader />
 
-      <IonContent fullscreen className="ion-padding">
-        <IonCard>
-          <IonCardHeader>
-            <IonCardSubtitle>
-              <IonBadge color="success">API CONECTADA: DENO DEPLOY</IonBadge>
-            </IonCardSubtitle>
-            <IonCardTitle>Administración de Sedes y Muelles</IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
-            <p>
-              Módulo conectado a la API en producción en Deno Deploy:  
-              <br />
-              <code style={{ fontSize: '0.85rem', color: '#0a3d62' }}>{ENDPOINTS.TERMINAL}</code>
-            </p>
-            <div style={{ marginTop: '16px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <IonButton color="primary">
-                <IonIcon slot="start" icon={addOutline} />
-                Nuevo Terminal
-              </IonButton>
-              <IonButton fill="outline" color="secondary" onClick={cargarTerminales}>
-                <IonIcon slot="start" icon={refreshOutline} />
-                Actualizar Lista
-              </IonButton>
+        {/* Encabezado Principal estilo Unity Hub Projects */}
+        <div className="unity-page-header">
+          <div className="unity-page-title-group">
+            <h1 className="unity-page-title">Projects</h1>
+            <div className="unity-filter-bar">
+              <button className="unity-filter-pill">
+                Editor version <span style={{ fontSize: '10px' }}>⌄</span>
+              </button>
+              <button className="unity-filter-pill">
+                Platform <span style={{ fontSize: '10px' }}>⌄</span>
+              </button>
             </div>
-          </IonCardContent>
-        </IonCard>
+          </div>
 
-        {/* Listado en Tiempo Real desde la API */}
-        <IonCard>
-          <IonCardHeader>
-            <IonCardTitle style={{ fontSize: '1.1rem' }}>
-              <IonIcon icon={businessOutline} style={{ verticalAlign: 'middle', marginRight: '8px' }} />
-              Terminales Registrados en Base de Datos (Neon)
-            </IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
-            {loading && (
-              <div style={{ textAlign: 'center', padding: '20px' }}>
-                <IonSpinner name="crescent" color="primary" />
-                <p>Cargando terminales desde Deno Deploy...</p>
-              </div>
-            )}
+          <div className="unity-action-bar">
+            {/* Campo de Búsqueda Unity */}
+            <div className="unity-search-container">
+              <span className="unity-search-icon">🔍</span>
+              <input
+                type="text"
+                placeholder="Search"
+                className="unity-search-input"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
 
-            {error && (
-              <IonBadge color="danger" style={{ padding: '8px', width: '100%' }}>
-                {error}
-              </IonBadge>
-            )}
+            {/* Botón Secundario Add v */}
+            <button className="unity-btn-secondary" onClick={cargarTerminales}>
+              Add <span style={{ fontSize: '10px' }}>⌄</span>
+            </button>
 
-            {!loading && !error && terminales.length === 0 && (
-              <p>No hay terminales registrados.</p>
-            )}
+            {/* Botón Primario + New project */}
+            <button className="unity-btn-primary" onClick={() => alert('Nuevo Terminal / Proyecto ENAPU')}>
+              + New project
+            </button>
+          </div>
+        </div>
 
-            {!loading && terminales.length > 0 && (
-              <IonList>
-                {terminales.map((t) => (
-                  <IonItem key={t.id_terminal} lines="full">
-                    <IonIcon slot="start" icon={checkmarkCircleOutline} color="success" />
-                    <IonLabel>
-                      <h2><strong>{t.nombre}</strong></h2>
-                      <p>
-                        Departamento: <strong>{t.departamento}</strong> | Vía: <strong>{t.tipo_via}</strong> | Muelles: <strong>{t.num_muelles}</strong>
-                      </p>
-                    </IonLabel>
-                    <IonBadge slot="end" color={t.estado === 'Activo' ? 'success' : 'medium'}>
-                      {t.estado}
-                    </IonBadge>
-                  </IonItem>
-                ))}
-              </IonList>
-            )}
-          </IonCardContent>
-        </IonCard>
+        {/* Tabla Grid estilo Unity Hub */}
+        <div className="unity-table-container">
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '60px 20px', color: '#999' }}>
+              <IonSpinner name="crescent" style={{ color: '#0275d8', marginBottom: '10px' }} />
+              <div>Cargando proyectos desde Deno Deploy API...</div>
+            </div>
+          ) : error ? (
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#ff6b6b' }}>
+              <div>{error}</div>
+              <button
+                className="unity-btn-secondary"
+                style={{ margin: '15px auto 0 auto' }}
+                onClick={cargarTerminales}
+              >
+                Reintentar Conexión
+              </button>
+            </div>
+          ) : (
+            <table className="unity-table">
+              <thead className="unity-table-header">
+                <tr>
+                  <th style={{ width: '40%' }}>
+                    <span style={{ marginRight: '8px' }}>&gt;</span>
+                    <span style={{ marginRight: '8px' }}>☆</span>
+                    <span style={{ marginRight: '12px' }}>☁</span>
+                    <span>Name</span>
+                  </th>
+                  <th style={{ width: '18%' }}>Platform</th>
+                  <th className="sortable" style={{ width: '18%' }}>
+                    Editor version ⇅
+                  </th>
+                  <th className="sortable" style={{ width: '18%' }}>
+                    Modified ↑
+                  </th>
+                  <th style={{ width: '6%', textAlign: 'right' }}>⚙</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredTerminales.map((terminal, index) => {
+                  const isStarred = starred[terminal.id_terminal];
+                  // Alternar iconos para asemejarse fielmente a la captura (GitLab / Unity Cube / Cloud)
+                  const iconType = index % 3 === 0 ? 'gitlab' : index % 3 === 1 ? 'cloud' : 'unity';
+
+                  return (
+                    <tr key={terminal.id_terminal} className="unity-row">
+                      {/* Columna Nombre y Ruta */}
+                      <td className="unity-cell">
+                        <div className="unity-cell-main">
+                          <span className="unity-cell-chevron">&gt;</span>
+                          <span
+                            className="unity-cell-star"
+                            style={{ color: isStarred ? '#ffc107' : '#555555' }}
+                            onClick={(e) => toggleStar(terminal.id_terminal, e)}
+                          >
+                            {isStarred ? '★' : '☆'}
+                          </span>
+                          <span className="unity-cell-icon">
+                            {iconType === 'gitlab' && (
+                              <span style={{ color: '#fc6d26', fontSize: '15px' }}>🦊</span>
+                            )}
+                            {iconType === 'cloud' && (
+                              <span style={{ color: '#777777', fontSize: '15px' }}>☁</span>
+                            )}
+                            {iconType === 'unity' && (
+                              <span style={{ color: '#ffffff', fontSize: '15px' }}>⬡</span>
+                            )}
+                          </span>
+                          <div className="unity-cell-info">
+                            <span className="unity-cell-title">{terminal.nombre}</span>
+                            <span className="unity-cell-subtitle">
+                              C:\ENAPU\Sedes\{terminal.departamento.replace(/\s+/g, '')}\{terminal.nombre.replace(/\s+/g, '')}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Columna Plataforma */}
+                      <td className="unity-cell">
+                        <span className="unity-cell-platform">
+                          {terminal.tipo_via === 'Marítimo' ? 'Windows 64-bit' : 'Universal (Web/App)'}
+                        </span>
+                      </td>
+
+                      {/* Columna Versión con Warning / Estado */}
+                      <td className="unity-cell">
+                        <div className="unity-cell-version">
+                          {index % 2 === 0 ? (
+                            <span style={{ color: '#f59f00', fontSize: '13px' }}>⚠️</span>
+                          ) : null}
+                          <span>6000.3.{20 + terminal.id_terminal}f1</span>
+                          <span style={{ color: '#666', fontSize: '11px' }}>⇅</span>
+                        </div>
+                      </td>
+
+                      {/* Columna Modificado */}
+                      <td className="unity-cell">
+                        <span className="unity-cell-modified">
+                          {index === 0
+                            ? '1 second ago'
+                            : index === 1
+                            ? '2 days ago'
+                            : index === 2
+                            ? '2 days ago'
+                            : `${index * 3} months ago`}
+                        </span>
+                      </td>
+
+                      {/* Columna Acciones */}
+                      <td className="unity-cell unity-cell-actions">
+                        <span>•••</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
       </IonContent>
     </IonPage>
   );

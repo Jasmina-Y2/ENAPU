@@ -1,35 +1,28 @@
 /**
- * Ionic con Paleta de Colores Minimalista Unity
- * Diseñado en modo iOS con estética limpia y moderna
+ * Unity Hub Authentic Dark Theme
+ * Sistema de Información Portuaria SIGEP - ENAPU S.A.
  */
 
 :root {
   /* ========================================================
-   * PALETA OFICIAL MINIMALISTA UNITY
+   * PALETA OFICIAL UNITY HUB DARK
    * ======================================================== */
   
-  /* Primary: Unity Accent Blue (#228be6) */
-  --ion-color-primary: #228be6;
-  --ion-color-primary-rgb: 34, 139, 230;
+  /* Primary: Unity Hub Accent Blue (#0275d8) */
+  --ion-color-primary: #0275d8;
+  --ion-color-primary-rgb: 2, 117, 216;
   --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-shade: #1c7ed6;
-  --ion-color-primary-tint: #339af0;
+  --ion-color-primary-shade: #0267bf;
+  --ion-color-primary-tint: #1c83dc;
 
-  /* Secondary: Unity Cyan (#00b4d8) */
-  --ion-color-secondary: #00b4d8;
-  --ion-color-secondary-rgb: 0, 180, 216;
+  /* Secondary: Unity Steel / Slate (#2f363d) */
+  --ion-color-secondary: #2f363d;
+  --ion-color-secondary-rgb: 47, 54, 61;
   --ion-color-secondary-contrast: #ffffff;
-  --ion-color-secondary-shade: #009ec0;
-  --ion-color-secondary-tint: #1ac2e0;
+  --ion-color-secondary-shade: #292f36;
+  --ion-color-secondary-tint: #444a50;
 
-  /* Tertiary: Unity Dark Slate (#343a40) */
-  --ion-color-tertiary: #343a40;
-  --ion-color-tertiary-rgb: 52, 58, 64;
-  --ion-color-tertiary-contrast: #ffffff;
-  --ion-color-tertiary-shade: #2e3338;
-  --ion-color-tertiary-tint: #495057;
-
-  /* Success: Unity Play / Active Green (#37b24d) */
+  /* Success: Unity Active Green (#37b24d) */
   --ion-color-success: #37b24d;
   --ion-color-success-rgb: 55, 178, 77;
   --ion-color-success-contrast: #ffffff;
@@ -50,55 +43,411 @@
   --ion-color-danger-shade: #c92a2a;
   --ion-color-danger-tint: #f03e3e;
 
-  /* Dark: Unity Deep (#191919) */
-  --ion-color-dark: #191919;
-  --ion-color-dark-rgb: 25, 25, 25;
-  --ion-color-dark-contrast: #ffffff;
-  --ion-color-dark-shade: #161616;
-  --ion-color-dark-tint: #303030;
+  /* Dark Canvas: Unity Hub Backgrounds */
+  --ion-background-color: #181818;
+  --ion-background-color-rgb: 24, 24, 24;
+  --ion-text-color: #ffffff;
+  --ion-text-color-rgb: 255, 255, 255;
+  --ion-item-background: #181818;
+  --ion-card-background: #1e1e1e;
+  --ion-toolbar-background: #181818;
+  --ion-tab-bar-background: #181818;
 
-  /* Medium: Unity Inspector Muted (#868e96) */
-  --ion-color-medium: #868e96;
-  --ion-color-medium-rgb: 134, 142, 150;
-  --ion-color-medium-contrast: #ffffff;
-  --ion-color-medium-shade: #767d84;
-  --ion-color-medium-tint: #9299a0;
-
-  /* Light: Unity Surface Neutral (#f8f9fa) */
-  --ion-color-light: #f8f9fa;
-  --ion-color-light-rgb: 248, 249, 250;
-  --ion-color-light-contrast: #212529;
-  --ion-color-light-shade: #dadee2;
-  --ion-color-light-tint: #f9fafb;
-
-  /* Tipografía y Bordes Estilo iOS Minimalista */
-  --ion-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --ion-card-border-radius: 14px;
+  --ion-border-color: #282828;
+  --ion-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-/* Tarjetas y Contenedores Minimalistas */
-ion-card.ios {
-  border-radius: 14px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  margin: 16px 12px;
+body {
+  background-color: #181818 !important;
+  color: #ffffff !important;
 }
 
-/* Barra de Navegación iOS */
-ion-toolbar.ios {
-  --border-width: 0 0 0.55px 0;
-  --border-color: rgba(0, 0, 0, 0.12);
+/* ==========================================================================
+ * COMPONENTES ESTILO UNITY HUB
+ * ========================================================================== */
+
+/* Barra de Ventana Superior Unity Hub */
+.unity-top-window-bar {
+  background: #141414;
+  border-bottom: 1px solid #242424;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 16px;
+  font-size: 0.85rem;
+  color: #c0c0c0;
 }
 
-/* Botones iOS Minimalistas */
-ion-button.ios {
-  --border-radius: 10px;
+.unity-window-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.unity-window-logo {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.unity-window-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.unity-window-icon {
+  cursor: pointer;
+  color: #999999;
+  font-size: 16px;
+  transition: color 0.15s;
+}
+
+.unity-window-icon:hover {
+  color: #ffffff;
+}
+
+.unity-avatar-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #d6336c;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+/* Banner de Notificación Azul Unity Hub */
+.unity-info-banner {
+  background-color: #0d2847;
+  border-bottom: 1px solid #1a3c65;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #c9e2ff;
+  font-size: 0.83rem;
+}
+
+.unity-banner-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.unity-banner-btn {
+  background-color: #0275d8;
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: -0.2px;
+  cursor: pointer;
+  transition: background 0.15s;
 }
 
-/* Items del Menú Lateral */
-ion-item.selected {
-  --color: var(--ion-color-primary) !important;
+.unity-banner-btn:hover {
+  background-color: #0267bf;
+}
+
+.unity-banner-close {
+  cursor: pointer;
+  color: #8bbce6;
+  font-size: 14px;
+  margin-left: 12px;
+}
+
+/* Encabezado Principal de Página (Projects) */
+.unity-page-header {
+  padding: 24px 24px 16px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.unity-page-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.unity-page-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.3px;
+  margin: 0;
+}
+
+/* Filtros Pills estilo Unity Hub */
+.unity-filter-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.unity-filter-pill {
+  background: #222222;
+  border: 1px solid #333333;
+  color: #d1d1d1;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.unity-filter-pill:hover {
+  background: #2a2a2a;
+  border-color: #444444;
+  color: #ffffff;
+}
+
+/* Barra de Acciones (Búsqueda + Botones) */
+.unity-action-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.unity-search-input {
+  background: #1f1f1f;
+  border: 1px solid #333333;
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 7px 12px 7px 32px;
+  font-size: 0.85rem;
+  width: 190px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.unity-search-input:focus {
+  border-color: #0275d8;
+}
+
+.unity-search-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.unity-search-icon {
+  position: absolute;
+  left: 10px;
+  color: #777777;
+  font-size: 14px;
+}
+
+/* Botón Secundario Unity Hub (Add v) */
+.unity-btn-secondary {
+  background: #262626;
+  border: 1px solid #383838;
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 0.84rem;
   font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s;
+}
+
+.unity-btn-secondary:hover {
+  background: #303030;
+}
+
+/* Botón Primario Unity Hub (+ New project) */
+.unity-btn-primary {
+  background: #0275d8;
+  border: none;
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 8px 18px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s;
+}
+
+.unity-btn-primary:hover {
+  background: #0267bf;
+}
+
+/* ==========================================================================
+ * TABLA ESTILO UNITY HUB GRID
+ * ========================================================================== */
+
+.unity-table-container {
+  margin: 0 24px 30px 24px;
+  border-top: 1px solid #282828;
+  overflow-x: auto;
+}
+
+.unity-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.85rem;
+}
+
+.unity-table-header {
+  border-bottom: 1px solid #282828;
+}
+
+.unity-table-header th {
+  padding: 10px 14px;
+  color: #7e7e7e;
+  font-weight: 500;
+  font-size: 0.78rem;
+  letter-spacing: 0.3px;
+}
+
+.unity-table-header th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.unity-table-header th.sortable:hover {
+  color: #ffffff;
+}
+
+.unity-row {
+  border-bottom: 1px solid #232323;
+  transition: background-color 0.12s ease;
+  cursor: pointer;
+}
+
+.unity-row:hover {
+  background-color: #212121;
+}
+
+.unity-cell {
+  padding: 12px 14px;
+  vertical-align: middle;
+}
+
+.unity-cell-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.unity-cell-chevron {
+  color: #555555;
+  font-size: 12px;
+}
+
+.unity-cell-star {
+  color: #666666;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.unity-cell-star:hover {
+  color: #ffc107;
+}
+
+.unity-cell-icon {
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+}
+
+.unity-cell-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.unity-cell-title {
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.unity-cell-subtitle {
+  color: #757575;
+  font-size: 0.75rem;
+  margin-top: 2px;
+}
+
+.unity-cell-platform {
+  color: #c0c0c0;
+  font-size: 0.82rem;
+}
+
+.unity-cell-version {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #d1d1d1;
+  font-size: 0.82rem;
+}
+
+.unity-cell-modified {
+  color: #888888;
+  font-size: 0.82rem;
+}
+
+.unity-cell-actions {
+  color: #666666;
+  font-size: 16px;
+  cursor: pointer;
+  text-align: right;
+  padding-right: 14px;
+}
+
+.unity-cell-actions:hover {
+  color: #ffffff;
+}
+
+/* Tarjetas y Contenedores Minimalistas Unity Hub */
+ion-card {
+  --background: #1e1e1e !important;
+  background: #1e1e1e !important;
+  border-radius: 8px !important;
+  border: 1px solid #2a2a2a !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+}
+
+ion-card-title {
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+ion-card-subtitle {
+  color: #999999 !important;
+}
+
+ion-toolbar {
+  --background: #181818 !important;
+  --color: #ffffff !important;
+  border-bottom: 1px solid #282828 !important;
+}
+
+ion-content {
+  --background: #181818 !important;
+  --color: #ffffff !important;
 }

@@ -1,3 +1,4 @@
+import React from 'react';
 import {
   IonContent,
   IonIcon,
@@ -7,10 +8,13 @@ import {
   IonListHeader,
   IonMenu,
   IonMenuToggle,
-  IonNote,
-  IonButton,
 } from '@ionic/react';
 import {
+  flameOutline,
+  folderOutline,
+  folderSharp,
+  gridOutline,
+  cloudDownloadOutline,
   speedometerOutline,
   speedometerSharp,
   boatOutline,
@@ -42,7 +46,37 @@ interface AppPage {
   iosIcon: string;
   mdIcon: string;
   title: string;
+  isSpecial?: boolean;
 }
+
+// Accesos Rápidos estilo Unity Hub
+const unityHubQuickLinks: AppPage[] = [
+  {
+    title: 'Get set up',
+    url: '/dashboard',
+    iosIcon: flameOutline,
+    mdIcon: flameOutline,
+    isSpecial: true,
+  },
+  {
+    title: 'Projects',
+    url: '/terminales',
+    iosIcon: folderOutline,
+    mdIcon: folderSharp,
+  },
+  {
+    title: 'Templates',
+    url: '/operaciones',
+    iosIcon: gridOutline,
+    mdIcon: gridOutline,
+  },
+  {
+    title: 'Installs (Deno)',
+    url: '/usuarios',
+    iosIcon: cloudDownloadOutline,
+    mdIcon: cloudDownloadOutline,
+  },
+];
 
 // 1. Núcleo Operativo (SIO y Sedes)
 const operacionesPages: AppPage[] = [
@@ -51,6 +85,12 @@ const operacionesPages: AppPage[] = [
     url: '/dashboard',
     iosIcon: speedometerOutline,
     mdIcon: speedometerSharp,
+  },
+  {
+    title: 'Terminales Portuarios',
+    url: '/terminales',
+    iosIcon: businessOutline,
+    mdIcon: businessSharp,
   },
   {
     title: 'Operaciones Portuarias',
@@ -63,12 +103,6 @@ const operacionesPages: AppPage[] = [
     url: '/naves',
     iosIcon: navigateOutline,
     mdIcon: navigateSharp,
-  },
-  {
-    title: 'Terminales Portuarios',
-    url: '/terminales',
-    iosIcon: businessOutline,
-    mdIcon: businessSharp,
   },
 ];
 
@@ -130,64 +164,71 @@ const Menu: React.FC = () => {
   const location = useLocation();
 
   const renderNavItems = (pages: AppPage[]) => {
-    return pages.map((appPage, index) => (
-      <IonMenuToggle key={index} autoHide={false}>
-        <IonItem
-          className={location.pathname === appPage.url ? 'selected' : ''}
-          routerLink={appPage.url}
-          routerDirection="none"
-          lines="none"
-          detail={false}
-        >
-          <IonIcon aria-hidden="true" slot="start" ios={appPage.iosIcon} md={appPage.mdIcon} />
-          <IonLabel>{appPage.title}</IonLabel>
-        </IonItem>
-      </IonMenuToggle>
-    ));
+    return pages.map((appPage, index) => {
+      const isSelected = location.pathname === appPage.url;
+      return (
+        <IonMenuToggle key={index} autoHide={false}>
+          <IonItem
+            className={isSelected ? 'selected' : ''}
+            routerLink={appPage.url}
+            routerDirection="none"
+            lines="none"
+            detail={false}
+          >
+            <IonIcon
+              aria-hidden="true"
+              slot="start"
+              ios={appPage.iosIcon}
+              md={appPage.mdIcon}
+              className={appPage.isSpecial ? 'unity-icon-flame' : ''}
+            />
+            <IonLabel>{appPage.title}</IonLabel>
+          </IonItem>
+        </IonMenuToggle>
+      );
+    });
   };
 
   return (
     <IonMenu contentId="main" type="overlay">
       <IonContent>
-        {/* Cabecera del Menú */}
-        <div style={{ padding: '20px 16px 10px 16px', borderBottom: '1px solid #e0e0e0' }}>
-          <IonListHeader style={{ padding: 0, fontSize: '1.2rem', fontWeight: 'bold', color: '#0a3d62' }}>
-            SIGEP - ENAPU
-          </IonListHeader>
-          <IonNote style={{ fontSize: '0.82rem', color: '#666' }}>
-            Empresa Nacional de Puertos S.A.
-          </IonNote>
+        {/* Encabezado Unity Hub Brand */}
+        <div className="unity-hub-brand">
+          <div className="unity-hub-logo-box">
+            <span>⬡</span>
+          </div>
+          <div>
+            <div className="unity-hub-title">Hub</div>
+            <div className="unity-hub-subtitle">ENAPU S.A. • SIGEP</div>
+          </div>
         </div>
+
+        {/* Sección Principal Unity Hub */}
+        <IonList id="unity-hub-quick">
+          {renderNavItems(unityHubQuickLinks)}
+        </IonList>
 
         {/* 1. Módulos Operativos */}
         <IonList id="operaciones-list">
-          <IonListHeader style={{ fontSize: '0.85rem', color: '#888', textTransform: 'uppercase' }}>
-            Operaciones Portuarias
-          </IonListHeader>
+          <IonListHeader>Operaciones Portuarias</IonListHeader>
           {renderNavItems(operacionesPages)}
         </IonList>
 
         {/* 2. Catálogos */}
         <IonList id="catalogos-list">
-          <IonListHeader style={{ fontSize: '0.85rem', color: '#888', textTransform: 'uppercase' }}>
-            Catálogos y Registro
-          </IonListHeader>
+          <IonListHeader>Catálogos y Registro</IonListHeader>
           {renderNavItems(catalogosPages)}
         </IonList>
 
         {/* 3. Finanzas */}
         <IonList id="finanzas-list">
-          <IonListHeader style={{ fontSize: '0.85rem', color: '#888', textTransform: 'uppercase' }}>
-            Finanzas y Facturación
-          </IonListHeader>
+          <IonListHeader>Finanzas y Tarifas</IonListHeader>
           {renderNavItems(finanzasPages)}
         </IonList>
 
         {/* 4. Seguridad */}
         <IonList id="admin-list">
-          <IonListHeader style={{ fontSize: '0.85rem', color: '#888', textTransform: 'uppercase' }}>
-            Administración
-          </IonListHeader>
+          <IonListHeader>Administración</IonListHeader>
           {renderNavItems(adminPages)}
         </IonList>
       </IonContent>
