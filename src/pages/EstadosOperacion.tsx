@@ -135,11 +135,11 @@ const EstadosOperacion: React.FC = () => {
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={personOutline} /> Encargada de Módulo
+              <IonIcon icon={shieldCheckmarkOutline} /> Control Operativo
             </div>
-            <div className="min-kpi-value">Yazmin Llacua</div>
+            <div className="min-kpi-value">Flujo Secuencial</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
+              <IonIcon icon={checkmarkCircleOutline} /> Bitácora Digital
             </div>
           </div>
         </div>

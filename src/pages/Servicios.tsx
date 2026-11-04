@@ -147,11 +147,11 @@ const Servicios: React.FC = () => {
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={personOutline} /> Encargada de Módulo
+              <IonIcon icon={shieldCheckmarkOutline} /> Regulación Portuaria
             </div>
-            <div className="min-kpi-value">Khareliz Flores</div>
+            <div className="min-kpi-value">Tarifas Aprobadas</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
+              <IonIcon icon={checkmarkCircleOutline} /> Normativa Vigente
             </div>
           </div>
         </div>

@@ -23,33 +23,37 @@ import {
   chevronForwardOutline,
   folderOpenOutline,
   funnelOutline,
+  boatOutline,
+  receiptOutline,
+  shieldCheckmarkOutline,
+  optionsOutline,
 } from 'ionicons/icons';
 
 const Dashboard: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterEncargado, setFilterEncargado] = useState('todos');
+  const [filterArea, setFilterArea] = useState('todos');
 
   const resumenModulos = [
-    { id: 1, modulo: 'Terminales Portuarios', encargado: 'Steven Cañete', ruta: '/terminales', registros: '5 Sedes Activas', estado: 'Activo' },
-    { id: 2, modulo: 'Operaciones Portuarias', encargado: 'Steven Cañete', ruta: '/operaciones', registros: 'SIO Tráfico Marítimo', estado: 'Activo' },
-    { id: 3, modulo: 'Control de Naves', encargado: 'Steven Cañete', ruta: '/naves', registros: 'Padrón de Buques IMO', estado: 'Activo' },
-    { id: 4, modulo: 'Clientes y Navieras', encargado: 'Yazmin Llacua', ruta: '/clientes', registros: 'Cartera Comercial', estado: 'Activo' },
-    { id: 5, modulo: 'Tipos de Carga', encargado: 'Yazmin Llacua', ruta: '/tipo_carga', registros: 'Clasificación de Carga', estado: 'Activo' },
-    { id: 6, modulo: 'Estados de Operación', encargado: 'Yazmin Llacua', ruta: '/estado_operacion', registros: 'Etapas de Maniobra', estado: 'Activo' },
-    { id: 7, modulo: 'Servicios y Tarifas', encargado: 'Khareliz Flores', ruta: '/servicios', registros: 'Catálogo SIA Oficial', estado: 'Activo' },
-    { id: 8, modulo: 'Facturación Portuaria', encargado: 'Khareliz Flores', ruta: '/facturas', registros: 'Comprobantes SUNAT', estado: 'Activo' },
-    { id: 9, modulo: 'Detalle de Facturas', encargado: 'Khareliz Flores', ruta: '/detalle_factura', registros: 'Ítems Liquidados', estado: 'Activo' },
-    { id: 10, modulo: 'Usuarios y Roles', encargado: 'Yazmin Llacua', ruta: '/usuarios', registros: 'Seguridad y Accesos', estado: 'Activo' },
+    { id: 1, modulo: 'Terminales Portuarios', area: 'Operaciones (SIO)', ruta: '/terminales', registros: '5 Sedes Activas', estado: 'Activo' },
+    { id: 2, modulo: 'Operaciones Portuarias', area: 'Operaciones (SIO)', ruta: '/operaciones', registros: 'SIO Tráfico Marítimo', estado: 'Activo' },
+    { id: 3, modulo: 'Control de Naves', area: 'Operaciones (SIO)', ruta: '/naves', registros: 'Padrón de Buques IMO', estado: 'Activo' },
+    { id: 4, modulo: 'Clientes y Navieras', area: 'Comercial y Seguridad', ruta: '/clientes', registros: 'Cartera Comercial', estado: 'Activo' },
+    { id: 5, modulo: 'Tipos de Carga', area: 'Operaciones (SIO)', ruta: '/tipo_carga', registros: 'Clasificación de Carga', estado: 'Activo' },
+    { id: 6, modulo: 'Estados de Operación', area: 'Operaciones (SIO)', ruta: '/estado_operacion', registros: 'Etapas de Maniobra', estado: 'Activo' },
+    { id: 7, modulo: 'Servicios y Tarifas', area: 'Finanzas y Tarifas (SIA)', ruta: '/servicios', registros: 'Catálogo SIA Oficial', estado: 'Activo' },
+    { id: 8, modulo: 'Facturación Portuaria', area: 'Finanzas y Tarifas (SIA)', ruta: '/facturas', registros: 'Comprobantes SUNAT', estado: 'Activo' },
+    { id: 9, modulo: 'Detalle de Facturas', area: 'Finanzas y Tarifas (SIA)', ruta: '/detalle_factura', registros: 'Ítems Liquidados', estado: 'Activo' },
+    { id: 10, modulo: 'Usuarios y Roles', area: 'Comercial y Seguridad', ruta: '/usuarios', registros: 'Seguridad y Accesos', estado: 'Activo' },
   ];
 
   const filteredModulos = resumenModulos.filter((m) => {
     const matchesSearch =
       m.modulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.encargado.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      m.area.toLowerCase().includes(searchTerm.toLowerCase()) ||
       m.registros.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesEncargado =
-      filterEncargado === 'todos' || m.encargado.toLowerCase().includes(filterEncargado.toLowerCase());
-    return matchesSearch && matchesEncargado;
+    const matchesArea =
+      filterArea === 'todos' || m.area.toLowerCase().includes(filterArea.toLowerCase());
+    return matchesSearch && matchesArea;
   });
 
   return (
@@ -101,31 +105,31 @@ const Dashboard: React.FC = () => {
         {/* 3. Filtros estilo Unity Hub ('Editor version v', 'Platform v') */}
         <div className="hub-filters-row">
           <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
-            <IonIcon icon={funnelOutline} /> Asignación:
+            <IonIcon icon={funnelOutline} /> Área:
           </span>
           <div
-            className={`hub-filter-chip ${filterEncargado === 'todos' ? 'active' : ''}`}
-            onClick={() => setFilterEncargado('todos')}
+            className={`hub-filter-chip ${filterArea === 'todos' ? 'active' : ''}`}
+            onClick={() => setFilterArea('todos')}
           >
             Todos ({resumenModulos.length})
           </div>
           <div
-            className={`hub-filter-chip ${filterEncargado === 'steven' ? 'active' : ''}`}
-            onClick={() => setFilterEncargado('steven')}
+            className={`hub-filter-chip ${filterArea === 'operaciones' ? 'active' : ''}`}
+            onClick={() => setFilterArea('operaciones')}
           >
-            <IonIcon icon={personOutline} /> Steven Cañete
+            <IonIcon icon={boatOutline} /> Operaciones (SIO)
           </div>
           <div
-            className={`hub-filter-chip ${filterEncargado === 'yazmin' ? 'active' : ''}`}
-            onClick={() => setFilterEncargado('yazmin')}
+            className={`hub-filter-chip ${filterArea === 'comercial' ? 'active' : ''}`}
+            onClick={() => setFilterArea('comercial')}
           >
-            <IonIcon icon={personOutline} /> Yazmin Llacua
+            <IonIcon icon={businessOutline} /> Comercial y Seguridad
           </div>
           <div
-            className={`hub-filter-chip ${filterEncargado === 'khareliz' ? 'active' : ''}`}
-            onClick={() => setFilterEncargado('khareliz')}
+            className={`hub-filter-chip ${filterArea === 'finanzas' ? 'active' : ''}`}
+            onClick={() => setFilterArea('finanzas')}
           >
-            <IonIcon icon={personOutline} /> Khareliz Flores
+            <IonIcon icon={receiptOutline} /> Finanzas y SIA
           </div>
         </div>
 
@@ -190,8 +194,8 @@ const Dashboard: React.FC = () => {
                   <div className="hub-item-details">
                     <div className="hub-item-name">{m.modulo}</div>
                     <div className="hub-item-path">
-                      <IonIcon icon={personOutline} style={{ fontSize: '13px' }} />
-                      Encargado: {m.encargado} &bull; Ruta: {m.ruta} &bull; ID #{m.id}
+                      <IonIcon icon={optionsOutline} style={{ fontSize: '13px' }} />
+                      Área: {m.area} &bull; Ruta: {m.ruta} &bull; ID #{m.id}
                     </div>
                   </div>
                 </div>

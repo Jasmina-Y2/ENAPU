@@ -299,11 +299,11 @@ const Usuarios: React.FC = () => {
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={personOutline} /> Encargada de Módulo
+              <IonIcon icon={shieldCheckmarkOutline} /> Seguridad y Control
             </div>
-            <div className="min-kpi-value">Yazmin Llacua</div>
+            <div className="min-kpi-value">Acceso RBAC</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
+              <IonIcon icon={checkmarkCircleOutline} /> Autenticación Segura
             </div>
           </div>
         </div>
@@ -448,8 +448,8 @@ const Usuarios: React.FC = () => {
                 <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '24px' }}>
                   <IonIcon icon={shieldCheckmarkOutline} style={{ fontSize: '24px', color: '#0c66e4' }} />
                   <div>
-                    <div style={{ fontSize: '0.72rem', color: '#0c66e4', fontWeight: 700, textTransform: 'uppercase' }}>Encargada de Seguridad</div>
-                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Yazmin Llacua &bull; ENAPU S.A.</div>
+                    <div style={{ fontSize: '0.72rem', color: '#0c66e4', fontWeight: 700, textTransform: 'uppercase' }}>Nivel de Acceso</div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>{selectedUser.rol} &bull; Sistema ENAPU S.A.</div>
                   </div>
                 </div>
 

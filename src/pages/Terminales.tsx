@@ -37,6 +37,7 @@ import {
   createOutline,
   trashOutline,
   saveOutline,
+  shieldCheckmarkOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 
@@ -318,11 +319,11 @@ const Terminales: React.FC = () => {
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={personOutline} /> Encargado de Módulo
+              <IonIcon icon={shieldCheckmarkOutline} /> Estado Operativo
             </div>
-            <div className="min-kpi-value">Steven Cañete</div>
+            <div className="min-kpi-value">100% Activo</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
+              <IonIcon icon={checkmarkCircleOutline} /> Red Nacional ENAPU
             </div>
           </div>
         </div>
@@ -469,10 +470,10 @@ const Terminales: React.FC = () => {
                 </div>
 
                 <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '24px' }}>
-                  <IonIcon icon={personOutline} style={{ fontSize: '24px', color: '#0c66e4' }} />
+                  <IonIcon icon={businessOutline} style={{ fontSize: '24px', color: '#0c66e4' }} />
                   <div>
-                    <div style={{ fontSize: '0.72rem', color: '#0c66e4', fontWeight: 700, textTransform: 'uppercase' }}>Encargado de Módulo</div>
-                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Steven Cañete &bull; ENAPU S.A.</div>
+                    <div style={{ fontSize: '0.72rem', color: '#0c66e4', fontWeight: 700, textTransform: 'uppercase' }}>Sede Portuaria Oficial</div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>{selectedTerminal.nombre} &bull; ENAPU S.A.</div>
                   </div>
                 </div>
 

@@ -34,6 +34,7 @@ import {
   createOutline,
   trashOutline,
   saveOutline,
+  shieldCheckmarkOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 
@@ -289,11 +290,11 @@ const Naves: React.FC = () => {
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={personOutline} /> Encargado de Módulo
+              <IonIcon icon={shieldCheckmarkOutline} /> Padrón Marítimo
             </div>
-            <div className="min-kpi-value">Steven Cañete</div>
+            <div className="min-kpi-value">Buques IMO</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
+              <IonIcon icon={checkmarkCircleOutline} /> Certificación Vigente
             </div>
           </div>
         </div>

@@ -24,6 +24,7 @@ import {
   funnelOutline,
   cashOutline,
   layersOutline,
+  shieldCheckmarkOutline,
 } from 'ionicons/icons';
 
 const DetalleFacturas: React.FC = () => {
@@ -140,11 +141,11 @@ const DetalleFacturas: React.FC = () => {
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={personOutline} /> Encargada de Módulo
+              <IonIcon icon={shieldCheckmarkOutline} /> Tarificación
             </div>
-            <div className="min-kpi-value">Khareliz Flores</div>
+            <div className="min-kpi-value">Partidas SIA</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
+              <IonIcon icon={checkmarkCircleOutline} /> Conciliación Oficial
             </div>
           </div>
         </div>

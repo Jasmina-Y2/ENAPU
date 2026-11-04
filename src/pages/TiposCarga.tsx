@@ -24,6 +24,7 @@ import {
   funnelOutline,
   scaleOutline,
   layersOutline,
+  shieldCheckmarkOutline,
 } from 'ionicons/icons';
 
 const TiposCarga: React.FC = () => {
@@ -146,11 +147,11 @@ const TiposCarga: React.FC = () => {
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={personOutline} /> Encargada de Módulo
+              <IonIcon icon={shieldCheckmarkOutline} /> Estándar de Manipuleo
             </div>
-            <div className="min-kpi-value">Yazmin Llacua</div>
+            <div className="min-kpi-value">Norma Portuaria</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Asignación Oficial
+              <IonIcon icon={checkmarkCircleOutline} /> Carga General y Granel
             </div>
           </div>
         </div>
