@@ -68,7 +68,7 @@ const EstadosOperacion: React.FC = () => {
             </p>
           </div>
           <div className="min-hero-actions">
-            <IonButton fill="outline" color="light" onClick={() => window.location.reload()}>
+            <IonButton fill="outline" color="primary" onClick={() => window.location.reload()}>
               <IonIcon slot="start" icon={refreshOutline} />
               Actualizar Lista
             </IonButton>
@@ -140,7 +140,7 @@ const EstadosOperacion: React.FC = () => {
                     <span className="min-badge min-badge-blue">{e.codigo}</span>
                   </td>
                   <td>
-                    <strong style={{ color: '#ffffff' }}>{e.nombre}</strong>
+                    <strong style={{ color: '#0f172a' }}>{e.nombre}</strong>
                   </td>
                   <td>{e.descripcion}</td>
                   <td>

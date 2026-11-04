@@ -1,38 +1,39 @@
 /* ==========================================================================
- * Barra Lateral Minimalista para Ionic
- * Exactamente 11 menús sin saturación
+ * Barra Lateral Postman: White & Blue Edition
+ * Exactamente 11 menús - Diseño Limpio y Elegante
  * ========================================================================== */
 
 ion-menu {
-  --background: #0f172a;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  --background: #ffffff;
+  border-right: 1px solid #e2e8f0;
 }
 
 ion-menu ion-content {
-  --background: #0f172a;
-  --color: #e2e8f0;
+  --background: #ffffff;
+  --color: #0f172a;
 }
 
 /* Encabezado */
 .min-sidebar-header {
   padding: 24px 20px 20px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid #e2e8f0;
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
 .min-brand-avatar {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 10px;
-  background: #2563eb;
-  color: #ffffff;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #0c66e4;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  font-size: 20px;
+  box-shadow: 0 2px 6px rgba(12, 102, 228, 0.12);
   flex-shrink: 0;
 }
 
@@ -44,14 +45,14 @@ ion-menu ion-content {
 .min-brand-title {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #ffffff;
+  color: #0f172a;
   margin: 0;
   letter-spacing: -0.2px;
 }
 
 .min-brand-subtitle {
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: #64748b;
   margin: 2px 0 0 0;
 }
 
@@ -74,11 +75,11 @@ ion-menu ion-content {
   padding: 0;
 }
 
-/* Ítems del Menú */
+/* Ítems del Menú Postman White & Blue */
 .min-nav-item {
   --background: transparent;
-  --background-hover: rgba(255, 255, 255, 0.04);
-  --color: #94a3b8;
+  --background-hover: #f8fafc;
+  --color: #475569;
   --border-width: 0;
   --inner-border-width: 0;
   --padding-start: 12px;
@@ -93,7 +94,7 @@ ion-menu ion-content {
 }
 
 .min-nav-item:hover {
-  --color: #ffffff;
+  --color: #0f172a;
 }
 
 .min-nav-icon {
@@ -107,16 +108,16 @@ ion-menu ion-content {
   font-weight: 500;
 }
 
-/* Ítem Seleccionado */
+/* Ítem Seleccionado en Postman Blue */
 .min-nav-item.selected {
-  --background: rgba(37, 99, 235, 0.14) !important;
-  --color: #ffffff !important;
-  border-left: 3px solid #2563eb !important;
+  --background: #eff6ff !important;
+  --color: #0c66e4 !important;
+  border-left: 3px solid #0c66e4 !important;
   border-radius: 0 8px 8px 0 !important;
 }
 
 .min-nav-item.selected .min-nav-icon {
-  color: #3b82f6 !important;
+  color: #0c66e4 !important;
 }
 
 .min-nav-item.selected .min-nav-label {
@@ -126,19 +127,14 @@ ion-menu ion-content {
 /* Footer de la Barra Lateral */
 .min-sidebar-footer {
   padding: 16px 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid #e2e8f0;
   margin-top: 20px;
 }
 
 .min-footer-status {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: #64748b;
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.min-status-dot {
-  color: #10b981;
-  font-size: 10px;
 }

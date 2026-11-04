@@ -130,32 +130,34 @@ La aplicación ya cuenta con el archivo centralizado **[`src/config/api.ts`](src
 
 ---
 
-## Diseño Minimalista Elegante Unificado & Modo iOS
+## Diseño Oficial Postman: White & Blue Edition & Modo iOS
 
-La aplicación ha sido configurada con una estética **minimalista profesional y uniforme** en todas sus páginas, usando exclusivamente componentes oficiales de Ionic:
+La aplicación ha sido configurada con el patrón de diseño oficial **Postman White & Blue**, combinando superficies blancas limpias con acentos en Azul Postman y tipografía oficial:
 
-| Elemento / Color | Hex | Muestra | Uso en la Aplicación |
+| Elemento / Color Postman | Hex | Muestra | Uso en la Aplicación |
 |---|---|---|---|
-| **Azul Principal Minimalista** | `#2563eb` | Azul Royal | Botones primarios IonButton, destacados e indicador activo |
-| **Dark Slate Background** | `#0b1120` | Slate Profundo | Fondo general limpio de la aplicación y toolbar |
-| **Sidebar & Cards** | `#0f172a` / `#111827` | Slate Surface | Contenedores de tarjetas, menú lateral y tablas |
-| **Active Item Indicator** | `rgba(37,99,235,0.14)`| Borde Azul | Borde izquierdo `#2563eb` e iluminación sutil |
-| **Badge Exito / Operativo** | `#10b981` | Esmeralda | Estados 'Activo', 'Operativo', 'Cobrada' |
-| **Badge Info / Primario** | `#38bdf8` | Cyan Sky | Identificadores, tipos de vía y códigos |
-| **Bordes & Separadores** | `rgba(255,255,255,0.08)`| Borde Sutil | Delimitación limpia de contenedores y filas |
-| **Buscador Nativo** | `IonSearchbar` | Componente Ionic | Búsqueda y filtrado reactivo en tiempo real |
-| **Tipografía Limpia** | `Inter` | Inter Font | Tipografía estándar para títulos, tablas y textos |
+| **Azul Primario Postman** | `#0c66e4` | Azul Postman | Botones primarios IonButton, íconos destacados e indicador activo |
+| **Lienzo Principal (Canvas)** | `#f8fafc` | Soft Light | Fondo general limpio y descansado para la vista |
+| **Tarjetas & Sidebar (Pure White)** | `#ffffff` | Blanco Puro | Superficie de tarjetas, cards móviles, barra lateral y toolbar |
+| **Active Item Indicator** | `#eff6ff` | Borde Azul | Borde izquierdo `#0c66e4` con fondo azul suave |
+| **Texto Principal** | `#0f172a` | Deep Charcoal | Títulos, nombres de sedes y textos principales de alto contraste |
+| **Texto Secundario** | `#64748b` | Slate Muted | Subtítulos, descripciones y etiquetas |
+| **Badge Éxito / Operativo** | `#10b981` | Verde Esmeralda | Estados 'Activo', 'Operativo', 'Cobrada' |
+| **Badge Info / Primario** | `#eff6ff` / `#0c66e4` | Postman Pill | Identificadores, tipos de vía y códigos arancelarios |
+| **Bordes & Separadores** | `#e2e8f0` | Borde Gris Claro | Delimitación sutil y limpia de contenedores y cards |
+| **Buscador Nativo** | `IonSearchbar` | Componente Ionic | Búsqueda y filtrado reactivo en tiempo real con debounce |
+| **Tipografía Oficial** | `Inter` | Postman Font | Tipografía estándar para títulos, cards y textos |
 
 ---
 
-## Estructura Uniforme en Todas las Páginas
+## Estructura Uniforme en Todas las Páginas (Mobile-First)
 
-Todas las vistas comparten exactamente la misma arquitectura visual minimalista:
-1. **IonHeader & Toolbar Nativo:** Título de sección, botón de menú lateral `IonMenuButton` y distintivo `SIGEP ENAPU` (`IonBadge`).
-2. **Hero Banner:** Título principal en negrita, subtítulo explicativo y botones `IonButton` (`+ Nuevo`, `↻ Actualizar Lista`).
-3. **Fila de 3 KPIs:** Tarjetas estadísticas compactas con `IonIcon` (Registros, Cobertura, Estado Cloud).
-4. **Buscador en Tiempo Real con `IonSearchbar`:** Componente oficial de Ionic con icono nativo y debounce reactivo.
-5. **Tabla de Datos Minimalista:** Filas limpias con hover suave, badges de estado y códigos.
+Todas las vistas comparten exactamente la misma arquitectura visual minimalista White & Blue:
+1. **IonHeader & Toolbar Nativo:** Fondo blanco puro, título de sección en negrita, botón `IonMenuButton` y distintivo `SIGEP ENAPU` (`IonBadge`).
+2. **Hero Banner:** Superficie blanca con borde sutil `#e2e8f0`, título principal, subtítulo explicativo y botones `IonButton` (`+ Nuevo`, `↻ Actualizar`).
+3. **Fila de 3 KPIs:** Tarjetas estadísticas blancas con `IonIcon` azul (Registros, Cobertura, Estado Cloud).
+4. **Buscador en Tiempo Real con `IonSearchbar`:** Componente oficial de Ionic con fondo blanco y foco azul `#0c66e4`.
+5. **Cards Móviles (Mobile-First UI/UX):** En Terminales Portuarios se presentan tarjetas responsivas para una navegación táctil fluida.
 
 ---
 

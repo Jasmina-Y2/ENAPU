@@ -109,7 +109,7 @@ const Terminales: React.FC = () => {
             </p>
           </div>
           <div className="min-hero-actions">
-            <IonButton fill="outline" color="light" onClick={cargarTerminales}>
+            <IonButton fill="outline" color="primary" onClick={cargarTerminales}>
               <IonIcon slot="start" icon={refreshOutline} />
               Actualizar
             </IonButton>
@@ -170,7 +170,7 @@ const Terminales: React.FC = () => {
         ) : error ? (
           <div style={{ textAlign: 'center', padding: '40px 20px', color: '#ef4444' }}>
             <div>{error}</div>
-            <IonButton fill="outline" color="light" style={{ marginTop: '14px' }} onClick={cargarTerminales}>
+            <IonButton fill="outline" color="primary" style={{ marginTop: '14px' }} onClick={cargarTerminales}>
               <IonIcon slot="start" icon={refreshOutline} />
               Reintentar
             </IonButton>
@@ -194,7 +194,7 @@ const Terminales: React.FC = () => {
                               style={{
                                 fontSize: '1.05rem',
                                 fontWeight: 700,
-                                color: '#ffffff',
+                                color: '#0f172a',
                                 letterSpacing: '-0.2px',
                                 margin: 0,
                               }}

@@ -1,31 +1,31 @@
 /**
- * Tema Minimalista Moderno - SIGEP ENAPU
- * Componentes Nativos Ionic (IonSearchbar, IonButton, IonIcon, IonBadge)
- * Sin emojis - Iconografía 100% Ionicons
+ * Tema Oficial Postman: White & Blue Edition
+ * Sistema de Información SIGEP - ENAPU S.A.
+ * Paleta Limpia: Blanco Puro (#ffffff), Fondo (#f8fafc) y Azul Postman (#0c66e4)
  */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   /* ========================================================
-   * PALETA MINIMALISTA ELEGANTE
+   * PALETA OFICIAL POSTMAN WHITE & BLUE
    * ======================================================== */
   
-  /* Azul Principal Minimalista (#2563eb) */
-  --ion-color-primary: #2563eb;
-  --ion-color-primary-rgb: 37, 99, 235;
+  /* Azul Primario Postman (#0c66e4) */
+  --ion-color-primary: #0c66e4;
+  --ion-color-primary-rgb: 12, 102, 228;
   --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-shade: #1d4ed8;
-  --ion-color-primary-tint: #3b82f6;
+  --ion-color-primary-shade: #0052cc;
+  --ion-color-primary-tint: #2684ff;
 
-  /* Secundario Cyan/Sky (#0ea5e9) */
-  --ion-color-secondary: #0ea5e9;
-  --ion-color-secondary-rgb: 14, 165, 233;
+  /* Secundario Cyan/Sky (#0284c7) */
+  --ion-color-secondary: #0284c7;
+  --ion-color-secondary-rgb: 2, 132, 199;
   --ion-color-secondary-contrast: #ffffff;
-  --ion-color-secondary-shade: #0284c7;
+  --ion-color-secondary-shade: #0369a1;
   --ion-color-secondary-tint: #38bdf8;
 
-  /* Éxito Verde Esmeralda (#10b981) */
+  /* Éxito Verde (#10b981) */
   --ion-color-success: #10b981;
   --ion-color-success-rgb: 16, 185, 129;
   --ion-color-success-contrast: #ffffff;
@@ -35,7 +35,7 @@
   /* Advertencia Ámbar (#f59e0b) */
   --ion-color-warning: #f59e0b;
   --ion-color-warning-rgb: 245, 158, 11;
-  --ion-color-warning-contrast: #000000;
+  --ion-color-warning-contrast: #ffffff;
   --ion-color-warning-shade: #d97706;
   --ion-color-warning-tint: #fbbf24;
 
@@ -46,19 +46,19 @@
   --ion-color-danger-shade: #dc2626;
   --ion-color-danger-tint: #f87171;
 
-  /* Superficies y Fondos Minimalistas (Dark Slate) */
-  --ion-background-color: #0b1120;
-  --ion-background-color-rgb: 11, 17, 32;
-  --ion-text-color: #f8fafc;
-  --ion-text-color-rgb: 248, 250, 252;
-  --ion-item-background: #111827;
-  --ion-card-background: #111827;
-  --ion-toolbar-background: #0b1120;
-  --ion-tab-bar-background: #0b1120;
+  /* Superficies y Fondos White & Blue */
+  --ion-background-color: #f8fafc;
+  --ion-background-color-rgb: 248, 250, 252;
+  --ion-text-color: #0f172a;
+  --ion-text-color-rgb: 15, 23, 42;
+  --ion-item-background: #ffffff;
+  --ion-card-background: #ffffff;
+  --ion-toolbar-background: #ffffff;
+  --ion-tab-bar-background: #ffffff;
 
-  --ion-border-color: rgba(255, 255, 255, 0.08);
+  --ion-border-color: #e2e8f0;
 
-  /* Tipografia Oficial de Postman */
+  /* Tipografía Oficial Postman */
   --ion-font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -66,52 +66,60 @@
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", Arial, sans-serif !important;
 }
 
+body {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
 /* ==========================================================================
- * ESTILOS GLOBALES MINIMALISTAS
+ * ESTILOS GLOBALES POSTMAN WHITE & BLUE
  * ========================================================================== */
 
 /* Barra de Herramientas */
 ion-toolbar {
-  --background: #0b1120 !important;
-  --color: #ffffff !important;
+  --background: #ffffff !important;
+  --color: #0f172a !important;
   --border-width: 0 0 1px 0 !important;
-  --border-color: rgba(255, 255, 255, 0.08) !important;
+  --border-color: #e2e8f0 !important;
   padding: 0 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
 ion-title {
-  font-weight: 600 !important;
+  font-weight: 700 !important;
   font-size: 1.05rem !important;
+  color: #0f172a !important;
   letter-spacing: -0.2px;
 }
 
 /* Contenido Principal */
 ion-content {
-  --background: #0b1120 !important;
-  --color: #f8fafc !important;
+  --background: #f8fafc !important;
+  --color: #0f172a !important;
 }
 
-/* IonSearchbar Minimalista Oficial */
+/* IonSearchbar Minimalista Postman */
 ion-searchbar {
-  --background: #111827 !important;
-  --color: #ffffff !important;
-  --placeholder-color: #64748b !important;
+  --background: #ffffff !important;
+  --color: #0f172a !important;
+  --placeholder-color: #94a3b8 !important;
   --icon-color: #64748b !important;
   --clear-button-color: #94a3b8 !important;
   --border-radius: 8px !important;
-  --box-shadow: none !important;
+  --box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
   padding: 0 !important;
   margin-bottom: 16px !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid #e2e8f0 !important;
   border-radius: 8px !important;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 ion-searchbar:focus-within {
-  border-color: #2563eb !important;
+  border-color: #0c66e4 !important;
+  box-shadow: 0 0 0 2px rgba(12, 102, 228, 0.15) !important;
 }
 
-/* IonButton Minimalista */
+/* IonButton Minimalista Postman Blue */
 ion-button {
   --border-radius: 8px !important;
   font-weight: 600 !important;
@@ -119,10 +127,10 @@ ion-button {
   letter-spacing: 0 !important;
 }
 
-/* Banner de Encabezado Unificado de Página */
+/* Banner de Encabezado Unificado de Página (White & Blue) */
 .min-page-hero {
-  background: linear-gradient(135deg, #111827 0%, #1e293b 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 20px 24px;
   margin-bottom: 20px;
@@ -131,7 +139,7 @@ ion-button {
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
 .min-hero-title-group {
@@ -148,8 +156,9 @@ ion-button {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.8px;
-  color: #38bdf8;
-  background: rgba(14, 165, 233, 0.12);
+  color: #0c66e4;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
   padding: 3px 8px;
   border-radius: 6px;
   width: fit-content;
@@ -159,14 +168,14 @@ ion-button {
 .min-hero-title {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #ffffff;
+  color: #0f172a;
   letter-spacing: -0.4px;
   margin: 0;
 }
 
 .min-hero-subtitle {
   font-size: 0.86rem;
-  color: #94a3b8;
+  color: #64748b;
   margin: 0;
 }
 
@@ -176,7 +185,7 @@ ion-button {
   gap: 10px;
 }
 
-/* Fila de Tarjetas KPI / Métricas */
+/* Fila de Tarjetas KPI / Métricas (White & Blue) */
 .min-kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -185,15 +194,17 @@ ion-button {
 }
 
 .min-kpi-card {
-  background: #111827;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
   padding: 16px 18px;
-  transition: border-color 0.15s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .min-kpi-card:hover {
-  border-color: rgba(37, 99, 235, 0.4);
+  border-color: #0c66e4;
+  box-shadow: 0 2px 8px rgba(12, 102, 228, 0.08);
 }
 
 .min-kpi-label {
@@ -210,74 +221,34 @@ ion-button {
 .min-kpi-value {
   font-size: 1.45rem;
   font-weight: 700;
-  color: #f8fafc;
+  color: #0f172a;
   margin: 4px 0;
 }
 
 .min-kpi-sub {
   font-size: 0.78rem;
-  color: #10b981;
+  color: #059669;
   font-weight: 500;
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-/* Tabla de Datos Minimalista */
-.min-table-wrapper {
-  background: #111827;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  overflow-x: auto;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
-}
-
-.min-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 0.86rem;
-}
-
-.min-table th {
-  background: rgba(255, 255, 255, 0.02);
-  color: #94a3b8;
-  padding: 12px 18px;
-  font-weight: 600;
-  font-size: 0.76rem;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.min-table td {
-  padding: 14px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  color: #e2e8f0;
-}
-
-.min-table tr:last-child td {
-  border-bottom: none;
-}
-
-.min-table tr:hover td {
-  background-color: rgba(255, 255, 255, 0.025);
-}
-
-/* Card Minimalista de Terminal para Mobile UI/UX */
+/* Card Minimalista de Terminal para Mobile UI/UX (White & Blue) */
 .min-terminal-card {
-  --background: #111827 !important;
-  background: #111827 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  --background: #ffffff !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
   border-radius: 14px !important;
   margin: 0 !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04) !important;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   overflow: hidden;
 }
 
 .min-terminal-card:hover {
-  border-color: rgba(37, 99, 235, 0.4) !important;
+  border-color: #0c66e4 !important;
+  box-shadow: 0 4px 14px rgba(12, 102, 228, 0.1) !important;
   transform: translateY(-2px);
 }
 
@@ -285,13 +256,14 @@ ion-button {
   width: 42px;
   height: 42px;
   border-radius: 10px;
-  background: rgba(37, 99, 235, 0.15);
-  color: #3b82f6;
+  background: #eff6ff;
+  color: #0c66e4;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 20px;
   flex-shrink: 0;
+  border: 1px solid #dbeafe;
 }
 
 .min-card-header-row {
@@ -309,29 +281,70 @@ ion-button {
   gap: 8px;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid #f1f5f9;
 }
 
 .min-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   border-radius: 6px;
   padding: 4px 9px;
   font-size: 0.76rem;
-  color: #cbd5e1;
+  color: #475569;
 }
 
 .min-chip-blue {
-  background: rgba(37, 99, 235, 0.12);
-  border-color: rgba(37, 99, 235, 0.25);
-  color: #60a5fa;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #0c66e4;
   font-weight: 600;
 }
 
-/* Badges Minimalistas */
+/* Tabla de Datos Minimalista (White & Blue) */
+.min-table-wrapper {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow-x: auto;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+}
+
+.min-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.86rem;
+}
+
+.min-table th {
+  background: #f8fafc;
+  color: #475569;
+  padding: 12px 18px;
+  font-weight: 600;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.min-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #1e293b;
+}
+
+.min-table tr:last-child td {
+  border-bottom: none;
+}
+
+.min-table tr:hover td {
+  background-color: #f8fafc;
+}
+
+/* Badges Minimalistas Postman */
 .min-badge {
   display: inline-flex;
   align-items: center;
@@ -343,19 +356,19 @@ ion-button {
 }
 
 .min-badge-blue {
-  background: rgba(37, 99, 235, 0.15);
-  color: #60a5fa;
-  border: 1px solid rgba(37, 99, 235, 0.3);
+  background: #eff6ff;
+  color: #0c66e4;
+  border: 1px solid #bfdbfe;
 }
 
 .min-badge-green {
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
 }
 
 .min-badge-gray {
-  background: rgba(148, 163, 184, 0.15);
-  color: #cbd5e1;
-  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
 }

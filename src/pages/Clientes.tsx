@@ -69,7 +69,7 @@ const Clientes: React.FC = () => {
             </p>
           </div>
           <div className="min-hero-actions">
-            <IonButton fill="outline" color="light" onClick={() => window.location.reload()}>
+            <IonButton fill="outline" color="primary" onClick={() => window.location.reload()}>
               <IonIcon slot="start" icon={refreshOutline} />
               Actualizar Lista
             </IonButton>
@@ -142,7 +142,7 @@ const Clientes: React.FC = () => {
                     <span style={{ fontFamily: 'monospace', color: '#38bdf8' }}>{c.ruc}</span>
                   </td>
                   <td>
-                    <strong style={{ color: '#ffffff' }}>{c.razon_social}</strong>
+                    <strong style={{ color: '#0f172a' }}>{c.razon_social}</strong>
                   </td>
                   <td>{c.pais}</td>
                   <td>

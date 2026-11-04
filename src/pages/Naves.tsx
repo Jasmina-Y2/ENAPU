@@ -69,7 +69,7 @@ const Naves: React.FC = () => {
             </p>
           </div>
           <div className="min-hero-actions">
-            <IonButton fill="outline" color="light" onClick={() => window.location.reload()}>
+            <IonButton fill="outline" color="primary" onClick={() => window.location.reload()}>
               <IonIcon slot="start" icon={refreshOutline} />
               Actualizar Lista
             </IonButton>
@@ -142,7 +142,7 @@ const Naves: React.FC = () => {
                     <span style={{ fontFamily: 'monospace', color: '#38bdf8' }}>{n.imo}</span>
                   </td>
                   <td>
-                    <strong style={{ color: '#ffffff' }}>{n.nombre}</strong>
+                    <strong style={{ color: '#0f172a' }}>{n.nombre}</strong>
                   </td>
                   <td>{n.bandera}</td>
                   <td>

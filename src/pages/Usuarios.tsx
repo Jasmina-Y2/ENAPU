@@ -99,7 +99,7 @@ const Usuarios: React.FC = () => {
             </p>
           </div>
           <div className="min-hero-actions">
-            <IonButton fill="outline" color="light" onClick={cargarUsuarios}>
+            <IonButton fill="outline" color="primary" onClick={cargarUsuarios}>
               <IonIcon slot="start" icon={refreshOutline} />
               Actualizar Lista
             </IonButton>
@@ -159,7 +159,7 @@ const Usuarios: React.FC = () => {
           ) : error ? (
             <div style={{ textAlign: 'center', padding: '30px 20px', color: '#ef4444' }}>
               <div>{error}</div>
-              <IonButton fill="outline" color="light" style={{ marginTop: '14px' }} onClick={cargarUsuarios}>
+              <IonButton fill="outline" color="primary" style={{ marginTop: '14px' }} onClick={cargarUsuarios}>
                 <IonIcon slot="start" icon={refreshOutline} />
                 Reintentar
               </IonButton>
@@ -183,7 +183,7 @@ const Usuarios: React.FC = () => {
                       <span className="min-badge min-badge-gray">#{u.id_usuario}</span>
                     </td>
                     <td>
-                      <strong style={{ color: '#ffffff' }}>{u.nombres_apellidos}</strong>
+                      <strong style={{ color: '#0f172a' }}>{u.nombres_apellidos}</strong>
                     </td>
                     <td>
                       <span style={{ color: '#94a3b8' }}>@{u.nombre_usuario}</span>

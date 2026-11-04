@@ -68,7 +68,7 @@ const TiposCarga: React.FC = () => {
             </p>
           </div>
           <div className="min-hero-actions">
-            <IonButton fill="outline" color="light" onClick={() => window.location.reload()}>
+            <IonButton fill="outline" color="primary" onClick={() => window.location.reload()}>
               <IonIcon slot="start" icon={refreshOutline} />
               Actualizar Lista
             </IonButton>
@@ -140,7 +140,7 @@ const TiposCarga: React.FC = () => {
                     <span className="min-badge min-badge-blue">{c.codigo}</span>
                   </td>
                   <td>
-                    <strong style={{ color: '#ffffff' }}>{c.nombre}</strong>
+                    <strong style={{ color: '#0f172a' }}>{c.nombre}</strong>
                   </td>
                   <td>{c.unidad_medida}</td>
                   <td>

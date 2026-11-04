@@ -73,7 +73,7 @@ const Dashboard: React.FC = () => {
             </p>
           </div>
           <div className="min-hero-actions">
-            <IonButton fill="outline" color="light" onClick={() => window.location.reload()}>
+            <IonButton fill="outline" color="primary" onClick={() => window.location.reload()}>
               <IonIcon slot="start" icon={refreshOutline} />
               Actualizar Indicadores
             </IonButton>
@@ -143,7 +143,7 @@ const Dashboard: React.FC = () => {
                     <span className="min-badge min-badge-gray">#{m.id}</span>
                   </td>
                   <td>
-                    <strong style={{ color: '#ffffff' }}>{m.modulo}</strong>
+                    <strong style={{ color: '#0f172a' }}>{m.modulo}</strong>
                   </td>
                   <td>{m.encargado}</td>
                   <td>
@@ -158,7 +158,7 @@ const Dashboard: React.FC = () => {
                   <td style={{ textAlign: 'right' }}>
                     <IonButton
                       fill="outline"
-                      color="light"
+                      color="primary"
                       size="small"
                       onClick={() => (window.location.href = m.ruta)}
                     >
