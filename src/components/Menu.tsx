@@ -1,236 +1,173 @@
 import React from 'react';
 import {
   IonContent,
-  IonIcon,
   IonItem,
   IonLabel,
   IonList,
-  IonListHeader,
   IonMenu,
   IonMenuToggle,
 } from '@ionic/react';
-import {
-  flameOutline,
-  folderOutline,
-  folderSharp,
-  gridOutline,
-  cloudDownloadOutline,
-  speedometerOutline,
-  speedometerSharp,
-  boatOutline,
-  boatSharp,
-  navigateOutline,
-  navigateSharp,
-  businessOutline,
-  businessSharp,
-  peopleOutline,
-  peopleSharp,
-  cubeOutline,
-  cubeSharp,
-  listOutline,
-  listSharp,
-  pricetagsOutline,
-  pricetagsSharp,
-  receiptOutline,
-  receiptSharp,
-  documentTextOutline,
-  documentTextSharp,
-  personCircleOutline,
-  personCircleSharp,
-} from 'ionicons/icons';
 import { useLocation } from 'react-router-dom';
 import './Menu.css';
 
-interface AppPage {
-  url: string;
-  iosIcon: string;
-  mdIcon: string;
+interface PostmanMenuItem {
+  id: number;
   title: string;
-  isSpecial?: boolean;
+  url: string;
+  method: 'GET' | 'POST' | 'PUT' | 'DEL';
+  description: string;
 }
 
-// Accesos Rápidos estilo Unity Hub
-const unityHubQuickLinks: AppPage[] = [
+// EXACTAMENTE LOS 11 MENÚS DEL SISTEMA SIGEP-ENAPU
+const postman11Menus: PostmanMenuItem[] = [
   {
-    title: 'Get set up',
-    url: '/dashboard',
-    iosIcon: flameOutline,
-    mdIcon: flameOutline,
-    isSpecial: true,
-  },
-  {
-    title: 'Projects',
-    url: '/terminales',
-    iosIcon: folderOutline,
-    mdIcon: folderSharp,
-  },
-  {
-    title: 'Templates',
-    url: '/operaciones',
-    iosIcon: gridOutline,
-    mdIcon: gridOutline,
-  },
-  {
-    title: 'Installs (Deno)',
-    url: '/usuarios',
-    iosIcon: cloudDownloadOutline,
-    mdIcon: cloudDownloadOutline,
-  },
-];
-
-// 1. Núcleo Operativo (SIO y Sedes)
-const operacionesPages: AppPage[] = [
-  {
+    id: 1,
     title: 'Dashboard Gerencial',
     url: '/dashboard',
-    iosIcon: speedometerOutline,
-    mdIcon: speedometerSharp,
+    method: 'GET',
+    description: '/api/dashboard/kpis',
   },
   {
+    id: 2,
     title: 'Terminales Portuarios',
     url: '/terminales',
-    iosIcon: businessOutline,
-    mdIcon: businessSharp,
+    method: 'GET',
+    description: '/api/terminal',
   },
   {
+    id: 3,
     title: 'Operaciones Portuarias',
     url: '/operaciones',
-    iosIcon: boatOutline,
-    mdIcon: boatSharp,
+    method: 'POST',
+    description: '/api/operacion_portuaria',
   },
   {
+    id: 4,
     title: 'Control de Naves',
     url: '/naves',
-    iosIcon: navigateOutline,
-    mdIcon: navigateSharp,
+    method: 'GET',
+    description: '/api/nave',
   },
-];
-
-// 2. Catálogos y Logística
-const catalogosPages: AppPage[] = [
   {
+    id: 5,
     title: 'Clientes y Navieras',
     url: '/clientes',
-    iosIcon: peopleOutline,
-    mdIcon: peopleSharp,
+    method: 'GET',
+    description: '/api/cliente',
   },
   {
+    id: 6,
     title: 'Tipos de Carga',
     url: '/tipo_carga',
-    iosIcon: cubeOutline,
-    mdIcon: cubeSharp,
+    method: 'GET',
+    description: '/api/tipo_carga',
   },
   {
+    id: 7,
     title: 'Estados de Operación',
     url: '/estado_operacion',
-    iosIcon: listOutline,
-    mdIcon: listSharp,
+    method: 'GET',
+    description: '/api/estado_operacion',
   },
-];
-
-// 3. Finanzas y Tarifas (SIA)
-const finanzasPages: AppPage[] = [
   {
+    id: 8,
     title: 'Servicios y Tarifas',
     url: '/servicios',
-    iosIcon: pricetagsOutline,
-    mdIcon: pricetagsSharp,
+    method: 'GET',
+    description: '/api/servicio',
   },
   {
+    id: 9,
     title: 'Facturación',
     url: '/facturas',
-    iosIcon: receiptOutline,
-    mdIcon: receiptSharp,
+    method: 'POST',
+    description: '/api/factura',
   },
   {
+    id: 10,
     title: 'Detalle de Facturas',
     url: '/detalle_factura',
-    iosIcon: documentTextOutline,
-    mdIcon: documentTextSharp,
+    method: 'GET',
+    description: '/api/detalle_factura',
   },
-];
-
-// 4. Seguridad y Administración
-const adminPages: AppPage[] = [
   {
+    id: 11,
     title: 'Usuarios y Roles',
     url: '/usuarios',
-    iosIcon: personCircleOutline,
-    mdIcon: personCircleSharp,
+    method: 'POST',
+    description: '/api/usuario',
   },
 ];
 
 const Menu: React.FC = () => {
   const location = useLocation();
 
-  const renderNavItems = (pages: AppPage[]) => {
-    return pages.map((appPage, index) => {
-      const isSelected = location.pathname === appPage.url;
-      return (
-        <IonMenuToggle key={index} autoHide={false}>
-          <IonItem
-            className={isSelected ? 'selected' : ''}
-            routerLink={appPage.url}
-            routerDirection="none"
-            lines="none"
-            detail={false}
-          >
-            <IonIcon
-              aria-hidden="true"
-              slot="start"
-              ios={appPage.iosIcon}
-              md={appPage.mdIcon}
-              className={appPage.isSpecial ? 'unity-icon-flame' : ''}
-            />
-            <IonLabel>{appPage.title}</IonLabel>
-          </IonItem>
-        </IonMenuToggle>
-      );
-    });
-  };
-
   return (
     <IonMenu contentId="main" type="overlay">
       <IonContent>
-        {/* Encabezado Unity Hub Brand */}
-        <div className="unity-hub-brand">
-          <div className="unity-hub-logo-box">
-            <span>⬡</span>
+        {/* Cabecera Estilo Postman Workspace Sidebar */}
+        <div className="postman-sidebar-header">
+          <div className="postman-workspace-selector">
+            <div className="postman-workspace-icon">
+              <span>🚀</span>
+            </div>
+            <div className="postman-workspace-meta">
+              <span className="postman-workspace-name">ENAPU Workspace</span>
+              <span className="postman-workspace-badge">Team</span>
+            </div>
+            <span className="postman-chevron-down">⌄</span>
           </div>
-          <div>
-            <div className="unity-hub-title">Hub</div>
-            <div className="unity-hub-subtitle">ENAPU S.A. • SIGEP</div>
+
+          {/* Subbarra de Colecciones Postman */}
+          <div className="postman-search-bar-sidebar">
+            <span className="postman-search-icon-sm">🔍</span>
+            <input
+              type="text"
+              placeholder="Filter collections"
+              className="postman-filter-input"
+            />
+            <button className="postman-btn-icon" title="New Collection">+</button>
+          </div>
+
+          <div className="postman-collection-header">
+            <span className="postman-collection-folder">📁</span>
+            <span className="postman-collection-title">ENAPU API Collection</span>
+            <span className="postman-item-count">11</span>
           </div>
         </div>
 
-        {/* Sección Principal Unity Hub */}
-        <IonList id="unity-hub-quick">
-          {renderNavItems(unityHubQuickLinks)}
+        {/* LISTA CON EXACTAMENTE LOS 11 MENÚS */}
+        <IonList className="postman-menu-list">
+          {postman11Menus.map((menu) => {
+            const isSelected = location.pathname === menu.url;
+            return (
+              <IonMenuToggle key={menu.id} autoHide={false}>
+                <IonItem
+                  className={`postman-menu-item ${isSelected ? 'selected' : ''}`}
+                  routerLink={menu.url}
+                  routerDirection="none"
+                  lines="none"
+                  detail={false}
+                >
+                  <span className={`postman-method-badge method-${menu.method.toLowerCase()}`}>
+                    {menu.method}
+                  </span>
+                  <div className="postman-item-content">
+                    <IonLabel className="postman-item-title">{menu.title}</IonLabel>
+                    <span className="postman-item-desc">{menu.description}</span>
+                  </div>
+                  <span className="postman-item-kebab">•••</span>
+                </IonItem>
+              </IonMenuToggle>
+            );
+          })}
         </IonList>
 
-        {/* 1. Módulos Operativos */}
-        <IonList id="operaciones-list">
-          <IonListHeader>Operaciones Portuarias</IonListHeader>
-          {renderNavItems(operacionesPages)}
-        </IonList>
-
-        {/* 2. Catálogos */}
-        <IonList id="catalogos-list">
-          <IonListHeader>Catálogos y Registro</IonListHeader>
-          {renderNavItems(catalogosPages)}
-        </IonList>
-
-        {/* 3. Finanzas */}
-        <IonList id="finanzas-list">
-          <IonListHeader>Finanzas y Tarifas</IonListHeader>
-          {renderNavItems(finanzasPages)}
-        </IonList>
-
-        {/* 4. Seguridad */}
-        <IonList id="admin-list">
-          <IonListHeader>Administración</IonListHeader>
-          {renderNavItems(adminPages)}
-        </IonList>
+        {/* Pie de Página Sidebar Postman */}
+        <div className="postman-sidebar-footer">
+          <span className="postman-footer-text">11 / 11 endpoints sincronizados</span>
+          <span className="postman-sync-indicator" title="Connected to Deno Deploy">● Deno Cloud</span>
+        </div>
       </IonContent>
     </IonMenu>
   );

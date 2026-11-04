@@ -137,24 +137,40 @@ La aplicación ya cuenta con el archivo centralizado **[`src/config/api.ts`](src
 
 ---
 
-## 🎨 Paleta de Colores Oficial Unity Hub Dark Theme & Modo iOS
+## 🎨 Diseño Estilo Postman Dark Theme (con Acento Azul Hermoso) & Modo iOS
 
-La interfaz de usuario ha sido adaptada fielmente al diseño **Unity Hub (Dark Theme)** oficial:
+La interfaz de usuario ha sido adaptada fielmente al diseño **Postman Dark Theme**, utilizando en lugar del color naranja un **Azul Hermoso Vibrante (`#0c66e4`)**, con la tipografía oficial de Postman (**Inter** para interfaz y **JetBrains Mono** para métodos y endpoints), y configurada exactamente con **11 menús** en la barra lateral:
 
-| Elemento / Color | Hex | Muestra | Uso en la Aplicación |
+| Elemento / Color Postman | Hex | Muestra | Uso en la Aplicación |
 |---|---|---|---|
-| **Background Principal** | `#181818` | ⬛ Dark Charcoal | Fondo general de las vistas y tabla de datos |
-| **Sidebar / Drawer** | `#191919` | ⬛ Deep Sidebar | Fondo del menú lateral y encabezados de ventana |
-| **Active Item (Pill)** | `#2e2e2e` | 🔘 Selected Gray | Píldora redondeada para la opción activa del menú |
-| **Unity Primary Blue** | `#0275d8` | 🟦 Unity Blue | Botón principal `+ New project` / `+ Nuevo` |
-| **Secondary Button** | `#262626` | 🔘 Dark Button | Botón secundario `Add ⌄` y filtros con borde `#383838` |
-| **Filter Pills** | `#222222` | 🔘 Filter Pill | Filtros desplegables `Editor version ⌄`, `Platform ⌄` |
-| **Developer Info Banner** | `#0d2847` | 🔷 Banner Navy | Franja superior de notificación e integración Deno |
-| **Hover Row** | `#212121` | ⬛ Row Hover | Efecto visual al pasar el cursor sobre proyectos |
-| **Warning / Alert** | `#f59f00` | 🟨 Warning Icon | Icono de advertencia en versiones de proyectos |
-| **GitLab / Cloud Icon** | `#fc6d26` | 🦊 GitLab Orange | Distintivo de repositorio sincronizado |
-| **Text Primary** | `#ffffff` | ⬜ Blanco Puro | Nombres de proyectos, títulos principales |
-| **Text Secondary / Path** | `#757575` | 🔘 Gris Ruta | Rutas de directorios locales (`C:\ENAPU\...`) |
+| **Accent Primary Blue** | `#0c66e4` | 🟦 Azul Hermoso Postman | Botón `Send`, logo, avatares y destacados (reemplaza al naranja) |
+| **Dark Canvas Background** | `#1e1e1e` | ⬛ Postman Dark | Fondo principal de la aplicación y áreas de trabajo |
+| **Sidebar & Panels** | `#1e1e1e` / `#262626` | ⬛ Dark Panel | Fondo de la colección de endpoints y barra lateral |
+| **Active Item Indicator** | `#1b263b` | 🔘 Selected Border | Borde izquierdo azul (`#0c66e4`) y fondo azul oscuro suave |
+| **HTTP GET Badge** | `#10b981` | 🟩 Verde Postman | Método GET para consultas de lectura |
+| **HTTP POST Badge** | `#0c66e4` | 🟦 Azul Postman | Método POST en azul hermoso para inserciones y transacciones |
+| **Universal Search (Ctrl+K)**| `#252525` | 🔘 Search Bar | Búsqueda universal con atajo `Ctrl K` |
+| **Status 200 OK Badge** | `#10b981` | 🟩 Status OK | Indicador de respuesta exitosa del servidor Deno |
+| **Tipografía UI Principal** | `Inter` | 🔤 Inter Font | Fuente oficial de Postman para textos, botones y encabezados |
+| **Tipografía de Código** | `JetBrains Mono` | 💻 Monospace | Fuente para URLs, métodos HTTP y JSON Pretty |
+
+---
+
+## 📑 Los 11 Menús Oficiales del Sistema (Sidebar Postman)
+
+El menú lateral contiene **exactamente los 11 menús** asignados al sistema SIGEP-ENAPU, cada uno con su método HTTP correspondiente:
+
+1. **Dashboard Gerencial** (`GET` &rarr; `/dashboard`)
+2. **Terminales Portuarios** (`GET` &rarr; `/terminales`)
+3. **Operaciones Portuarias** (`POST` &rarr; `/operaciones`)
+4. **Control de Naves** (`GET` &rarr; `/naves`)
+5. **Clientes y Navieras** (`GET` &rarr; `/clientes`)
+6. **Tipos de Carga** (`GET` &rarr; `/tipo_carga`)
+7. **Estados de Operación** (`GET` &rarr; `/estado_operacion`)
+8. **Servicios y Tarifas** (`GET` &rarr; `/servicios`)
+9. **Facturación** (`POST` &rarr; `/facturas`)
+10. **Detalle de Facturas** (`GET` &rarr; `/detalle_factura`)
+11. **Usuarios y Roles** (`POST` &rarr; `/usuarios`)
 
 ---
 

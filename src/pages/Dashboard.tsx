@@ -6,221 +6,102 @@ import {
   IonRow,
   IonCol,
 } from '@ionic/react';
-import UnityHeader from '../components/UnityHeader';
+import PostmanHeader from '../components/PostmanHeader';
+import { API_BASE_URL } from '../config/api';
 
 const Dashboard: React.FC = () => {
-  const [searchTerm, setSearchTerm] = useState('');
+  const [activeTab, setActiveTab] = useState<'overview' | 'collections' | 'activity'>('overview');
 
-  const quickProjects = [
-    {
-      name: 'SIGEP-ENAPU-Core',
-      path: 'D:\\ENAPU\\SistemaInformacion\\SIGEP-ENAPU-Core',
-      platform: 'Windows 64-bit',
-      version: '6000.3.20f1',
-      warning: false,
-      modified: '1 second ago',
-      starred: true,
-      icon: 'gitlab',
-    },
-    {
-      name: 'Operaciones-Terminal-Callao',
-      path: 'D:\\ENAPU\\Sedes\\Callao\\TerminalCallao',
-      platform: 'Windows 64-bit',
-      version: '6000.2.13f1',
-      warning: true,
-      modified: '2 days ago',
-      starred: true,
-      icon: 'link',
-    },
-    {
-      name: 'Control-Naves-Fluviales',
-      path: 'D:\\ENAPU\\Sedes\\Iquitos\\ControlNaves',
-      platform: 'Windows 64-bit',
-      version: '6000.3.20f1',
-      warning: false,
-      modified: '2 days ago',
-      starred: false,
-      icon: 'link',
-    },
-    {
-      name: 'Facturacion-SIA-Tarifas',
-      path: 'D:\\ENAPU\\Finanzas\\FacturacionSIA',
-      platform: 'Windows 64-bit',
-      version: '6000.3.20f1',
-      warning: false,
-      modified: '3 months ago',
-      starred: false,
-      icon: 'unity',
-    },
-    {
-      name: 'Terminal-Ilo-Exportaciones',
-      path: 'D:\\ENAPU\\Sedes\\Ilo\\TerminalIlo',
-      platform: 'Windows 64-bit',
-      version: '6000.2.13f1',
-      warning: true,
-      modified: '8 months ago',
-      starred: false,
-      icon: 'link',
-    },
+  const apisSummary = [
+    { name: 'Terminales Portuarios', method: 'GET', endpoint: '/api/terminal', status: '200 OK', count: '5 Sedes' },
+    { name: 'Operaciones Portuarias', method: 'POST', endpoint: '/api/operacion_portuaria', status: '200 OK', count: 'SIO Activo' },
+    { name: 'Control de Naves', method: 'GET', endpoint: '/api/nave', status: '200 OK', count: 'Padrón IMO' },
+    { name: 'Clientes y Navieras', method: 'GET', endpoint: '/api/cliente', status: '200 OK', count: 'Empresas' },
+    { name: 'Servicios y Tarifas', method: 'GET', endpoint: '/api/servicio', status: '200 OK', count: 'Tarifario SIA' },
+    { name: 'Facturación Electrónica', method: 'POST', endpoint: '/api/factura', status: '200 OK', count: 'Cobranzas' },
   ];
-
-  const filteredProjects = quickProjects.filter((p) =>
-    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.path.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   return (
     <IonPage>
       <IonContent fullscreen>
-        {/* Barra Superior Unity Hub y Banner Informativo */}
-        <UnityHeader />
+        {/* 1. Barra de Navegación Global Postman */}
+        <PostmanHeader />
 
-        {/* Encabezado Principal estilo Unity Hub Projects */}
-        <div className="unity-page-header">
-          <div className="unity-page-title-group">
-            <h1 className="unity-page-title">Projects</h1>
-            <div className="unity-filter-bar">
-              <button className="unity-filter-pill">
-                Editor version <span style={{ fontSize: '10px' }}>⌄</span>
-              </button>
-              <button className="unity-filter-pill">
-                Platform <span style={{ fontSize: '10px' }}>⌄</span>
+        {/* 2. Cabecera del Workspace Postman */}
+        <div className="postman-request-container">
+          <div className="postman-request-title-bar">
+            <div>
+              <h1 className="postman-endpoint-title">SIGEP - ENAPU S.A. Workspace</h1>
+              <span style={{ fontSize: '0.78rem', color: '#888' }}>
+                Sistema Integrado de Información Portuaria • API Server: {API_BASE_URL}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                className="postman-btn-send"
+                style={{ padding: '6px 16px', borderRadius: '4px' }}
+                onClick={() => window.open(API_BASE_URL, '_blank')}
+              >
+                + New Request
               </button>
             </div>
           </div>
 
-          <div className="unity-action-bar">
-            {/* Campo de Búsqueda Unity */}
-            <div className="unity-search-container">
-              <span className="unity-search-icon">🔍</span>
-              <input
-                type="text"
-                placeholder="Search"
-                className="unity-search-input"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-
-            {/* Botón Secundario Add v */}
-            <button className="unity-btn-secondary" onClick={() => window.location.href = '/terminales'}>
-              Add <span style={{ fontSize: '10px' }}>⌄</span>
-            </button>
-
-            {/* Botón Primario + New project */}
-            <button
-              className="unity-btn-primary"
-              onClick={() => (window.location.href = '/operaciones')}
+          {/* Subpestañas estilo Postman Workspace */}
+          <div className="postman-subtabs-strip" style={{ padding: 0, marginTop: '16px' }}>
+            <span
+              className={`postman-subtab ${activeTab === 'overview' ? 'active' : ''}`}
+              onClick={() => setActiveTab('overview')}
             >
-              + New project
-            </button>
+              Overview & APIs
+            </span>
+            <span
+              className={`postman-subtab ${activeTab === 'collections' ? 'active' : ''}`}
+              onClick={() => setActiveTab('collections')}
+            >
+              Collections (11 Endpoints)
+            </span>
+            <span
+              className={`postman-subtab ${activeTab === 'activity' ? 'active' : ''}`}
+              onClick={() => setActiveTab('activity')}
+            >
+              Activity & Logs
+            </span>
           </div>
         </div>
 
-        {/* Tabla Grid idéntica a Unity Hub */}
-        <div className="unity-table-container">
-          <table className="unity-table">
-            <thead className="unity-table-header">
-              <tr>
-                <th style={{ width: '40%' }}>
-                  <span style={{ marginRight: '8px' }}>&gt;</span>
-                  <span style={{ marginRight: '8px' }}>☆</span>
-                  <span style={{ marginRight: '12px' }}>☁</span>
-                  <span>Name</span>
-                </th>
-                <th style={{ width: '18%' }}>Platform</th>
-                <th className="sortable" style={{ width: '18%' }}>
-                  Editor version ⇅
-                </th>
-                <th className="sortable" style={{ width: '18%' }}>
-                  Modified ↑
-                </th>
-                <th style={{ width: '6%', textAlign: 'right' }}>⚙</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredProjects.map((project, idx) => (
-                <tr key={idx} className="unity-row">
-                  {/* Nombre y Directorio */}
-                  <td className="unity-cell">
-                    <div className="unity-cell-main">
-                      <span className="unity-cell-chevron">&gt;</span>
-                      <span
-                        className="unity-cell-star"
-                        style={{ color: project.starred ? '#ffc107' : '#555555' }}
-                      >
-                        {project.starred ? '★' : '☆'}
-                      </span>
-                      <span className="unity-cell-icon">
-                        {project.icon === 'gitlab' && (
-                          <span style={{ color: '#fc6d26', fontSize: '15px' }}>🦊</span>
-                        )}
-                        {project.icon === 'link' && (
-                          <span style={{ color: '#888888', fontSize: '15px' }}>🔗</span>
-                        )}
-                        {project.icon === 'unity' && (
-                          <span style={{ color: '#ffffff', fontSize: '15px' }}>⬡</span>
-                        )}
-                      </span>
-                      <div className="unity-cell-info">
-                        <span className="unity-cell-title">{project.name}</span>
-                        <span className="unity-cell-subtitle">{project.path}</span>
-                      </div>
-                    </div>
-                  </td>
+        {/* 3. Métricas y KPIs de la Colección */}
+        <div className="postman-response-panel">
+          <div style={{ marginBottom: '20px' }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#ffffff', marginBottom: '8px' }}>
+              Resumen de Colección de Endpoints ENAPU
+            </h3>
+            <p style={{ fontSize: '0.82rem', color: '#999', margin: 0 }}>
+              Todos los 11 módulos están sincronizados con la base de datos PostgreSQL de Neon a través del backend Deno Deploy.
+            </p>
+          </div>
 
-                  {/* Plataforma */}
-                  <td className="unity-cell">
-                    <span className="unity-cell-platform">{project.platform}</span>
-                  </td>
-
-                  {/* Versión Editor */}
-                  <td className="unity-cell">
-                    <div className="unity-cell-version">
-                      {project.warning && (
-                        <span style={{ color: '#f59f00', fontSize: '13px' }}>⚠️</span>
-                      )}
-                      <span>{project.version}</span>
-                      <span style={{ color: '#666', fontSize: '11px' }}>⇅</span>
-                    </div>
-                  </td>
-
-                  {/* Fecha Modificada */}
-                  <td className="unity-cell">
-                    <span className="unity-cell-modified">{project.modified}</span>
-                  </td>
-
-                  {/* Acciones */}
-                  <td className="unity-cell unity-cell-actions">
-                    <span>•••</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Resumen Operativo ENAPU en Tarjetas Dark Unity Hub */}
-        <div style={{ padding: '0 24px 30px 24px' }}>
-          <IonGrid style={{ padding: 0 }}>
+          {/* Tarjetas de Indicadores */}
+          <IonGrid style={{ padding: 0, marginBottom: '24px' }}>
             <IonRow>
               <IonCol size="12" sizeMd="4">
                 <div
                   style={{
-                    background: '#1e1e1e',
-                    border: '1px solid #2a2a2a',
-                    borderRadius: '8px',
+                    background: '#242424',
+                    border: '1px solid #333333',
+                    borderLeft: '4px solid #0c66e4',
+                    borderRadius: '6px',
                     padding: '16px',
                   }}
                 >
-                  <div style={{ color: '#888', fontSize: '0.8rem', textTransform: 'uppercase' }}>
-                    Sedes Portuarias
+                  <div style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>
+                    Workspace Status
                   </div>
-                  <div style={{ color: '#ffffff', fontSize: '1.3rem', fontWeight: 'bold', margin: '6px 0' }}>
-                    5 Terminales Activos
+                  <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#ffffff', margin: '4px 0' }}>
+                    11 APIs Activas
                   </div>
-                  <div style={{ color: '#aaa', fontSize: '0.82rem' }}>
-                    Ilo, Iquitos, Yurimaguas, Huacho-Supe y Muelle Arica conectados con Neon DB.
+                  <div style={{ fontSize: '0.78rem', color: '#10b981' }}>
+                    ● 100% Endpoints en Producción
                   </div>
                 </div>
               </IonCol>
@@ -228,20 +109,21 @@ const Dashboard: React.FC = () => {
               <IonCol size="12" sizeMd="4">
                 <div
                   style={{
-                    background: '#1e1e1e',
-                    border: '1px solid #2a2a2a',
-                    borderRadius: '8px',
+                    background: '#242424',
+                    border: '1px solid #333333',
+                    borderLeft: '4px solid #10b981',
+                    borderRadius: '6px',
                     padding: '16px',
                   }}
                 >
-                  <div style={{ color: '#888', fontSize: '0.8rem', textTransform: 'uppercase' }}>
-                    Tráfico Marítimo
+                  <div style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>
+                    Cloud Database
                   </div>
-                  <div style={{ color: '#ffffff', fontSize: '1.3rem', fontWeight: 'bold', margin: '6px 0' }}>
-                    SIO Operaciones
+                  <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#ffffff', margin: '4px 0' }}>
+                    Neon PostgreSQL
                   </div>
-                  <div style={{ color: '#aaa', fontSize: '0.82rem' }}>
-                    Atraque, desatraque y estiba en tiempo real bajo estándares APN.
+                  <div style={{ fontSize: '0.78rem', color: '#38a1ff' }}>
+                    Deno Deploy Oak Framework
                   </div>
                 </div>
               </IonCol>
@@ -249,25 +131,80 @@ const Dashboard: React.FC = () => {
               <IonCol size="12" sizeMd="4">
                 <div
                   style={{
-                    background: '#1e1e1e',
-                    border: '1px solid #2a2a2a',
-                    borderRadius: '8px',
+                    background: '#242424',
+                    border: '1px solid #333333',
+                    borderLeft: '4px solid #00b4d8',
+                    borderRadius: '6px',
                     padding: '16px',
                   }}
                 >
-                  <div style={{ color: '#888', fontSize: '0.8rem', textTransform: 'uppercase' }}>
-                    Finanzas & Tarifas
+                  <div style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>
+                    Respuesta Promedio
                   </div>
-                  <div style={{ color: '#ffffff', fontSize: '1.3rem', fontWeight: 'bold', margin: '6px 0' }}>
-                    SIA Facturación
+                  <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#ffffff', margin: '4px 0' }}>
+                    ~120 ms
                   </div>
-                  <div style={{ color: '#aaa', fontSize: '0.82rem' }}>
-                    Liquidación de servicios portuarios, emisión y detalle de facturas.
+                  <div style={{ fontSize: '0.78rem', color: '#aaa' }}>
+                    Latencia baja en AWS US-East
                   </div>
                 </div>
               </IonCol>
             </IonRow>
           </IonGrid>
+
+          {/* Tabla de Endpoints Destacados */}
+          <div style={{ marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#ffffff' }}>
+              Endpoints Principales
+            </span>
+            <span style={{ fontSize: '0.78rem', color: '#888' }}>
+              Mostrando 6 de 11 endpoints del menú
+            </span>
+          </div>
+
+          <table className="postman-data-table">
+            <thead>
+              <tr>
+                <th style={{ width: '12%' }}>Method</th>
+                <th style={{ width: '32%' }}>Módulo / Nombre</th>
+                <th style={{ width: '30%' }}>Endpoint Path</th>
+                <th style={{ width: '14%' }}>Estado</th>
+                <th style={{ width: '12%' }}>Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              {apisSummary.map((api, idx) => (
+                <tr key={idx}>
+                  <td>
+                    <span
+                      style={{
+                        fontFamily: 'JetBrains Mono, monospace',
+                        fontWeight: 700,
+                        fontSize: '0.75rem',
+                        color: api.method === 'GET' ? '#10b981' : '#0c66e4',
+                      }}
+                    >
+                      {api.method}
+                    </span>
+                  </td>
+                  <td>
+                    <strong style={{ color: '#ffffff' }}>{api.name}</strong>
+                  </td>
+                  <td>
+                    <span className="postman-code-text">{api.endpoint}</span>
+                  </td>
+                  <td>
+                    <span style={{ color: '#10b981', fontWeight: 600, fontSize: '0.78rem' }}>
+                      ● {api.status}
+                    </span>
+                  </td>
+                  <td>
+                    <span style={{ color: '#aaa', fontSize: '0.78rem' }}>{api.count}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </IonContent>
     </IonPage>

@@ -1,453 +1,495 @@
 /**
- * Unity Hub Authentic Dark Theme
- * Sistema de Información Portuaria SIGEP - ENAPU S.A.
+ * Postman Dark Theme - Beautiful Blue Accent Edition
+ * Sistema de Información Gerencial SIGEP - ENAPU S.A.
+ * Tipografía Oficial: Inter & JetBrains Mono
  */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
   /* ========================================================
-   * PALETA OFICIAL UNITY HUB DARK
+   * PALETA OFICIAL POSTMAN DARK CON AZUL HERMOSO (#0c66e4)
    * ======================================================== */
   
-  /* Primary: Unity Hub Accent Blue (#0275d8) */
-  --ion-color-primary: #0275d8;
-  --ion-color-primary-rgb: 2, 117, 216;
+  /* Primary: Postman Beautiful Blue Accent (reemplaza al naranja) */
+  --ion-color-primary: #0c66e4;
+  --ion-color-primary-rgb: 12, 102, 228;
   --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-shade: #0267bf;
-  --ion-color-primary-tint: #1c83dc;
+  --ion-color-primary-shade: #0052cc;
+  --ion-color-primary-tint: #2684ff;
 
-  /* Secondary: Unity Steel / Slate (#2f363d) */
-  --ion-color-secondary: #2f363d;
-  --ion-color-secondary-rgb: 47, 54, 61;
+  /* Secondary: Postman Sky / Cyan (#00b4d8) */
+  --ion-color-secondary: #00b4d8;
+  --ion-color-secondary-rgb: 0, 180, 216;
   --ion-color-secondary-contrast: #ffffff;
-  --ion-color-secondary-shade: #292f36;
-  --ion-color-secondary-tint: #444a50;
+  --ion-color-secondary-shade: #009ec0;
+  --ion-color-secondary-tint: #1ac2e0;
 
-  /* Success: Unity Active Green (#37b24d) */
-  --ion-color-success: #37b24d;
-  --ion-color-success-rgb: 55, 178, 77;
+  /* Success: Postman HTTP 200 OK Green (#10b981) */
+  --ion-color-success: #10b981;
+  --ion-color-success-rgb: 16, 185, 129;
   --ion-color-success-contrast: #ffffff;
-  --ion-color-success-shade: #2f9e44;
-  --ion-color-success-tint: #40c057;
+  --ion-color-success-shade: #059669;
+  --ion-color-success-tint: #34d399;
 
-  /* Warning: Unity Alert Amber (#f59f00) */
-  --ion-color-warning: #f59f00;
-  --ion-color-warning-rgb: 245, 159, 0;
+  /* Warning: Postman Amber (#f59e0b) */
+  --ion-color-warning: #f59e0b;
+  --ion-color-warning-rgb: 245, 158, 11;
   --ion-color-warning-contrast: #000000;
-  --ion-color-warning-shade: #d9822b;
-  --ion-color-warning-tint: #fab005;
+  --ion-color-warning-shade: #d97706;
+  --ion-color-warning-tint: #fbbf24;
 
-  /* Danger: Unity Error Red (#e03131) */
-  --ion-color-danger: #e03131;
-  --ion-color-danger-rgb: 224, 49, 49;
+  /* Danger: Postman HTTP 500 Error Red (#ef4444) */
+  --ion-color-danger: #ef4444;
+  --ion-color-danger-rgb: 239, 68, 68;
   --ion-color-danger-contrast: #ffffff;
-  --ion-color-danger-shade: #c92a2a;
-  --ion-color-danger-tint: #f03e3e;
+  --ion-color-danger-shade: #dc2626;
+  --ion-color-danger-tint: #f87171;
 
-  /* Dark Canvas: Unity Hub Backgrounds */
-  --ion-background-color: #181818;
-  --ion-background-color-rgb: 24, 24, 24;
-  --ion-text-color: #ffffff;
-  --ion-text-color-rgb: 255, 255, 255;
-  --ion-item-background: #181818;
-  --ion-card-background: #1e1e1e;
-  --ion-toolbar-background: #181818;
-  --ion-tab-bar-background: #181818;
+  /* Postman Dark Canvas */
+  --ion-background-color: #1e1e1e;
+  --ion-background-color-rgb: 30, 30, 30;
+  --ion-text-color: #f0f0f0;
+  --ion-text-color-rgb: 240, 240, 240;
+  --ion-item-background: #1e1e1e;
+  --ion-card-background: #252525;
+  --ion-toolbar-background: #1e1e1e;
+  --ion-tab-bar-background: #1e1e1e;
 
-  --ion-border-color: #282828;
-  --ion-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --ion-border-color: #2e2e2e;
+
+  /* Tipografía Oficial Postman */
+  --ion-font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
 }
 
 body {
-  background-color: #181818 !important;
-  color: #ffffff !important;
+  background-color: #1e1e1e !important;
+  color: #f0f0f0 !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
 
 /* ==========================================================================
- * COMPONENTES ESTILO UNITY HUB
+ * TOP BAR NAVEGACIÓN ESTILO POSTMAN
  * ========================================================================== */
 
-/* Barra de Ventana Superior Unity Hub */
-.unity-top-window-bar {
-  background: #141414;
-  border-bottom: 1px solid #242424;
+.postman-top-nav {
+  background: #181818;
+  border-bottom: 1px solid #2b2b2b;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 6px 16px;
-  font-size: 0.85rem;
-  color: #c0c0c0;
+  height: 48px;
+  box-sizing: border-box;
 }
 
-.unity-window-left {
+.postman-nav-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
 }
 
-.unity-window-logo {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #ffffff;
+.postman-logo-brand {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.unity-window-right {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.unity-window-icon {
+  gap: 8px;
   cursor: pointer;
-  color: #999999;
-  font-size: 16px;
-  transition: color 0.15s;
 }
 
-.unity-window-icon:hover {
-  color: #ffffff;
-}
-
-.unity-avatar-badge {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #d6336c;
+.postman-logo-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: #0c66e4; /* Azul hermoso en lugar de naranja */
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  font-weight: bold;
-}
-
-/* Banner de Notificación Azul Unity Hub */
-.unity-info-banner {
-  background-color: #0d2847;
-  border-bottom: 1px solid #1a3c65;
-  padding: 10px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #c9e2ff;
-  font-size: 0.83rem;
-}
-
-.unity-banner-content {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-}
-
-.unity-banner-btn {
-  background-color: #0275d8;
-  color: #ffffff;
-  border: none;
-  border-radius: 4px;
-  padding: 5px 12px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.unity-banner-btn:hover {
-  background-color: #0267bf;
-}
-
-.unity-banner-close {
-  cursor: pointer;
-  color: #8bbce6;
   font-size: 14px;
-  margin-left: 12px;
+  font-weight: 900;
+  box-shadow: 0 2px 8px rgba(12, 102, 228, 0.4);
 }
 
-/* Encabezado Principal de Página (Projects) */
-.unity-page-header {
-  padding: 24px 24px 16px 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.unity-page-title-group {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.unity-page-title {
-  font-size: 1.75rem;
+.postman-logo-text {
+  font-size: 1.05rem;
   font-weight: 700;
   color: #ffffff;
-  letter-spacing: -0.3px;
-  margin: 0;
+  letter-spacing: -0.2px;
 }
 
-/* Filtros Pills estilo Unity Hub */
-.unity-filter-bar {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.unity-filter-pill {
-  background: #222222;
-  border: 1px solid #333333;
-  color: #d1d1d1;
-  border-radius: 6px;
-  padding: 6px 12px;
-  font-size: 0.82rem;
-  font-weight: 500;
+.postman-nav-links {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.postman-nav-tab {
+  color: #999999;
+  font-size: 0.83rem;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 4px;
   cursor: pointer;
   transition: all 0.15s;
 }
 
-.unity-filter-pill:hover {
-  background: #2a2a2a;
-  border-color: #444444;
+.postman-nav-tab:hover {
   color: #ffffff;
+  background: #262626;
 }
 
-/* Barra de Acciones (Búsqueda + Botones) */
-.unity-action-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.unity-search-input {
-  background: #1f1f1f;
-  border: 1px solid #333333;
+.postman-nav-tab.active {
   color: #ffffff;
-  border-radius: 6px;
-  padding: 7px 12px 7px 32px;
-  font-size: 0.85rem;
-  width: 190px;
-  outline: none;
-  transition: border-color 0.15s;
+  font-weight: 600;
 }
 
-.unity-search-input:focus {
-  border-color: #0275d8;
+/* Barra de Búsqueda Universal Postman (Ctrl + K) */
+.postman-nav-center {
+  flex: 1;
+  max-width: 480px;
+  margin: 0 16px;
 }
 
-.unity-search-container {
+.postman-universal-search {
   position: relative;
   display: flex;
   align-items: center;
-}
-
-.unity-search-icon {
-  position: absolute;
-  left: 10px;
-  color: #777777;
-  font-size: 14px;
-}
-
-/* Botón Secundario Unity Hub (Add v) */
-.unity-btn-secondary {
-  background: #262626;
-  border: 1px solid #383838;
-  color: #ffffff;
+  background: #252525;
+  border: 1px solid #363636;
   border-radius: 6px;
-  padding: 7px 14px;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  transition: background 0.15s;
+  padding: 4px 10px;
+  transition: all 0.15s;
 }
 
-.unity-btn-secondary:hover {
-  background: #303030;
+.postman-universal-search:focus-within {
+  border-color: #0c66e4;
+  box-shadow: 0 0 0 1px #0c66e4;
+  background: #2b2b2b;
 }
 
-/* Botón Primario Unity Hub (+ New project) */
-.unity-btn-primary {
-  background: #0275d8;
+.postman-search-icon {
+  font-size: 12px;
+  color: #777777;
+  margin-right: 8px;
+}
+
+.postman-search-input {
+  background: transparent;
   border: none;
   color: #ffffff;
-  border-radius: 6px;
-  padding: 8px 18px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  transition: background 0.15s;
+  font-size: 0.8rem;
+  flex: 1;
+  outline: none;
+  font-family: 'Inter', sans-serif;
 }
 
-.unity-btn-primary:hover {
-  background: #0267bf;
+.postman-search-kbd {
+  background: #333333;
+  color: #aaaaaa;
+  font-size: 0.65rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #444444;
+  font-family: inherit;
 }
 
-/* ==========================================================================
- * TABLA ESTILO UNITY HUB GRID
- * ========================================================================== */
-
-.unity-table-container {
-  margin: 0 24px 30px 24px;
-  border-top: 1px solid #282828;
-  overflow-x: auto;
-}
-
-.unity-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 0.85rem;
-}
-
-.unity-table-header {
-  border-bottom: 1px solid #282828;
-}
-
-.unity-table-header th {
-  padding: 10px 14px;
-  color: #7e7e7e;
-  font-weight: 500;
-  font-size: 0.78rem;
-  letter-spacing: 0.3px;
-}
-
-.unity-table-header th.sortable {
-  cursor: pointer;
-  user-select: none;
-}
-
-.unity-table-header th.sortable:hover {
-  color: #ffffff;
-}
-
-.unity-row {
-  border-bottom: 1px solid #232323;
-  transition: background-color 0.12s ease;
-  cursor: pointer;
-}
-
-.unity-row:hover {
-  background-color: #212121;
-}
-
-.unity-cell {
-  padding: 12px 14px;
-  vertical-align: middle;
-}
-
-.unity-cell-main {
+/* Lado Derecho de la Barra Superior */
+.postman-nav-right {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.unity-cell-chevron {
-  color: #555555;
-  font-size: 12px;
+.postman-btn-invite {
+  background: transparent;
+  border: 1px solid #383838;
+  color: #d1d1d1;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: all 0.15s;
 }
 
-.unity-cell-star {
-  color: #666666;
-  font-size: 14px;
+.postman-btn-invite:hover {
+  background: #282828;
+  color: #ffffff;
+  border-color: #0c66e4;
+}
+
+.postman-cloud-sync {
+  display: flex;
+  align-items: center;
   cursor: pointer;
 }
 
-.unity-cell-star:hover {
-  color: #ffc107;
+.postman-header-icon {
+  font-size: 17px;
+  color: #999999;
+  cursor: pointer;
+  transition: color 0.15s;
 }
 
-.unity-cell-icon {
-  font-size: 18px;
+.postman-header-icon:hover {
+  color: #ffffff;
+}
+
+.postman-user-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #0c66e4; /* Azul hermoso */
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 11px;
   display: flex;
   align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(12, 102, 228, 0.4);
+  cursor: pointer;
 }
 
-.unity-cell-info {
+/* ==========================================================================
+ * BARRA DE CONSTRUCCIÓN DE PETICIÓN (REQUEST BAR) ESTILO POSTMAN
+ * ========================================================================== */
+
+.postman-request-container {
+  padding: 16px 20px 8px 20px;
+  border-bottom: 1px solid #2b2b2b;
+}
+
+.postman-request-title-bar {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
 }
 
-.unity-cell-title {
+.postman-endpoint-title {
+  font-size: 1.25rem;
+  font-weight: 700;
   color: #ffffff;
-  font-weight: 600;
-  font-size: 0.9rem;
+  margin: 0;
 }
 
-.unity-cell-subtitle {
-  color: #757575;
-  font-size: 0.75rem;
-  margin-top: 2px;
+.postman-request-url-bar {
+  display: flex;
+  align-items: stretch;
+  background: #262626;
+  border: 1px solid #383838;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: border-color 0.15s;
 }
 
-.unity-cell-platform {
-  color: #c0c0c0;
-  font-size: 0.82rem;
+.postman-request-url-bar:focus-within {
+  border-color: #0c66e4;
 }
 
-.unity-cell-version {
+.postman-method-pill {
+  background: #1e1e1e;
+  border-right: 1px solid #383838;
+  padding: 8px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #d1d1d1;
-  font-size: 0.82rem;
 }
 
-.unity-cell-modified {
-  color: #888888;
-  font-size: 0.82rem;
+.postman-method-pill.get {
+  color: #10b981;
 }
 
-.unity-cell-actions {
-  color: #666666;
-  font-size: 16px;
+.postman-method-pill.post {
+  color: #0c66e4; /* Azul hermoso Postman */
+}
+
+.postman-url-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #f0f0f0;
+  padding: 8px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84rem;
+  outline: none;
+}
+
+/* Botón SEND en Azul Hermoso (#0c66e4) */
+.postman-btn-send {
+  background: #0c66e4;
+  color: #ffffff;
+  border: none;
+  padding: 0 24px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-family: 'Inter', sans-serif;
   cursor: pointer;
-  text-align: right;
-  padding-right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.15s ease;
 }
 
-.unity-cell-actions:hover {
+.postman-btn-send:hover {
+  background: #0052cc;
+}
+
+.postman-btn-send:active {
+  background: #0747a6;
+}
+
+/* ==========================================================================
+ * PESTAÑAS SUB-BAR (PARAMS, HEADERS, BODY, ETC.)
+ * ========================================================================== */
+
+.postman-subtabs-strip {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 20px;
+  border-bottom: 1px solid #2b2b2b;
+  margin-top: 10px;
+}
+
+.postman-subtab {
+  padding: 10px 4px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #999999;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.15s;
+}
+
+.postman-subtab:hover {
   color: #ffffff;
 }
 
-/* Tarjetas y Contenedores Minimalistas Unity Hub */
+.postman-subtab.active {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.postman-subtab.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #0c66e4; /* Indicador azul activo */
+}
+
+/* ==========================================================================
+ * PANEL DE RESPUESTA / DATOS (RESPONSE VIEWER)
+ * ========================================================================== */
+
+.postman-response-panel {
+  padding: 16px 20px 30px 20px;
+}
+
+.postman-response-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.postman-status-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.8rem;
+}
+
+.postman-status-badge {
+  color: #10b981;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.postman-meta-badge {
+  color: #aaaaaa;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.postman-meta-badge strong {
+  color: #10b981;
+}
+
+/* Vista de Tabla Postman */
+.postman-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.84rem;
+  background: #232323;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #313131;
+}
+
+.postman-data-table th {
+  background: #1b1b1b;
+  color: #8c8c8c;
+  padding: 10px 14px;
+  font-weight: 600;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  border-bottom: 1px solid #2e2e2e;
+}
+
+.postman-data-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #2a2a2a;
+  color: #e6e6e6;
+  font-size: 0.83rem;
+}
+
+.postman-data-table tr:hover td {
+  background-color: #282828;
+}
+
+.postman-code-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  color: #38a1ff;
+  background: rgba(12, 102, 228, 0.1);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Tarjetas y Contenedores */
 ion-card {
-  --background: #1e1e1e !important;
-  background: #1e1e1e !important;
-  border-radius: 8px !important;
-  border: 1px solid #2a2a2a !important;
+  --background: #242424 !important;
+  background: #242424 !important;
+  border-radius: 6px !important;
+  border: 1px solid #333333 !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
-}
-
-ion-card-title {
-  color: #ffffff !important;
-  font-weight: 600 !important;
-}
-
-ion-card-subtitle {
-  color: #999999 !important;
 }
 
 ion-toolbar {
-  --background: #181818 !important;
+  --background: #1e1e1e !important;
   --color: #ffffff !important;
-  border-bottom: 1px solid #282828 !important;
+  border-bottom: 1px solid #2b2b2b !important;
 }
 
 ion-content {
-  --background: #181818 !important;
+  --background: #1e1e1e !important;
   --color: #ffffff !important;
 }

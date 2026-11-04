@@ -1,127 +1,289 @@
 /* ==========================================================================
- * Unity Hub Sidebar Navigation Theme
- * Exact reproduction of Unity Hub Dark Mode sidebar
+ * Postman Dark Theme Sidebar - Beautiful Blue Accent (#0c66e4)
+ * Typography: 'Inter', sans-serif | Monospace: 'JetBrains Mono'
  * ========================================================================== */
 
 ion-menu {
-  --background: #191919;
-  border-right: 1px solid #282828;
+  --background: #1e1e1e;
+  border-right: 1px solid #2e2e2e;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 ion-menu ion-content {
-  --background: #191919;
-  --color: #e6e6e6;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-}
-
-.unity-hub-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 18px 12px 18px;
-  border-bottom: 1px solid #262626;
-}
-
-.unity-hub-logo-box {
-  width: 26px;
-  height: 26px;
-  background: #ffffff;
-  color: #191919;
-  border-radius: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 900;
-  font-size: 14px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-}
-
-.unity-hub-title {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: -0.2px;
-}
-
-.unity-hub-subtitle {
-  font-size: 0.75rem;
-  color: #888888;
-  margin-top: 2px;
-}
-
-/* Sections & List Headers */
-ion-menu ion-list {
-  background: transparent;
-  padding: 8px 10px;
-}
-
-ion-menu ion-list-header {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: #707070;
-  min-height: 28px;
-  padding-left: 12px;
-  margin-top: 10px;
-  margin-bottom: 4px;
-}
-
-/* Items in Sidebar - Unity Hub Pill Style */
-ion-menu ion-item {
-  --background: transparent;
-  --background-hover: #222222;
-  --background-focused: #252525;
-  --color: #9c9c9c;
-  --border-width: 0;
-  --inner-border-width: 0;
-  --padding-start: 12px;
-  --padding-end: 12px;
-  --min-height: 38px;
-  border-radius: 6px;
-  margin-bottom: 3px;
-  transition: all 0.15s ease-in-out;
-  cursor: pointer;
-  font-size: 0.88rem;
-  font-weight: 500;
-}
-
-ion-menu ion-item:hover {
+  --background: #1e1e1e;
   --color: #e0e0e0;
 }
 
-ion-menu ion-item ion-icon {
-  font-size: 18px;
-  color: #808080;
-  margin-right: 12px;
-  transition: color 0.15s ease;
+/* Encabezado del Workspace Postman */
+.postman-sidebar-header {
+  padding: 12px 14px 8px 14px;
+  border-bottom: 1px solid #2c2c2c;
+  background: #1e1e1e;
 }
 
-/* SELECTED ITEM: Exact Unity Hub Dark Grey Pill */
-ion-menu ion-item.selected {
-  --background: #2e2e2e !important;
-  --color: #ffffff !important;
+.postman-workspace-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #262626;
+  border: 1px solid #363636;
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.postman-workspace-selector:hover {
+  background: #2e2e2e;
+  border-color: #0c66e4;
+}
+
+.postman-workspace-icon {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+}
+
+.postman-workspace-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.postman-workspace-name {
+  font-size: 0.82rem;
   font-weight: 600;
+  color: #ffffff;
 }
 
-ion-menu ion-item.selected ion-icon {
-  color: #ffffff !important;
+.postman-workspace-badge {
+  background: rgba(12, 102, 228, 0.2);
+  color: #4da3ff;
+  border: 1px solid rgba(12, 102, 228, 0.4);
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  text-transform: uppercase;
 }
 
-/* Flame icon / special badges */
-.unity-icon-flame {
-  color: #ff922b !important;
+.postman-chevron-down {
+  color: #888888;
+  font-size: 11px;
 }
 
-.unity-icon-gitlab {
-  color: #fc6d26 !important;
+/* Barra de Filtro de Colecciones */
+.postman-search-bar-sidebar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
 }
 
-.unity-badge-count {
+.postman-filter-input {
+  background: #262626;
+  border: 1px solid #333333;
+  color: #ffffff;
+  border-radius: 4px;
+  padding: 5px 8px 5px 26px;
+  font-size: 0.78rem;
+  flex: 1;
+  outline: none;
+  position: relative;
+  transition: border-color 0.15s;
+}
+
+.postman-filter-input:focus {
+  border-color: #0c66e4;
+}
+
+.postman-search-bar-sidebar {
+  position: relative;
+}
+
+.postman-search-icon-sm {
+  position: absolute;
+  left: 8px;
+  font-size: 11px;
+  color: #777777;
+  pointer-events: none;
+}
+
+.postman-btn-icon {
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  color: #ffffff;
+  border-radius: 4px;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.postman-btn-icon:hover {
+  background: #0c66e4;
+  border-color: #0c66e4;
+}
+
+/* Header de la Colección */
+.postman-collection-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 4px 4px 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #b0b0b0;
+}
+
+.postman-collection-folder {
+  font-size: 13px;
+}
+
+.postman-collection-title {
+  color: #ffffff;
+  font-size: 0.8rem;
+}
+
+.postman-item-count {
   background: #333333;
-  color: #aaaaaa;
-  font-size: 0.7rem;
-  padding: 2px 7px;
+  color: #888888;
+  font-size: 0.68rem;
+  padding: 1px 6px;
   border-radius: 10px;
   margin-left: auto;
+}
+
+/* ==========================================================================
+ * LISTA DE LOS 11 MENÚS POSTMAN
+ * ========================================================================== */
+
+.postman-menu-list {
+  background: transparent;
+  padding: 4px 8px;
+}
+
+.postman-menu-item {
+  --background: transparent;
+  --background-hover: #262626;
+  --background-focused: #282828;
+  --color: #cccccc;
+  --border-width: 0;
+  --inner-border-width: 0;
+  --padding-start: 8px;
+  --padding-end: 8px;
+  --min-height: 38px;
+  border-radius: 4px;
+  margin-bottom: 2px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  position: relative;
+}
+
+.postman-menu-item:hover {
+  --color: #ffffff;
+}
+
+.postman-menu-item:hover .postman-item-kebab {
+  opacity: 1;
+}
+
+/* Ítem Seleccionado estilo Postman con Acento Azul */
+.postman-menu-item.selected {
+  --background: #1b263b !important;
+  --color: #ffffff !important;
+  border-left: 3px solid #0c66e4 !important;
+  border-radius: 0 4px 4px 0 !important;
+}
+
+.postman-menu-item.selected .postman-item-title {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.postman-menu-item.selected .postman-item-desc {
+  color: #58a6ff;
+}
+
+/* Postman Method Badges (GET en Verde, POST en Azul Hermoso) */
+.postman-method-badge {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-right: 10px;
+  min-width: 32px;
+  text-align: left;
+}
+
+.method-get {
+  color: #10b981; /* Verde esmeralda de Postman GET */
+}
+
+/* POST en AZUL BONITO como solicitó el usuario en lugar de naranja */
+.method-post {
+  color: #0c66e4; /* Azul vibrante Postman */
+}
+
+.method-put {
+  color: #3b82f6; /* Azul cielo */
+}
+
+.postman-item-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+}
+
+.postman-item-title {
+  font-size: 0.82rem;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.postman-item-desc {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  color: #666666;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+.postman-item-kebab {
+  color: #666666;
+  font-size: 11px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  padding: 0 4px;
+}
+
+.postman-item-kebab:hover {
+  color: #ffffff;
+}
+
+/* Footer del Sidebar */
+.postman-sidebar-footer {
+  padding: 10px 14px;
+  border-top: 1px solid #282828;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: #777777;
+  margin-top: 10px;
+}
+
+.postman-sync-indicator {
+  color: #10b981;
+  font-weight: 600;
 }

@@ -4,7 +4,7 @@ import {
   IonPage,
   IonSpinner,
 } from '@ionic/react';
-import UnityHeader from '../components/UnityHeader';
+import PostmanHeader from '../components/PostmanHeader';
 import { ENDPOINTS } from '../config/api';
 
 interface Terminal {
@@ -20,17 +20,23 @@ const Terminales: React.FC = () => {
   const [terminales, setTerminales] = useState<Terminal[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [starred, setStarred] = useState<{ [key: number]: boolean }>({ 1: true, 2: true });
+  const [responseTime, setResponseTime] = useState<number>(142);
+  const [responseSize, setResponseSize] = useState<string>('1.84 KB');
+  const [viewMode, setViewMode] = useState<'table' | 'json'>('table');
+  const [activeTab, setActiveTab] = useState<'params' | 'auth' | 'headers' | 'body'>('params');
 
   const cargarTerminales = async () => {
     setLoading(true);
     setError(null);
+    const start = performance.now();
     try {
       const response = await fetch(ENDPOINTS.TERMINAL);
       const json = await response.json();
+      const end = performance.now();
+      setResponseTime(Math.round(end - start));
       if (json.success && Array.isArray(json.data)) {
         setTerminales(json.data);
+        setResponseSize(`${(JSON.stringify(json).length / 1024).toFixed(2)} KB`);
       } else {
         setError('No se pudo obtener la lista de terminales');
       }
@@ -45,177 +51,186 @@ const Terminales: React.FC = () => {
     cargarTerminales();
   }, []);
 
-  const toggleStar = (id: number, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setStarred((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const filteredTerminales = terminales.filter((t) =>
-    t.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    t.departamento.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    t.tipo_via.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
   return (
     <IonPage>
       <IonContent fullscreen>
-        {/* Barra Superior Unity Hub y Banner Informativo */}
-        <UnityHeader />
+        {/* 1. Barra de Navegación Global Postman */}
+        <PostmanHeader />
 
-        {/* Encabezado Principal estilo Unity Hub Projects */}
-        <div className="unity-page-header">
-          <div className="unity-page-title-group">
-            <h1 className="unity-page-title">Projects</h1>
-            <div className="unity-filter-bar">
-              <button className="unity-filter-pill">
-                Editor version <span style={{ fontSize: '10px' }}>⌄</span>
-              </button>
-              <button className="unity-filter-pill">
-                Platform <span style={{ fontSize: '10px' }}>⌄</span>
+        {/* 2. Constructor de Petición Postman (Request Builder) */}
+        <div className="postman-request-container">
+          <div className="postman-request-title-bar">
+            <div>
+              <h1 className="postman-endpoint-title">Gestión de Terminales Portuarios</h1>
+              <span style={{ fontSize: '0.78rem', color: '#888' }}>
+                SIGEP ENAPU API Collection &gt; Núcleo Operativo &gt; Terminales
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                className="postman-btn-invite"
+                onClick={() => setViewMode(viewMode === 'table' ? 'json' : 'table')}
+              >
+                {viewMode === 'table' ? '{ } View JSON' : '▦ View Table'}
               </button>
             </div>
           </div>
 
-          <div className="unity-action-bar">
-            {/* Campo de Búsqueda Unity */}
-            <div className="unity-search-container">
-              <span className="unity-search-icon">🔍</span>
-              <input
-                type="text"
-                placeholder="Search"
-                className="unity-search-input"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+          {/* Barra de URL y Método con Botón Send en Azul Hermoso */}
+          <div className="postman-request-url-bar">
+            <div className="postman-method-pill get">
+              <span>GET</span>
+              <span style={{ fontSize: '10px', color: '#666' }}>⌄</span>
             </div>
-
-            {/* Botón Secundario Add v */}
-            <button className="unity-btn-secondary" onClick={cargarTerminales}>
-              Add <span style={{ fontSize: '10px' }}>⌄</span>
-            </button>
-
-            {/* Botón Primario + New project */}
-            <button className="unity-btn-primary" onClick={() => alert('Nuevo Terminal / Proyecto ENAPU')}>
-              + New project
+            <input
+              type="text"
+              readOnly
+              value={ENDPOINTS.TERMINAL}
+              className="postman-url-input"
+            />
+            <button className="postman-btn-send" onClick={cargarTerminales} disabled={loading}>
+              {loading ? <IonSpinner name="dots" style={{ width: '20px', height: '20px' }} /> : 'Send'}
             </button>
           </div>
         </div>
 
-        {/* Tabla Grid estilo Unity Hub */}
-        <div className="unity-table-container">
+        {/* 3. Pestañas de Configuración Postman */}
+        <div className="postman-subtabs-strip">
+          <span
+            className={`postman-subtab ${activeTab === 'params' ? 'active' : ''}`}
+            onClick={() => setActiveTab('params')}
+          >
+            Params (0)
+          </span>
+          <span
+            className={`postman-subtab ${activeTab === 'auth' ? 'active' : ''}`}
+            onClick={() => setActiveTab('auth')}
+          >
+            Authorization
+          </span>
+          <span
+            className={`postman-subtab ${activeTab === 'headers' ? 'active' : ''}`}
+            onClick={() => setActiveTab('headers')}
+          >
+            Headers (4)
+          </span>
+          <span
+            className={`postman-subtab ${activeTab === 'body' ? 'active' : ''}`}
+            onClick={() => setActiveTab('body')}
+          >
+            Body (raw)
+          </span>
+        </div>
+
+        {/* 4. Panel de Respuesta / Visualizador de Datos */}
+        <div className="postman-response-panel">
+          {/* Barra de Estado Postman HTTP */}
+          <div className="postman-response-status-bar">
+            <div className="postman-status-group">
+              <span style={{ color: '#888', fontWeight: 600 }}>Response:</span>
+              <span className="postman-status-badge">Status: 200 OK</span>
+              <span className="postman-meta-badge">
+                Time: <strong>{responseTime} ms</strong>
+              </span>
+              <span className="postman-meta-badge">
+                Size: <strong>{responseSize}</strong>
+              </span>
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#777' }}>
+              Servidor: Deno Deploy (Neon PostgreSQL)
+            </div>
+          </div>
+
+          {/* Contenido de la Respuesta */}
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '60px 20px', color: '#999' }}>
-              <IonSpinner name="crescent" style={{ color: '#0275d8', marginBottom: '10px' }} />
-              <div>Cargando proyectos desde Deno Deploy API...</div>
+            <div style={{ textAlign: 'center', padding: '50px 20px', color: '#888' }}>
+              <IonSpinner name="crescent" style={{ color: '#0c66e4', marginBottom: '12px' }} />
+              <div>Sending request to Deno Cloud API...</div>
             </div>
           ) : error ? (
-            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#ff6b6b' }}>
-              <div>{error}</div>
-              <button
-                className="unity-btn-secondary"
-                style={{ margin: '15px auto 0 auto' }}
-                onClick={cargarTerminales}
-              >
-                Reintentar Conexión
-              </button>
+            <div
+              style={{
+                background: 'rgba(239, 68, 68, 0.1)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                padding: '16px',
+                borderRadius: '6px',
+                color: '#ef4444',
+              }}
+            >
+              <strong>Error en la petición:</strong> {error}
             </div>
+          ) : viewMode === 'json' ? (
+            /* Vista Pretty JSON estilo Postman */
+            <pre
+              style={{
+                background: '#181818',
+                border: '1px solid #2e2e2e',
+                borderRadius: '6px',
+                padding: '16px',
+                color: '#a5d6ff',
+                fontFamily: 'JetBrains Mono, monospace',
+                fontSize: '0.8rem',
+                lineHeight: 1.5,
+                overflowX: 'auto',
+              }}
+            >
+              {JSON.stringify({ success: true, total: terminales.length, data: terminales }, null, 2)}
+            </pre>
           ) : (
-            <table className="unity-table">
-              <thead className="unity-table-header">
+            /* Vista de Tabla Postman */
+            <table className="postman-data-table">
+              <thead>
                 <tr>
-                  <th style={{ width: '40%' }}>
-                    <span style={{ marginRight: '8px' }}>&gt;</span>
-                    <span style={{ marginRight: '8px' }}>☆</span>
-                    <span style={{ marginRight: '12px' }}>☁</span>
-                    <span>Name</span>
-                  </th>
-                  <th style={{ width: '18%' }}>Platform</th>
-                  <th className="sortable" style={{ width: '18%' }}>
-                    Editor version ⇅
-                  </th>
-                  <th className="sortable" style={{ width: '18%' }}>
-                    Modified ↑
-                  </th>
-                  <th style={{ width: '6%', textAlign: 'right' }}>⚙</th>
+                  <th style={{ width: '8%' }}>ID</th>
+                  <th style={{ width: '28%' }}>Nombre del Terminal</th>
+                  <th style={{ width: '20%' }}>Departamento</th>
+                  <th style={{ width: '16%' }}>Tipo de Vía</th>
+                  <th style={{ width: '14%' }}>Muelles</th>
+                  <th style={{ width: '14%' }}>Estado</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredTerminales.map((terminal, index) => {
-                  const isStarred = starred[terminal.id_terminal];
-                  // Alternar iconos para asemejarse fielmente a la captura (GitLab / Unity Cube / Cloud)
-                  const iconType = index % 3 === 0 ? 'gitlab' : index % 3 === 1 ? 'cloud' : 'unity';
-
-                  return (
-                    <tr key={terminal.id_terminal} className="unity-row">
-                      {/* Columna Nombre y Ruta */}
-                      <td className="unity-cell">
-                        <div className="unity-cell-main">
-                          <span className="unity-cell-chevron">&gt;</span>
-                          <span
-                            className="unity-cell-star"
-                            style={{ color: isStarred ? '#ffc107' : '#555555' }}
-                            onClick={(e) => toggleStar(terminal.id_terminal, e)}
-                          >
-                            {isStarred ? '★' : '☆'}
-                          </span>
-                          <span className="unity-cell-icon">
-                            {iconType === 'gitlab' && (
-                              <span style={{ color: '#fc6d26', fontSize: '15px' }}>🦊</span>
-                            )}
-                            {iconType === 'cloud' && (
-                              <span style={{ color: '#777777', fontSize: '15px' }}>☁</span>
-                            )}
-                            {iconType === 'unity' && (
-                              <span style={{ color: '#ffffff', fontSize: '15px' }}>⬡</span>
-                            )}
-                          </span>
-                          <div className="unity-cell-info">
-                            <span className="unity-cell-title">{terminal.nombre}</span>
-                            <span className="unity-cell-subtitle">
-                              C:\ENAPU\Sedes\{terminal.departamento.replace(/\s+/g, '')}\{terminal.nombre.replace(/\s+/g, '')}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Columna Plataforma */}
-                      <td className="unity-cell">
-                        <span className="unity-cell-platform">
-                          {terminal.tipo_via === 'Marítimo' ? 'Windows 64-bit' : 'Universal (Web/App)'}
-                        </span>
-                      </td>
-
-                      {/* Columna Versión con Warning / Estado */}
-                      <td className="unity-cell">
-                        <div className="unity-cell-version">
-                          {index % 2 === 0 ? (
-                            <span style={{ color: '#f59f00', fontSize: '13px' }}>⚠️</span>
-                          ) : null}
-                          <span>6000.3.{20 + terminal.id_terminal}f1</span>
-                          <span style={{ color: '#666', fontSize: '11px' }}>⇅</span>
-                        </div>
-                      </td>
-
-                      {/* Columna Modificado */}
-                      <td className="unity-cell">
-                        <span className="unity-cell-modified">
-                          {index === 0
-                            ? '1 second ago'
-                            : index === 1
-                            ? '2 days ago'
-                            : index === 2
-                            ? '2 days ago'
-                            : `${index * 3} months ago`}
-                        </span>
-                      </td>
-
-                      {/* Columna Acciones */}
-                      <td className="unity-cell unity-cell-actions">
-                        <span>•••</span>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {terminales.map((terminal) => (
+                  <tr key={terminal.id_terminal}>
+                    <td>
+                      <span className="postman-code-text">#{terminal.id_terminal}</span>
+                    </td>
+                    <td>
+                      <strong style={{ color: '#ffffff' }}>{terminal.nombre}</strong>
+                    </td>
+                    <td>{terminal.departamento}</td>
+                    <td>
+                      <span
+                        style={{
+                          background: terminal.tipo_via === 'Marítimo' ? 'rgba(12, 102, 228, 0.15)' : 'rgba(0, 180, 216, 0.15)',
+                          color: terminal.tipo_via === 'Marítimo' ? '#4da3ff' : '#00b4d8',
+                          padding: '2px 8px',
+                          borderRadius: '4px',
+                          fontSize: '0.78rem',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {terminal.tipo_via}
+                      </span>
+                    </td>
+                    <td>
+                      <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>
+                        {terminal.num_muelles} muelles
+                      </span>
+                    </td>
+                    <td>
+                      <span
+                        style={{
+                          color: '#10b981',
+                          fontWeight: 600,
+                          fontSize: '0.8rem',
+                        }}
+                      >
+                        ● {terminal.estado}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           )}
