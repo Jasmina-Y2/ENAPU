@@ -11,14 +11,6 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonGrid,
-  IonRow,
-  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -27,13 +19,16 @@ import {
   pricetagsOutline,
   shieldCheckmarkOutline,
   personOutline,
-  cashOutline,
   chevronForwardOutline,
+  ellipsisHorizontalOutline,
+  funnelOutline,
+  cashOutline,
   optionsOutline,
 } from 'ionicons/icons';
 
 const Servicios: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterAplicacion, setFilterAplicacion] = useState('todos');
 
   const serviciosDemo = [
     { id: 1, codigo: 'SERV-01', nombre: 'Uso de Muelle por Eslora', tarifa: 'USD 0.85 / metro / hora', aplicacion: 'Por Nave', estado: 'Vigente' },
@@ -43,10 +38,15 @@ const Servicios: React.FC = () => {
     { id: 5, codigo: 'SERV-05', nombre: 'Almacenamiento Temporal de TEUs', tarifa: 'USD 12.00 / día', aplicacion: 'Por Contenedor', estado: 'Vigente' },
   ];
 
-  const filteredServicios = serviciosDemo.filter((s) =>
-    s.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    s.codigo.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredServicios = serviciosDemo.filter((s) => {
+    const matchesSearch =
+      s.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      s.codigo.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      s.aplicacion.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesAplicacion =
+      filterAplicacion === 'todos' || s.aplicacion.toLowerCase().includes(filterAplicacion.toLowerCase());
+    return matchesSearch && matchesAplicacion;
+  });
 
   return (
     <IonPage>
@@ -66,48 +66,83 @@ const Servicios: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista con IonButton */}
-        <div className="min-page-hero">
-          <div className="min-hero-title-group">
-            <div className="min-hero-badge">
-              <IonIcon icon={pricetagsOutline} style={{ marginRight: '4px' }} />
-              Finanzas SIA - Tarifario
-            </div>
-            <h1 className="min-hero-title">Servicios y Tarifas</h1>
-            <p className="min-hero-subtitle">
-              Catálogo oficial de tarifas portuarias aprobadas por OSITRAN y APN para ENAPU S.A.
-            </p>
+        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
+        <div className="hub-page-header">
+          <div className="hub-title-group">
+            <h1 className="hub-title">Servicios y Tarifas</h1>
+            <span className="hub-title-count">{serviciosDemo.length} Servicios</span>
           </div>
-          <div className="min-hero-actions">
-            <IonButton fill="outline" color="primary" onClick={() => window.location.reload()}>
+
+          <div className="hub-header-actions">
+            <IonSearchbar
+              value={searchTerm}
+              onIonInput={(e) => setSearchTerm(e.detail.value!)}
+              placeholder="Buscar..."
+              className="hub-searchbar"
+              debounce={150}
+            />
+
+            <IonButton className="hub-secondary-btn" onClick={() => window.location.reload()}>
               <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar Lista
+              Actualizar
             </IonButton>
-            <IonButton color="primary" onClick={() => alert('Nuevo Servicio')}>
+
+            <IonButton className="hub-primary-btn" onClick={() => alert('Nuevo Servicio')}>
               <IonIcon slot="start" icon={addOutline} />
-              Nuevo Servicio
+              + Nuevo Servicio
             </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
+        {/* 3. Filtros estilo Unity Hub ('Editor version v', 'Platform v') */}
+        <div className="hub-filters-row">
+          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
+            <IonIcon icon={funnelOutline} /> Aplicación:
+          </span>
+          <div
+            className={`hub-filter-chip ${filterAplicacion === 'todos' ? 'active' : ''}`}
+            onClick={() => setFilterAplicacion('todos')}
+          >
+            Todos ({serviciosDemo.length})
+          </div>
+          <div
+            className={`hub-filter-chip ${filterAplicacion === 'nave' ? 'active' : ''}`}
+            onClick={() => setFilterAplicacion('nave')}
+          >
+            <IonIcon icon={optionsOutline} /> Por Nave
+          </div>
+          <div
+            className={`hub-filter-chip ${filterAplicacion === 'maniobra' ? 'active' : ''}`}
+            onClick={() => setFilterAplicacion('maniobra')}
+          >
+            <IonIcon icon={optionsOutline} /> Por Maniobra
+          </div>
+          <div
+            className={`hub-filter-chip ${filterAplicacion === 'carga' ? 'active' : ''}`}
+            onClick={() => setFilterAplicacion('carga')}
+          >
+            <IonIcon icon={optionsOutline} /> Por Carga
+          </div>
+        </div>
+
+        {/* 4. Métricas Rápidas Operativas (KPIs) */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={pricetagsOutline} /> Tarifas Aprobadas
+              <IonIcon icon={pricetagsOutline} /> Tarifario Oficial SIA
             </div>
             <div className="min-kpi-value">{serviciosDemo.length} Servicios</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Tarifario Vigente 2026
+              <IonIcon icon={checkmarkCircleOutline} /> Tarifas Vigentes
             </div>
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={shieldCheckmarkOutline} /> Regulación
+              <IonIcon icon={shieldCheckmarkOutline} /> Homologación
             </div>
-            <div className="min-kpi-value">OSITRAN / APN</div>
+            <div className="min-kpi-value">Moneda USD</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Normativa Oficial
+              <IonIcon icon={checkmarkCircleOutline} /> Tarifa Base Portuaria
             </div>
           </div>
           <div className="min-kpi-card">
@@ -121,101 +156,66 @@ const Servicios: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. IonSearchbar Componente Oficial de Ionic */}
-        <IonSearchbar
-          value={searchTerm}
-          onIonInput={(e) => setSearchTerm(e.detail.value!)}
-          placeholder="Buscar por código o nombre de servicio portuario..."
-          debounce={150}
-        />
+        {/* 5. Encabezados de Columna estilo Unity Hub */}
+        <div className="hub-list-header">
+          <div className="hub-col-name">Servicio Portuario / Código</div>
+          <div className="hub-col-meta">Tarifa Oficial</div>
+          <div className="hub-col-status">Estado de Tarifa</div>
+          <div className="hub-col-actions"></div>
+        </div>
 
-        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
-        <IonGrid style={{ padding: 0 }}>
-          <IonRow>
+        {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
+        {filteredServicios.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
+            No se encontraron servicios con el criterio de búsqueda.
+          </div>
+        ) : (
+          <div>
             {filteredServicios.map((s) => (
-              <IonCol size="12" sizeMd="6" sizeLg="4" key={s.id} style={{ padding: '8px' }}>
-                <IonCard className="min-terminal-card">
-                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
-                    <div className="min-card-header-row">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div className="min-card-avatar">
-                          <IonIcon icon={pricetagsOutline} />
-                        </div>
-                        <div>
-                          <IonCardTitle
-                            style={{
-                              fontSize: '1.05rem',
-                              fontWeight: 700,
-                              color: '#0f172a',
-                              letterSpacing: '-0.2px',
-                              margin: 0,
-                            }}
-                          >
-                            {s.nombre}
-                          </IonCardTitle>
-                          <IonCardSubtitle
-                            style={{
-                              fontSize: '0.8rem',
-                              color: '#64748b',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              marginTop: '3px',
-                            }}
-                          >
-                            <IonIcon icon={optionsOutline} style={{ fontSize: '13px' }} />
-                            Modalidad: {s.aplicacion}
-                          </IonCardSubtitle>
-                        </div>
-                      </div>
-
-                      {/* Estado */}
-                      <span className="min-badge min-badge-green">
-                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
-                        {s.estado}
-                      </span>
+              <div className="hub-item-card" key={s.id}>
+                <div className="hub-item-left">
+                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
+                  <div className="hub-item-icon-box">
+                    <IonIcon icon={pricetagsOutline} />
+                  </div>
+                  <div className="hub-item-details">
+                    <div className="hub-item-name">{s.nombre}</div>
+                    <div className="hub-item-path">
+                      <IonIcon icon={optionsOutline} style={{ fontSize: '13px' }} />
+                      Código: {s.codigo} &bull; Aplicación: {s.aplicacion} &bull; ID #{s.id}
                     </div>
-                  </IonCardHeader>
+                  </div>
+                </div>
 
-                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
-                    {/* Tarifa Oficial */}
-                    <div style={{ fontSize: '0.82rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                      <IonIcon icon={cashOutline} style={{ color: '#0c66e4' }} />
-                      Tarifa: <strong style={{ color: '#0c66e4', fontSize: '0.9rem' }}>{s.tarifa}</strong>
-                    </div>
+                <div className="hub-item-right">
+                  <span className="hub-col-meta">
+                    <span className="min-chip min-chip-blue">
+                      <IonIcon icon={cashOutline} />
+                      {s.tarifa}
+                    </span>
+                  </span>
 
-                    <div className="min-card-meta-chips">
-                      <span className="min-chip min-chip-blue">
-                        Código: {s.codigo}
-                      </span>
-                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
-                        Servicio #{s.id}
-                      </span>
-                    </div>
+                  <span className="hub-col-status">
+                    <span className="min-badge min-badge-green">
+                      <IonIcon icon={checkmarkCircleOutline} />
+                      {s.estado}
+                    </span>
+                  </span>
 
-                    {/* Botón Táctil */}
+                  <div className="hub-col-actions">
                     <IonButton
                       fill="clear"
-                      color="primary"
-                      expand="block"
-                      style={{
-                        marginTop: '12px',
-                        fontSize: '0.85rem',
-                        fontWeight: 600,
-                        '--padding-start': '0',
-                        '--padding-end': '0',
-                      }}
-                      onClick={() => alert(`Detalle tarifario de ${s.nombre}`)}
+                      className="hub-action-btn"
+                      onClick={() => alert(`Tarifario del servicio: ${s.nombre}`)}
                     >
-                      Calcular Tarifa
-                      <IonIcon slot="end" icon={chevronForwardOutline} />
+                      <IonIcon icon={ellipsisHorizontalOutline} />
                     </IonButton>
-                  </IonCardContent>
-                </IonCard>
-              </IonCol>
+                  </div>
+                </div>
+              </div>
             ))}
-          </IonRow>
-        </IonGrid>
+          </div>
+        )}
       </IonContent>
     </IonPage>
   );

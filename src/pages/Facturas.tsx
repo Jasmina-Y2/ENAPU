@@ -11,14 +11,6 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonGrid,
-  IonRow,
-  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -27,14 +19,16 @@ import {
   receiptOutline,
   trendingUpOutline,
   personOutline,
-  cashOutline,
   chevronForwardOutline,
-  calendarOutline,
+  ellipsisHorizontalOutline,
+  funnelOutline,
+  cashOutline,
   businessOutline,
 } from 'ionicons/icons';
 
 const Facturas: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterEstado, setFilterEstado] = useState('todos');
 
   const facturasDemo = [
     { id: 1, numero: 'F001-0004921', cliente: 'MAERSK PERU S.A.', fecha_emision: '2026-11-02', total: 'USD 42,500.00', moneda: 'USD', estado: 'Cobrada' },
@@ -44,11 +38,15 @@ const Facturas: React.FC = () => {
     { id: 5, numero: 'F003-0000854', cliente: 'MINERA CHINALCO PERU S.A.', fecha_emision: '2026-11-03', total: 'USD 27,600.00', moneda: 'USD', estado: 'Pendiente' },
   ];
 
-  const filteredFacturas = facturasDemo.filter((f) =>
-    f.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    f.cliente.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    f.estado.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredFacturas = facturasDemo.filter((f) => {
+    const matchesSearch =
+      f.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      f.cliente.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      f.estado.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesEstado =
+      filterEstado === 'todos' || f.estado.toLowerCase() === filterEstado.toLowerCase();
+    return matchesSearch && matchesEstado;
+  });
 
   return (
     <IonPage>
@@ -58,7 +56,7 @@ const Facturas: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Facturación</IonTitle>
+          <IonTitle>Facturación Portuaria</IonTitle>
           <IonButtons slot="end">
             <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
               SIGEP ENAPU
@@ -68,48 +66,77 @@ const Facturas: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista con IonButton */}
-        <div className="min-page-hero">
-          <div className="min-hero-title-group">
-            <div className="min-hero-badge">
-              <IonIcon icon={receiptOutline} style={{ marginRight: '4px' }} />
-              Finanzas SIA - Facturación
-            </div>
-            <h1 className="min-hero-title">Facturación</h1>
-            <p className="min-hero-subtitle">
-              Emisión de comprobantes electrónicos, control de cobranzas e integración con SUNAT
-            </p>
+        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
+        <div className="hub-page-header">
+          <div className="hub-title-group">
+            <h1 className="hub-title">Facturación Portuaria</h1>
+            <span className="hub-title-count">{facturasDemo.length} Comprobantes</span>
           </div>
-          <div className="min-hero-actions">
-            <IonButton fill="outline" color="primary" onClick={() => window.location.reload()}>
+
+          <div className="hub-header-actions">
+            <IonSearchbar
+              value={searchTerm}
+              onIonInput={(e) => setSearchTerm(e.detail.value!)}
+              placeholder="Buscar..."
+              className="hub-searchbar"
+              debounce={150}
+            />
+
+            <IonButton className="hub-secondary-btn" onClick={() => window.location.reload()}>
               <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar Lista
+              Actualizar
             </IonButton>
-            <IonButton color="primary" onClick={() => alert('Emitir Nueva Factura')}>
+
+            <IonButton className="hub-primary-btn" onClick={() => alert('Emitir Nueva Factura')}>
               <IonIcon slot="start" icon={addOutline} />
-              Emitir Factura
+              + Emitir Factura
             </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
+        {/* 3. Filtros estilo Unity Hub ('Editor version v', 'Platform v') */}
+        <div className="hub-filters-row">
+          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
+            <IonIcon icon={funnelOutline} /> Estado de Cobro:
+          </span>
+          <div
+            className={`hub-filter-chip ${filterEstado === 'todos' ? 'active' : ''}`}
+            onClick={() => setFilterEstado('todos')}
+          >
+            Todas ({facturasDemo.length})
+          </div>
+          <div
+            className={`hub-filter-chip ${filterEstado === 'cobrada' ? 'active' : ''}`}
+            onClick={() => setFilterEstado('cobrada')}
+          >
+            <IonIcon icon={checkmarkCircleOutline} /> Cobradas
+          </div>
+          <div
+            className={`hub-filter-chip ${filterEstado === 'pendiente' ? 'active' : ''}`}
+            onClick={() => setFilterEstado('pendiente')}
+          >
+            <IonIcon icon={cashOutline} /> Pendientes
+          </div>
+        </div>
+
+        {/* 4. Métricas Rápidas Operativas (KPIs) */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={receiptOutline} /> Facturado del Mes
+              <IonIcon icon={receiptOutline} /> Facturación del Mes
             </div>
-            <div className="min-kpi-value">USD 160.1K</div>
+            <div className="min-kpi-value">USD 160,100</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Total Servicios Liquidados
+              <IonIcon icon={checkmarkCircleOutline} /> Facturación SIA
             </div>
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
               <IonIcon icon={trendingUpOutline} /> Cobranza Efectiva
             </div>
-            <div className="min-kpi-value">78.5%</div>
+            <div className="min-kpi-value">75% Recaudado</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Cumplimiento de Pago
+              <IonIcon icon={checkmarkCircleOutline} /> Conciliado en Banco
             </div>
           </div>
           <div className="min-kpi-card">
@@ -123,102 +150,66 @@ const Facturas: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. IonSearchbar Componente Oficial de Ionic */}
-        <IonSearchbar
-          value={searchTerm}
-          onIonInput={(e) => setSearchTerm(e.detail.value!)}
-          placeholder="Buscar por número de factura, cliente o estado de pago..."
-          debounce={150}
-        />
+        {/* 5. Encabezados de Columna estilo Unity Hub */}
+        <div className="hub-list-header">
+          <div className="hub-col-name">Comprobante y Cliente Naviero</div>
+          <div className="hub-col-meta">Monto Total</div>
+          <div className="hub-col-status">Estado de Cobro</div>
+          <div className="hub-col-actions"></div>
+        </div>
 
-        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
-        <IonGrid style={{ padding: 0 }}>
-          <IonRow>
+        {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
+        {filteredFacturas.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
+            No se encontraron facturas con el criterio de búsqueda.
+          </div>
+        ) : (
+          <div>
             {filteredFacturas.map((f) => (
-              <IonCol size="12" sizeMd="6" sizeLg="4" key={f.id} style={{ padding: '8px' }}>
-                <IonCard className="min-terminal-card">
-                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
-                    <div className="min-card-header-row">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div className="min-card-avatar">
-                          <IonIcon icon={receiptOutline} />
-                        </div>
-                        <div>
-                          <IonCardTitle
-                            style={{
-                              fontSize: '1.05rem',
-                              fontWeight: 700,
-                              color: '#0f172a',
-                              letterSpacing: '-0.2px',
-                              margin: 0,
-                            }}
-                          >
-                            {f.numero}
-                          </IonCardTitle>
-                          <IonCardSubtitle
-                            style={{
-                              fontSize: '0.8rem',
-                              color: '#64748b',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              marginTop: '3px',
-                            }}
-                          >
-                            <IonIcon icon={businessOutline} style={{ fontSize: '13px' }} />
-                            {f.cliente}
-                          </IonCardSubtitle>
-                        </div>
-                      </div>
-
-                      {/* Estado */}
-                      <span className={`min-badge ${f.estado === 'Cobrada' ? 'min-badge-green' : 'min-badge-blue'}`}>
-                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
-                        {f.estado}
-                      </span>
+              <div className="hub-item-card" key={f.id}>
+                <div className="hub-item-left">
+                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
+                  <div className="hub-item-icon-box">
+                    <IonIcon icon={receiptOutline} />
+                  </div>
+                  <div className="hub-item-details">
+                    <div className="hub-item-name">{f.numero}</div>
+                    <div className="hub-item-path">
+                      <IonIcon icon={businessOutline} style={{ fontSize: '13px' }} />
+                      Cliente: {f.cliente} &bull; Emisión: {f.fecha_emision} &bull; ID #{f.id}
                     </div>
-                  </IonCardHeader>
+                  </div>
+                </div>
 
-                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
-                    {/* Fecha y Monto */}
-                    <div style={{ fontSize: '0.82rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                      <IonIcon icon={calendarOutline} style={{ color: '#0c66e4' }} />
-                      Emisión: {f.fecha_emision} &bull; Total: <strong style={{ color: '#0c66e4', fontSize: '0.95rem' }}>{f.total}</strong>
-                    </div>
+                <div className="hub-item-right">
+                  <span className="hub-col-meta">
+                    <span className="min-chip min-chip-blue">
+                      <IonIcon icon={cashOutline} />
+                      {f.total}
+                    </span>
+                  </span>
 
-                    <div className="min-card-meta-chips">
-                      <span className="min-chip min-chip-blue">
-                        <IonIcon icon={cashOutline} />
-                        Moneda: {f.moneda}
-                      </span>
-                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
-                        ID #{f.id}
-                      </span>
-                    </div>
+                  <span className="hub-col-status">
+                    <span className={`min-badge ${f.estado === 'Cobrada' ? 'min-badge-green' : 'min-badge-blue'}`}>
+                      <IonIcon icon={checkmarkCircleOutline} />
+                      {f.estado}
+                    </span>
+                  </span>
 
-                    {/* Botón Táctil */}
+                  <div className="hub-col-actions">
                     <IonButton
                       fill="clear"
-                      color="primary"
-                      expand="block"
-                      style={{
-                        marginTop: '12px',
-                        fontSize: '0.85rem',
-                        fontWeight: 600,
-                        '--padding-start': '0',
-                        '--padding-end': '0',
-                      }}
-                      onClick={() => alert(`Visualizar comprobante electrónico ${f.numero}`)}
+                      className="hub-action-btn"
+                      onClick={() => alert(`Detalle del comprobante: ${f.numero}`)}
                     >
-                      Ver Factura Electrónica
-                      <IonIcon slot="end" icon={chevronForwardOutline} />
+                      <IonIcon icon={ellipsisHorizontalOutline} />
                     </IonButton>
-                  </IonCardContent>
-                </IonCard>
-              </IonCol>
+                  </div>
+                </div>
+              </div>
             ))}
-          </IonRow>
-        </IonGrid>
+          </div>
+        )}
       </IonContent>
     </IonPage>
   );

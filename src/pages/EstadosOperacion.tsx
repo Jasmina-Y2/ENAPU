@@ -11,14 +11,6 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonGrid,
-  IonRow,
-  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -28,12 +20,15 @@ import {
   shieldCheckmarkOutline,
   personOutline,
   chevronForwardOutline,
+  ellipsisHorizontalOutline,
+  funnelOutline,
   flagOutline,
   gitCommitOutline,
 } from 'ionicons/icons';
 
 const EstadosOperacion: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterOrden, setFilterOrden] = useState('todos');
 
   const estadosDemo = [
     { id: 1, codigo: 'PROG', nombre: 'Programado', descripcion: 'Nave confirmada con hora estimada de arribo (ETA)', orden: 1, estado: 'Activo' },
@@ -43,10 +38,15 @@ const EstadosOperacion: React.FC = () => {
     { id: 5, codigo: 'FIN', nombre: 'Completado y Liquidado', descripcion: 'Atención finalizada con registro de tiempos oficiales', orden: 5, estado: 'Activo' },
   ];
 
-  const filteredEstados = estadosDemo.filter((e) =>
-    e.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    e.codigo.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredEstados = estadosDemo.filter((e) => {
+    const matchesSearch =
+      e.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      e.codigo.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      e.descripcion.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesFilter =
+      filterOrden === 'todos' || (filterOrden === 'activos' && e.estado === 'Activo');
+    return matchesSearch && matchesFilter;
+  });
 
   return (
     <IonPage>
@@ -66,48 +66,71 @@ const EstadosOperacion: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista con IonButton */}
-        <div className="min-page-hero">
-          <div className="min-hero-title-group">
-            <div className="min-hero-badge">
-              <IonIcon icon={listOutline} style={{ marginRight: '4px' }} />
-              Catálogos - Normativa APN
-            </div>
-            <h1 className="min-hero-title">Estados de Operación</h1>
-            <p className="min-hero-subtitle">
-              Catálogo estandarizado de etapas del ciclo operativo de maniobras y atención portuaria
-            </p>
+        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
+        <div className="hub-page-header">
+          <div className="hub-title-group">
+            <h1 className="hub-title">Estados de Operación</h1>
+            <span className="hub-title-count">{estadosDemo.length} Fases</span>
           </div>
-          <div className="min-hero-actions">
-            <IonButton fill="outline" color="primary" onClick={() => window.location.reload()}>
+
+          <div className="hub-header-actions">
+            <IonSearchbar
+              value={searchTerm}
+              onIonInput={(e) => setSearchTerm(e.detail.value!)}
+              placeholder="Buscar..."
+              className="hub-searchbar"
+              debounce={150}
+            />
+
+            <IonButton className="hub-secondary-btn" onClick={() => window.location.reload()}>
               <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar Lista
+              Actualizar
             </IonButton>
-            <IonButton color="primary" onClick={() => alert('Nuevo Estado de Operación')}>
+
+            <IonButton className="hub-primary-btn" onClick={() => alert('Nuevo Estado de Operación')}>
               <IonIcon slot="start" icon={addOutline} />
-              Nuevo Estado
+              + Nueva Fase
             </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
+        {/* 3. Filtros estilo Unity Hub ('Editor version v', 'Platform v') */}
+        <div className="hub-filters-row">
+          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
+            <IonIcon icon={funnelOutline} /> Filtrar:
+          </span>
+          <div
+            className={`hub-filter-chip ${filterOrden === 'todos' ? 'active' : ''}`}
+            onClick={() => setFilterOrden('todos')}
+          >
+            Todas las Fases ({estadosDemo.length})
+          </div>
+          <div
+            className={`hub-filter-chip ${filterOrden === 'activos' ? 'active' : ''}`}
+            onClick={() => setFilterOrden('activos')}
+          >
+            <IonIcon icon={checkmarkCircleOutline} /> Fases Homologadas SIO
+          </div>
+        </div>
+
+        {/* 4. Métricas Rápidas Operativas (KPIs) */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={listOutline} /> Etapas de Proceso
+              <IonIcon icon={listOutline} /> Ciclo de Maniobra
             </div>
             <div className="min-kpi-value">{estadosDemo.length} Fases</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Flujo Continuo SIO
+              <IonIcon icon={checkmarkCircleOutline} /> Secuencia Oficial
             </div>
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={shieldCheckmarkOutline} /> Norma Portuaria
+              <IonIcon icon={shieldCheckmarkOutline} /> Flujo Cronológico SIO
             </div>
-            <div className="min-kpi-value">APN / RAD</div>
+            <div className="min-kpi-value">100% Trazable</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Estándar Nacional
+              <IonIcon icon={checkmarkCircleOutline} /> Tiempos de Atraque
             </div>
           </div>
           <div className="min-kpi-card">
@@ -121,100 +144,66 @@ const EstadosOperacion: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. IonSearchbar Componente Oficial de Ionic */}
-        <IonSearchbar
-          value={searchTerm}
-          onIonInput={(e) => setSearchTerm(e.detail.value!)}
-          placeholder="Buscar por código o nombre de estado..."
-          debounce={150}
-        />
+        {/* 5. Encabezados de Columna estilo Unity Hub */}
+        <div className="hub-list-header">
+          <div className="hub-col-name">Fase Operativa / Descripción</div>
+          <div className="hub-col-meta">Orden de Proceso</div>
+          <div className="hub-col-status">Estado de Fase</div>
+          <div className="hub-col-actions"></div>
+        </div>
 
-        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
-        <IonGrid style={{ padding: 0 }}>
-          <IonRow>
+        {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
+        {filteredEstados.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
+            No se encontraron estados con el criterio de búsqueda.
+          </div>
+        ) : (
+          <div>
             {filteredEstados.map((e) => (
-              <IonCol size="12" sizeMd="6" sizeLg="4" key={e.id} style={{ padding: '8px' }}>
-                <IonCard className="min-terminal-card">
-                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
-                    <div className="min-card-header-row">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div className="min-card-avatar">
-                          <IonIcon icon={gitCommitOutline} />
-                        </div>
-                        <div>
-                          <IonCardTitle
-                            style={{
-                              fontSize: '1.05rem',
-                              fontWeight: 700,
-                              color: '#0f172a',
-                              letterSpacing: '-0.2px',
-                              margin: 0,
-                            }}
-                          >
-                            {e.nombre}
-                          </IonCardTitle>
-                          <IonCardSubtitle
-                            style={{
-                              fontSize: '0.8rem',
-                              color: '#64748b',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              marginTop: '3px',
-                            }}
-                          >
-                            <IonIcon icon={flagOutline} style={{ fontSize: '13px' }} />
-                            Orden de Flujo: Etapa {e.orden}
-                          </IonCardSubtitle>
-                        </div>
-                      </div>
-
-                      {/* Estado */}
-                      <span className="min-badge min-badge-green">
-                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
-                        {e.estado}
-                      </span>
+              <div className="hub-item-card" key={e.id}>
+                <div className="hub-item-left">
+                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
+                  <div className="hub-item-icon-box">
+                    <IonIcon icon={listOutline} />
+                  </div>
+                  <div className="hub-item-details">
+                    <div className="hub-item-name">{e.nombre}</div>
+                    <div className="hub-item-path">
+                      <IonIcon icon={gitCommitOutline} style={{ fontSize: '13px' }} />
+                      Código: {e.codigo} &bull; {e.descripcion} &bull; ID #{e.id}
                     </div>
-                  </IonCardHeader>
+                  </div>
+                </div>
 
-                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
-                    {/* Descripción Operativa */}
-                    <p style={{ fontSize: '0.83rem', color: '#475569', margin: '0 0 10px 0', lineHeight: 1.4 }}>
-                      {e.descripcion}
-                    </p>
+                <div className="hub-item-right">
+                  <span className="hub-col-meta">
+                    <span className="min-chip min-chip-blue">
+                      <IonIcon icon={flagOutline} />
+                      Fase {e.orden} de 5
+                    </span>
+                  </span>
 
-                    <div className="min-card-meta-chips">
-                      <span className="min-chip min-chip-blue">
-                        Código: {e.codigo}
-                      </span>
-                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
-                        Etapa #{e.orden}
-                      </span>
-                    </div>
+                  <span className="hub-col-status">
+                    <span className="min-badge min-badge-green">
+                      <IonIcon icon={checkmarkCircleOutline} />
+                      {e.estado}
+                    </span>
+                  </span>
 
-                    {/* Botón Táctil */}
+                  <div className="hub-col-actions">
                     <IonButton
                       fill="clear"
-                      color="primary"
-                      expand="block"
-                      style={{
-                        marginTop: '12px',
-                        fontSize: '0.85rem',
-                        fontWeight: 600,
-                        '--padding-start': '0',
-                        '--padding-end': '0',
-                      }}
-                      onClick={() => alert(`Configuración de la etapa ${e.nombre}`)}
+                      className="hub-action-btn"
+                      onClick={() => alert(`Detalles de la fase: ${e.nombre}`)}
                     >
-                      Configurar Etapa
-                      <IonIcon slot="end" icon={chevronForwardOutline} />
+                      <IonIcon icon={ellipsisHorizontalOutline} />
                     </IonButton>
-                  </IonCardContent>
-                </IonCard>
-              </IonCol>
+                  </div>
+                </div>
+              </div>
             ))}
-          </IonRow>
-        </IonGrid>
+          </div>
+        )}
       </IonContent>
     </IonPage>
   );

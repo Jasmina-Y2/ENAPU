@@ -12,14 +12,6 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonGrid,
-  IonRow,
-  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -32,6 +24,8 @@ import {
   locationOutline,
   waterOutline,
   chevronForwardOutline,
+  ellipsisHorizontalOutline,
+  funnelOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 
@@ -49,6 +43,7 @@ const Terminales: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [filterVia, setFilterVia] = useState<string>('todos');
 
   const cargarTerminales = async () => {
     setLoading(true);
@@ -72,15 +67,19 @@ const Terminales: React.FC = () => {
     cargarTerminales();
   }, []);
 
-  const filteredTerminales = terminales.filter((t) =>
-    t.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    t.departamento.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    t.tipo_via.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredTerminales = terminales.filter((t) => {
+    const matchesSearch =
+      t.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      t.departamento.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      t.tipo_via.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesVia =
+      filterVia === 'todos' || t.tipo_via.toLowerCase() === filterVia.toLowerCase();
+    return matchesSearch && matchesVia;
+  });
 
   return (
     <IonPage>
-      {/* 1. Header Nativo Minimalista de Ionic */}
+      {/* 1. Barra de Título Superior Nativa */}
       <IonHeader className="ion-no-border">
         <IonToolbar>
           <IonButtons slot="start">
@@ -96,31 +95,63 @@ const Terminales: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista */}
-        <div className="min-page-hero">
-          <div className="min-hero-title-group">
-            <div className="min-hero-badge">
-              <IonIcon icon={businessOutline} style={{ marginRight: '4px' }} />
-              Módulo Operativo - Sedes
-            </div>
-            <h1 className="min-hero-title">Terminales Portuarios</h1>
-            <p className="min-hero-subtitle">
-              Administración móvil de muelles, infraestructura y sedes portuarias nacionales
-            </p>
+        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
+        <div className="hub-page-header">
+          <div className="hub-title-group">
+            <h1 className="hub-title">Terminales Portuarios</h1>
+            <span className="hub-title-count">{terminales.length || 5} Sedes</span>
           </div>
-          <div className="min-hero-actions">
-            <IonButton fill="outline" color="primary" onClick={cargarTerminales}>
+
+          <div className="hub-header-actions">
+            {/* Buscador compacto a la derecha estilo Unity Hub Search */}
+            <IonSearchbar
+              value={searchTerm}
+              onIonInput={(e) => setSearchTerm(e.detail.value!)}
+              placeholder="Buscar..."
+              className="hub-searchbar"
+              debounce={150}
+            />
+
+            {/* Botón secundario Actualizar */}
+            <IonButton className="hub-secondary-btn" onClick={cargarTerminales}>
               <IonIcon slot="start" icon={refreshOutline} />
               Actualizar
             </IonButton>
-            <IonButton color="primary" onClick={() => alert('Formulario de Nuevo Terminal')}>
+
+            {/* Botón azul principal estilo '+ New project' de Unity Hub */}
+            <IonButton className="hub-primary-btn" onClick={() => alert('Formulario de Nuevo Terminal')}>
               <IonIcon slot="start" icon={addOutline} />
-              Nuevo
+              + Nuevo Terminal
             </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
+        {/* 3. Barra de Filtros estilo Unity Hub ('Editor version v', 'Platform v') */}
+        <div className="hub-filters-row">
+          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
+            <IonIcon icon={funnelOutline} /> Filtros:
+          </span>
+          <div
+            className={`hub-filter-chip ${filterVia === 'todos' ? 'active' : ''}`}
+            onClick={() => setFilterVia('todos')}
+          >
+            Todas las Vías ({terminales.length})
+          </div>
+          <div
+            className={`hub-filter-chip ${filterVia === 'marítimo' ? 'active' : ''}`}
+            onClick={() => setFilterVia('marítimo')}
+          >
+            <IonIcon icon={boatOutline} /> Marítimo
+          </div>
+          <div
+            className={`hub-filter-chip ${filterVia === 'fluvial' ? 'active' : ''}`}
+            onClick={() => setFilterVia('fluvial')}
+          >
+            <IonIcon icon={waterOutline} /> Fluvial
+          </div>
+        </div>
+
+        {/* 4. Métricas Rápidas Operativas (KPIs) */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
             <div className="min-kpi-label">
@@ -153,18 +184,18 @@ const Terminales: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. IonSearchbar Componente Oficial de Ionic */}
-        <IonSearchbar
-          value={searchTerm}
-          onIonInput={(e) => setSearchTerm(e.detail.value!)}
-          placeholder="Buscar terminal por nombre, departamento o vía..."
-          debounce={150}
-        />
+        {/* 5. Encabezados de Columna estilo Unity Hub */}
+        <div className="hub-list-header">
+          <div className="hub-col-name">Terminal / Sede Portuaria</div>
+          <div className="hub-col-meta">Vía de Acceso</div>
+          <div className="hub-col-status">Estado Operativo</div>
+          <div className="hub-col-actions"></div>
+        </div>
 
-        {/* 5. VISTA EN CARDS (Mobile-First UI/UX) */}
+        {/* 6. Lista de Elementos Horizontales estilo Unity Hub Project Rows */}
         {loading ? (
           <div style={{ textAlign: 'center', padding: '60px 20px', color: '#94a3b8' }}>
-            <IonSpinner name="crescent" style={{ color: '#2563eb', marginBottom: '12px' }} />
+            <IonSpinner name="crescent" style={{ color: '#0c66e4', marginBottom: '12px' }} />
             <div>Cargando terminales portuarios desde la nube...</div>
           </div>
         ) : error ? (
@@ -175,97 +206,56 @@ const Terminales: React.FC = () => {
               Reintentar
             </IonButton>
           </div>
+        ) : filteredTerminales.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
+            No se encontraron terminales con el criterio o filtro seleccionado.
+          </div>
         ) : (
-          <IonGrid style={{ padding: 0 }}>
-            <IonRow>
-              {filteredTerminales.map((terminal) => (
-                <IonCol size="12" sizeMd="6" sizeLg="4" key={terminal.id_terminal} style={{ padding: '8px' }}>
-                  <IonCard className="min-terminal-card">
-                    <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
-                      <div className="min-card-header-row">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          <div className="min-card-avatar">
-                            <IonIcon
-                              icon={terminal.tipo_via === 'Marítimo' ? boatOutline : waterOutline}
-                            />
-                          </div>
-                          <div>
-                            <IonCardTitle
-                              style={{
-                                fontSize: '1.05rem',
-                                fontWeight: 700,
-                                color: '#0f172a',
-                                letterSpacing: '-0.2px',
-                                margin: 0,
-                              }}
-                            >
-                              {terminal.nombre}
-                            </IonCardTitle>
-                            <IonCardSubtitle
-                              style={{
-                                fontSize: '0.8rem',
-                                color: '#94a3b8',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                marginTop: '3px',
-                              }}
-                            >
-                              <IonIcon icon={locationOutline} style={{ fontSize: '13px' }} />
-                              {terminal.departamento}
-                            </IonCardSubtitle>
-                          </div>
-                        </div>
+          <div>
+            {filteredTerminales.map((terminal) => (
+              <div className="hub-item-card" key={terminal.id_terminal}>
+                <div className="hub-item-left">
+                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
+                  <div className="hub-item-icon-box">
+                    <IonIcon icon={terminal.tipo_via === 'Marítimo' ? boatOutline : waterOutline} />
+                  </div>
+                  <div className="hub-item-details">
+                    <div className="hub-item-name">{terminal.nombre}</div>
+                    <div className="hub-item-path">
+                      <IonIcon icon={locationOutline} style={{ fontSize: '13px' }} />
+                      {terminal.departamento} • {terminal.num_muelles} Muelles • ID #{terminal.id_terminal}
+                    </div>
+                  </div>
+                </div>
 
-                        {/* Estado */}
-                        <span className="min-badge min-badge-green">
-                          <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
-                          {terminal.estado}
-                        </span>
-                      </div>
-                    </IonCardHeader>
+                <div className="hub-item-right">
+                  <span className="hub-col-meta">
+                    <span className="min-chip min-chip-blue">
+                      <IonIcon icon={terminal.tipo_via === 'Marítimo' ? boatOutline : waterOutline} />
+                      {terminal.tipo_via}
+                    </span>
+                  </span>
 
-                    <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
-                      {/* Chips de Información Rápida */}
-                      <div className="min-card-meta-chips">
-                        <span className="min-chip min-chip-blue">
-                          <IonIcon
-                            icon={terminal.tipo_via === 'Marítimo' ? boatOutline : waterOutline}
-                          />
-                          {terminal.tipo_via}
-                        </span>
-                        <span className="min-chip">
-                          <IonIcon icon={layersOutline} />
-                          {terminal.num_muelles} Muelles
-                        </span>
-                        <span className="min-chip" style={{ marginLeft: 'auto' }}>
-                          ID #{terminal.id_terminal}
-                        </span>
-                      </div>
+                  <span className="hub-col-status">
+                    <span className="min-badge min-badge-green">
+                      <IonIcon icon={checkmarkCircleOutline} />
+                      {terminal.estado}
+                    </span>
+                  </span>
 
-                      {/* Botón de Acción Móvil */}
-                      <IonButton
-                        fill="clear"
-                        color="primary"
-                        expand="block"
-                        style={{
-                          marginTop: '12px',
-                          fontSize: '0.85rem',
-                          fontWeight: 600,
-                          '--padding-start': '0',
-                          '--padding-end': '0',
-                        }}
-                        onClick={() => alert(`Detalles del ${terminal.nombre} en ${terminal.departamento}`)}
-                      >
-                        Gestionar Terminal
-                        <IonIcon slot="end" icon={chevronForwardOutline} />
-                      </IonButton>
-                    </IonCardContent>
-                  </IonCard>
-                </IonCol>
-              ))}
-            </IonRow>
-          </IonGrid>
+                  <div className="hub-col-actions">
+                    <IonButton
+                      fill="clear"
+                      className="hub-action-btn"
+                      onClick={() => alert(`Detalles del ${terminal.nombre} en ${terminal.departamento}`)}
+                    >
+                      <IonIcon icon={ellipsisHorizontalOutline} />
+                    </IonButton>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </IonContent>
     </IonPage>

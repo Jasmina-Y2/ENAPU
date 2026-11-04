@@ -11,14 +11,6 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonGrid,
-  IonRow,
-  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -27,13 +19,16 @@ import {
   cubeOutline,
   boatOutline,
   personOutline,
-  scaleOutline,
   chevronForwardOutline,
+  ellipsisHorizontalOutline,
+  funnelOutline,
+  scaleOutline,
   layersOutline,
 } from 'ionicons/icons';
 
 const TiposCarga: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterCodigo, setFilterCodigo] = useState('todos');
 
   const tiposCargaDemo = [
     { id: 1, codigo: 'CONT', nombre: 'Contenedores (TEUs)', unidad_medida: 'TEU / Unidad', factor_estiba: '1.20', estado: 'Activo' },
@@ -43,10 +38,14 @@ const TiposCarga: React.FC = () => {
     { id: 5, codigo: 'RO-RO', nombre: 'Carga Rodante (Vehículos / Maquinaria)', unidad_medida: 'Unidad Rodante', factor_estiba: '2.10', estado: 'Activo' },
   ];
 
-  const filteredCargas = tiposCargaDemo.filter((c) =>
-    c.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.codigo.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredCargas = tiposCargaDemo.filter((c) => {
+    const matchesSearch =
+      c.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.codigo.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCodigo =
+      filterCodigo === 'todos' || c.codigo.toLowerCase().includes(filterCodigo.toLowerCase());
+    return matchesSearch && matchesCodigo;
+  });
 
   return (
     <IonPage>
@@ -66,48 +65,83 @@ const TiposCarga: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista con IonButton */}
-        <div className="min-page-hero">
-          <div className="min-hero-title-group">
-            <div className="min-hero-badge">
-              <IonIcon icon={cubeOutline} style={{ marginRight: '4px' }} />
-              Catálogos - Logística
-            </div>
-            <h1 className="min-hero-title">Tipos de Carga</h1>
-            <p className="min-hero-subtitle">
-              Clasificación y especificaciones de mercancías: graneles, contenedores, carga rodante y fraccionada
-            </p>
+        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
+        <div className="hub-page-header">
+          <div className="hub-title-group">
+            <h1 className="hub-title">Tipos de Carga</h1>
+            <span className="hub-title-count">{tiposCargaDemo.length} Categorías</span>
           </div>
-          <div className="min-hero-actions">
-            <IonButton fill="outline" color="primary" onClick={() => window.location.reload()}>
+
+          <div className="hub-header-actions">
+            <IonSearchbar
+              value={searchTerm}
+              onIonInput={(e) => setSearchTerm(e.detail.value!)}
+              placeholder="Buscar..."
+              className="hub-searchbar"
+              debounce={150}
+            />
+
+            <IonButton className="hub-secondary-btn" onClick={() => window.location.reload()}>
               <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar Lista
+              Actualizar
             </IonButton>
-            <IonButton color="primary" onClick={() => alert('Nuevo Tipo de Carga')}>
+
+            <IonButton className="hub-primary-btn" onClick={() => alert('Nuevo Tipo de Carga')}>
               <IonIcon slot="start" icon={addOutline} />
-              Nuevo Tipo
+              + Nueva Carga
             </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
+        {/* 3. Filtros estilo Unity Hub ('Editor version v', 'Platform v') */}
+        <div className="hub-filters-row">
+          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
+            <IonIcon icon={funnelOutline} /> Clasificación:
+          </span>
+          <div
+            className={`hub-filter-chip ${filterCodigo === 'todos' ? 'active' : ''}`}
+            onClick={() => setFilterCodigo('todos')}
+          >
+            Todas ({tiposCargaDemo.length})
+          </div>
+          <div
+            className={`hub-filter-chip ${filterCodigo === 'cont' ? 'active' : ''}`}
+            onClick={() => setFilterCodigo('cont')}
+          >
+            <IonIcon icon={cubeOutline} /> Contenedores
+          </div>
+          <div
+            className={`hub-filter-chip ${filterCodigo === 'gr' ? 'active' : ''}`}
+            onClick={() => setFilterCodigo('gr')}
+          >
+            <IonIcon icon={layersOutline} /> Graneles
+          </div>
+          <div
+            className={`hub-filter-chip ${filterCodigo === 'ro-ro' ? 'active' : ''}`}
+            onClick={() => setFilterCodigo('ro-ro')}
+          >
+            <IonIcon icon={boatOutline} /> Rodante (Ro-Ro)
+          </div>
+        </div>
+
+        {/* 4. Métricas Rápidas Operativas (KPIs) */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={cubeOutline} /> Tipos Catalogados
+              <IonIcon icon={cubeOutline} /> Clasificación Oficial
             </div>
-            <div className="min-kpi-value">{tiposCargaDemo.length} Categorías</div>
+            <div className="min-kpi-value">{tiposCargaDemo.length} Tipos</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Estandarización Portuaria
+              <IonIcon icon={checkmarkCircleOutline} /> Estándar Portuario
             </div>
           </div>
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={boatOutline} /> Modalidades
+              <IonIcon icon={boatOutline} /> Maniobras SIO
             </div>
-            <div className="min-kpi-value">Marítimo / Fluvial</div>
+            <div className="min-kpi-value">100% Homologado</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Cobertura Nacional
+              <IonIcon icon={checkmarkCircleOutline} /> Factor Estiba
             </div>
           </div>
           <div className="min-kpi-card">
@@ -121,101 +155,66 @@ const TiposCarga: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. IonSearchbar Componente Oficial de Ionic */}
-        <IonSearchbar
-          value={searchTerm}
-          onIonInput={(e) => setSearchTerm(e.detail.value!)}
-          placeholder="Buscar por código o nombre de mercancía..."
-          debounce={150}
-        />
+        {/* 5. Encabezados de Columna estilo Unity Hub */}
+        <div className="hub-list-header">
+          <div className="hub-col-name">Tipo de Carga y Código</div>
+          <div className="hub-col-meta">Unidad de Medida</div>
+          <div className="hub-col-status">Estado de Catálogo</div>
+          <div className="hub-col-actions"></div>
+        </div>
 
-        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
-        <IonGrid style={{ padding: 0 }}>
-          <IonRow>
+        {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
+        {filteredCargas.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
+            No se encontraron tipos de carga con el criterio de búsqueda.
+          </div>
+        ) : (
+          <div>
             {filteredCargas.map((c) => (
-              <IonCol size="12" sizeMd="6" sizeLg="4" key={c.id} style={{ padding: '8px' }}>
-                <IonCard className="min-terminal-card">
-                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
-                    <div className="min-card-header-row">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div className="min-card-avatar">
-                          <IonIcon icon={cubeOutline} />
-                        </div>
-                        <div>
-                          <IonCardTitle
-                            style={{
-                              fontSize: '1.05rem',
-                              fontWeight: 700,
-                              color: '#0f172a',
-                              letterSpacing: '-0.2px',
-                              margin: 0,
-                            }}
-                          >
-                            {c.nombre}
-                          </IonCardTitle>
-                          <IonCardSubtitle
-                            style={{
-                              fontSize: '0.8rem',
-                              color: '#64748b',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              marginTop: '3px',
-                            }}
-                          >
-                            <IonIcon icon={scaleOutline} style={{ fontSize: '13px' }} />
-                            Unidad: {c.unidad_medida}
-                          </IonCardSubtitle>
-                        </div>
-                      </div>
-
-                      {/* Estado */}
-                      <span className="min-badge min-badge-green">
-                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
-                        {c.estado}
-                      </span>
+              <div className="hub-item-card" key={c.id}>
+                <div className="hub-item-left">
+                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
+                  <div className="hub-item-icon-box">
+                    <IonIcon icon={cubeOutline} />
+                  </div>
+                  <div className="hub-item-details">
+                    <div className="hub-item-name">{c.nombre}</div>
+                    <div className="hub-item-path">
+                      <IonIcon icon={scaleOutline} style={{ fontSize: '13px' }} />
+                      Código: {c.codigo} &bull; Factor Estiba: {c.factor_estiba} &bull; ID #{c.id}
                     </div>
-                  </IonCardHeader>
+                  </div>
+                </div>
 
-                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
-                    {/* Factor de Estiba */}
-                    <div style={{ fontSize: '0.82rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                      <IonIcon icon={layersOutline} style={{ color: '#0c66e4' }} />
-                      Factor de Estiba: <strong style={{ color: '#0f172a' }}>{c.factor_estiba}</strong>
-                    </div>
+                <div className="hub-item-right">
+                  <span className="hub-col-meta">
+                    <span className="min-chip min-chip-blue">
+                      <IonIcon icon={layersOutline} />
+                      {c.unidad_medida}
+                    </span>
+                  </span>
 
-                    <div className="min-card-meta-chips">
-                      <span className="min-chip min-chip-blue">
-                        Código: {c.codigo}
-                      </span>
-                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
-                        ID #{c.id}
-                      </span>
-                    </div>
+                  <span className="hub-col-status">
+                    <span className="min-badge min-badge-green">
+                      <IonIcon icon={checkmarkCircleOutline} />
+                      {c.estado}
+                    </span>
+                  </span>
 
-                    {/* Botón Táctil */}
+                  <div className="hub-col-actions">
                     <IonButton
                       fill="clear"
-                      color="primary"
-                      expand="block"
-                      style={{
-                        marginTop: '12px',
-                        fontSize: '0.85rem',
-                        fontWeight: 600,
-                        '--padding-start': '0',
-                        '--padding-end': '0',
-                      }}
-                      onClick={() => alert(`Tarifas aplicables a ${c.nombre}`)}
+                      className="hub-action-btn"
+                      onClick={() => alert(`Especificación de carga: ${c.nombre}`)}
                     >
-                      Ver Reglas de Estiba
-                      <IonIcon slot="end" icon={chevronForwardOutline} />
+                      <IonIcon icon={ellipsisHorizontalOutline} />
                     </IonButton>
-                  </IonCardContent>
-                </IonCard>
-              </IonCol>
+                  </div>
+                </div>
+              </div>
             ))}
-          </IonRow>
-        </IonGrid>
+          </div>
+        )}
       </IonContent>
     </IonPage>
   );

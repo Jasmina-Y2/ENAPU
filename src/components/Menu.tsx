@@ -92,7 +92,7 @@ const Menu: React.FC = () => {
         <div className="min-sidebar-footer">
           <div className="min-footer-status">
             <IonIcon icon={checkmarkCircleOutline} style={{ color: '#10b981', fontSize: '14px', marginRight: '4px' }} />
-            API Deno Deploy Online
+            SIGEP ENAPU - Sistema Operativo
           </div>
         </div>
       </IonContent>

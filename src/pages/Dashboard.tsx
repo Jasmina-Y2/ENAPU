@@ -11,14 +11,6 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonGrid,
-  IonRow,
-  IonCol,
 } from '@ionic/react';
 import {
   refreshOutline,
@@ -27,15 +19,15 @@ import {
   gridOutline,
   businessOutline,
   layersOutline,
-  serverOutline,
-  globeOutline,
   personOutline,
   chevronForwardOutline,
   folderOpenOutline,
+  funnelOutline,
 } from 'ionicons/icons';
 
 const Dashboard: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterEncargado, setFilterEncargado] = useState('todos');
 
   const resumenModulos = [
     { id: 1, modulo: 'Terminales Portuarios', encargado: 'Steven Cañete', ruta: '/terminales', registros: '5 Sedes Activas', estado: 'Activo' },
@@ -45,15 +37,20 @@ const Dashboard: React.FC = () => {
     { id: 5, modulo: 'Tipos de Carga', encargado: 'Yazmin Llacua', ruta: '/tipo_carga', registros: 'Clasificación de Carga', estado: 'Activo' },
     { id: 6, modulo: 'Estados de Operación', encargado: 'Yazmin Llacua', ruta: '/estado_operacion', registros: 'Etapas de Maniobra', estado: 'Activo' },
     { id: 7, modulo: 'Servicios y Tarifas', encargado: 'Khareliz Flores', ruta: '/servicios', registros: 'Catálogo SIA Oficial', estado: 'Activo' },
-    { id: 8, modulo: 'Facturación Electrónica', encargado: 'Khareliz Flores', ruta: '/facturas', registros: 'Cobranzas y SUNAT', estado: 'Activo' },
-    { id: 9, modulo: 'Detalle de Facturas', encargado: 'Khareliz Flores', ruta: '/detalle_factura', registros: 'Liquidación por Nave', estado: 'Activo' },
+    { id: 8, modulo: 'Facturación Portuaria', encargado: 'Khareliz Flores', ruta: '/facturas', registros: 'Comprobantes SUNAT', estado: 'Activo' },
+    { id: 9, modulo: 'Detalle de Facturas', encargado: 'Khareliz Flores', ruta: '/detalle_factura', registros: 'Ítems Liquidados', estado: 'Activo' },
     { id: 10, modulo: 'Usuarios y Roles', encargado: 'Yazmin Llacua', ruta: '/usuarios', registros: 'Seguridad y Accesos', estado: 'Activo' },
   ];
 
-  const filteredModulos = resumenModulos.filter((m) =>
-    m.modulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    m.encargado.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredModulos = resumenModulos.filter((m) => {
+    const matchesSearch =
+      m.modulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      m.encargado.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      m.registros.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesEncargado =
+      filterEncargado === 'todos' || m.encargado.toLowerCase().includes(filterEncargado.toLowerCase());
+    return matchesSearch && matchesEncargado;
+  });
 
   return (
     <IonPage>
@@ -73,37 +70,72 @@ const Dashboard: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista con IonButton */}
-        <div className="min-page-hero">
-          <div className="min-hero-title-group">
-            <div className="min-hero-badge">
-              <IonIcon icon={gridOutline} style={{ marginRight: '4px' }} />
-              Panel General - Gerencia
-            </div>
-            <h1 className="min-hero-title">Dashboard Gerencial</h1>
-            <p className="min-hero-subtitle">
-              Monitoreo integral de operaciones portuarias, sedes, finanzas y usuarios
-            </p>
+        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
+        <div className="hub-page-header">
+          <div className="hub-title-group">
+            <h1 className="hub-title">Dashboard Gerencial</h1>
+            <span className="hub-title-count">{resumenModulos.length} Módulos Activos</span>
           </div>
-          <div className="min-hero-actions">
-            <IonButton fill="outline" color="primary" onClick={() => window.location.reload()}>
+
+          <div className="hub-header-actions">
+            <IonSearchbar
+              value={searchTerm}
+              onIonInput={(e) => setSearchTerm(e.detail.value!)}
+              placeholder="Buscar módulo..."
+              className="hub-searchbar"
+              debounce={150}
+            />
+
+            <IonButton className="hub-secondary-btn" onClick={() => window.location.reload()}>
               <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar Indicadores
+              Actualizar
             </IonButton>
-            <IonButton color="primary" onClick={() => (window.location.href = '/operaciones')}>
-              <IonIcon slot="end" icon={arrowForwardOutline} />
+
+            <IonButton className="hub-primary-btn" onClick={() => (window.location.href = '/operaciones')}>
+              <IonIcon slot="start" icon={arrowForwardOutline} />
               Ver Operaciones
             </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
+        {/* 3. Filtros estilo Unity Hub ('Editor version v', 'Platform v') */}
+        <div className="hub-filters-row">
+          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
+            <IonIcon icon={funnelOutline} /> Asignación:
+          </span>
+          <div
+            className={`hub-filter-chip ${filterEncargado === 'todos' ? 'active' : ''}`}
+            onClick={() => setFilterEncargado('todos')}
+          >
+            Todos ({resumenModulos.length})
+          </div>
+          <div
+            className={`hub-filter-chip ${filterEncargado === 'steven' ? 'active' : ''}`}
+            onClick={() => setFilterEncargado('steven')}
+          >
+            <IonIcon icon={personOutline} /> Steven Cañete
+          </div>
+          <div
+            className={`hub-filter-chip ${filterEncargado === 'yazmin' ? 'active' : ''}`}
+            onClick={() => setFilterEncargado('yazmin')}
+          >
+            <IonIcon icon={personOutline} /> Yazmin Llacua
+          </div>
+          <div
+            className={`hub-filter-chip ${filterEncargado === 'khareliz' ? 'active' : ''}`}
+            onClick={() => setFilterEncargado('khareliz')}
+          >
+            <IonIcon icon={personOutline} /> Khareliz Flores
+          </div>
+        </div>
+
+        {/* 4. Métricas Rápidas Operativas (KPIs) */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={gridOutline} /> Modulos Conectados
+              <IonIcon icon={gridOutline} /> Módulos Conectados
             </div>
-            <div className="min-kpi-value">11 Modulos</div>
+            <div className="min-kpi-value">{resumenModulos.length} Módulos</div>
             <div className="min-kpi-sub">
               <IonIcon icon={checkmarkCircleOutline} /> 100% Funcionales
             </div>
@@ -128,97 +160,74 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. IonSearchbar Componente Oficial de Ionic */}
-        <IonSearchbar
-          value={searchTerm}
-          onIonInput={(e) => setSearchTerm(e.detail.value!)}
-          placeholder="Buscar modulo o persona encargada..."
-          debounce={150}
-        />
+        {/* 5. Encabezados de Columna estilo Unity Hub */}
+        <div className="hub-list-header">
+          <div className="hub-col-name">Módulo del Sistema</div>
+          <div className="hub-col-meta">Registro / Sub-Sistema</div>
+          <div className="hub-col-status">Estado Operativo</div>
+          <div className="hub-col-actions"></div>
+        </div>
 
-        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
-        <IonGrid style={{ padding: 0 }}>
-          <IonRow>
+        {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
+        {filteredModulos.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
+            No se encontraron módulos con el criterio de búsqueda.
+          </div>
+        ) : (
+          <div>
             {filteredModulos.map((m) => (
-              <IonCol size="12" sizeMd="6" sizeLg="4" key={m.id} style={{ padding: '8px' }}>
-                <IonCard className="min-terminal-card">
-                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
-                    <div className="min-card-header-row">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div className="min-card-avatar">
-                          <IonIcon icon={folderOpenOutline} />
-                        </div>
-                        <div>
-                          <IonCardTitle
-                            style={{
-                              fontSize: '1.05rem',
-                              fontWeight: 700,
-                              color: '#0f172a',
-                              letterSpacing: '-0.2px',
-                              margin: 0,
-                            }}
-                          >
-                            {m.modulo}
-                          </IonCardTitle>
-                          <IonCardSubtitle
-                            style={{
-                              fontSize: '0.8rem',
-                              color: '#64748b',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              marginTop: '3px',
-                            }}
-                          >
-                            <IonIcon icon={personOutline} style={{ fontSize: '13px' }} />
-                            Encargado: {m.encargado}
-                          </IonCardSubtitle>
-                        </div>
-                      </div>
-
-                      {/* Estado */}
-                      <span className="min-badge min-badge-green">
-                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
-                        {m.estado}
-                      </span>
+              <div
+                className="hub-item-card"
+                key={m.id}
+                style={{ cursor: 'pointer' }}
+                onClick={() => (window.location.href = m.ruta)}
+              >
+                <div className="hub-item-left">
+                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
+                  <div className="hub-item-icon-box">
+                    <IonIcon icon={folderOpenOutline} />
+                  </div>
+                  <div className="hub-item-details">
+                    <div className="hub-item-name">{m.modulo}</div>
+                    <div className="hub-item-path">
+                      <IonIcon icon={personOutline} style={{ fontSize: '13px' }} />
+                      Encargado: {m.encargado} &bull; Ruta: {m.ruta} &bull; ID #{m.id}
                     </div>
-                  </IonCardHeader>
+                  </div>
+                </div>
 
-                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
-                    {/* Chips de Metadatos */}
-                    <div className="min-card-meta-chips">
-                      <span className="min-chip min-chip-blue">
-                        <IonIcon icon={gridOutline} />
-                        {m.registros}
-                      </span>
-                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
-                        Módulo #{m.id}
-                      </span>
-                    </div>
+                <div className="hub-item-right">
+                  <span className="hub-col-meta">
+                    <span className="min-chip min-chip-blue">
+                      <IonIcon icon={gridOutline} />
+                      {m.registros}
+                    </span>
+                  </span>
 
-                    {/* Botón Táctil de Navegación */}
+                  <span className="hub-col-status">
+                    <span className="min-badge min-badge-green">
+                      <IonIcon icon={checkmarkCircleOutline} />
+                      {m.estado}
+                    </span>
+                  </span>
+
+                  <div className="hub-col-actions">
                     <IonButton
                       fill="clear"
-                      color="primary"
-                      expand="block"
-                      style={{
-                        marginTop: '12px',
-                        fontSize: '0.85rem',
-                        fontWeight: 600,
-                        '--padding-start': '0',
-                        '--padding-end': '0',
+                      className="hub-action-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.location.href = m.ruta;
                       }}
-                      onClick={() => (window.location.href = m.ruta)}
                     >
-                      Abrir Módulo
-                      <IonIcon slot="end" icon={chevronForwardOutline} />
+                      <IonIcon icon={chevronForwardOutline} />
                     </IonButton>
-                  </IonCardContent>
-                </IonCard>
-              </IonCol>
+                  </div>
+                </div>
+              </div>
             ))}
-          </IonRow>
-        </IonGrid>
+          </div>
+        )}
       </IonContent>
     </IonPage>
   );

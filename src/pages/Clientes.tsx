@@ -11,14 +11,6 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonGrid,
-  IonRow,
-  IonCol,
 } from '@ionic/react';
 import {
   addOutline,
@@ -29,11 +21,14 @@ import {
   personOutline,
   businessOutline,
   chevronForwardOutline,
-  documentTextOutline,
+  ellipsisHorizontalOutline,
+  funnelOutline,
+  cardOutline,
 } from 'ionicons/icons';
 
 const Clientes: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterTipo, setFilterTipo] = useState('todos');
 
   const clientesDemo = [
     { id: 1, ruc: '20100047218', razon_social: 'COMPAÑÍA SUDAMERICANA DE VAPORES S.A.', pais: 'Perú', tipo: 'Línea Naviera', estado: 'Activo' },
@@ -43,11 +38,15 @@ const Clientes: React.FC = () => {
     { id: 5, ruc: '20504938201', razon_social: 'SOUTHERN PERU COPPER CORPORATION', pais: 'Perú', tipo: 'Cliente Minero', estado: 'Activo' },
   ];
 
-  const filteredClientes = clientesDemo.filter((c) =>
-    c.razon_social.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.ruc.includes(searchTerm) ||
-    c.tipo.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredClientes = clientesDemo.filter((c) => {
+    const matchesSearch =
+      c.razon_social.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.ruc.includes(searchTerm) ||
+      c.tipo.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesTipo =
+      filterTipo === 'todos' || c.tipo.toLowerCase().includes(filterTipo.toLowerCase());
+    return matchesSearch && matchesTipo;
+  });
 
   return (
     <IonPage>
@@ -67,31 +66,66 @@ const Clientes: React.FC = () => {
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Hero de Página Minimalista con IonButton */}
-        <div className="min-page-hero">
-          <div className="min-hero-title-group">
-            <div className="min-hero-badge">
-              <IonIcon icon={peopleOutline} style={{ marginRight: '4px' }} />
-              Catálogos - Comercial
-            </div>
-            <h1 className="min-hero-title">Clientes y Navieras</h1>
-            <p className="min-hero-subtitle">
-              Padrón oficial de empresas navieras, agencias de aduana y clientes portuarios
-            </p>
+        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
+        <div className="hub-page-header">
+          <div className="hub-title-group">
+            <h1 className="hub-title">Clientes y Navieras</h1>
+            <span className="hub-title-count">{clientesDemo.length} Empresas</span>
           </div>
-          <div className="min-hero-actions">
-            <IonButton fill="outline" color="primary" onClick={() => window.location.reload()}>
+
+          <div className="hub-header-actions">
+            <IonSearchbar
+              value={searchTerm}
+              onIonInput={(e) => setSearchTerm(e.detail.value!)}
+              placeholder="Buscar..."
+              className="hub-searchbar"
+              debounce={150}
+            />
+
+            <IonButton className="hub-secondary-btn" onClick={() => window.location.reload()}>
               <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar Lista
+              Actualizar
             </IonButton>
-            <IonButton color="primary" onClick={() => alert('Nuevo Cliente')}>
+
+            <IonButton className="hub-primary-btn" onClick={() => alert('Nuevo Cliente')}>
               <IonIcon slot="start" icon={addOutline} />
-              Nuevo Cliente
+              + Nuevo Cliente
             </IonButton>
           </div>
         </div>
 
-        {/* 3. Fila de KPIs Minimalistas con IonIcon */}
+        {/* 3. Filtros estilo Unity Hub ('Editor version v', 'Platform v') */}
+        <div className="hub-filters-row">
+          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
+            <IonIcon icon={funnelOutline} /> Clasificación:
+          </span>
+          <div
+            className={`hub-filter-chip ${filterTipo === 'todos' ? 'active' : ''}`}
+            onClick={() => setFilterTipo('todos')}
+          >
+            Todas ({clientesDemo.length})
+          </div>
+          <div
+            className={`hub-filter-chip ${filterTipo === 'naviera' ? 'active' : ''}`}
+            onClick={() => setFilterTipo('naviera')}
+          >
+            <IonIcon icon={globeOutline} /> Líneas Navieras
+          </div>
+          <div
+            className={`hub-filter-chip ${filterTipo === 'minero' ? 'active' : ''}`}
+            onClick={() => setFilterTipo('minero')}
+          >
+            <IonIcon icon={businessOutline} /> Clientes Mineros
+          </div>
+          <div
+            className={`hub-filter-chip ${filterTipo === 'exportador' ? 'active' : ''}`}
+            onClick={() => setFilterTipo('exportador')}
+          >
+            <IonIcon icon={cardOutline} /> Exportadores
+          </div>
+        </div>
+
+        {/* 4. Métricas Rápidas Operativas (KPIs) */}
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
             <div className="min-kpi-label">
@@ -122,102 +156,66 @@ const Clientes: React.FC = () => {
           </div>
         </div>
 
-        {/* 4. IonSearchbar Componente Oficial de Ionic */}
-        <IonSearchbar
-          value={searchTerm}
-          onIonInput={(e) => setSearchTerm(e.detail.value!)}
-          placeholder="Buscar cliente por RUC, razón social o tipo..."
-          debounce={150}
-        />
+        {/* 5. Encabezados de Columna estilo Unity Hub */}
+        <div className="hub-list-header">
+          <div className="hub-col-name">Empresa / Razón Social y RUC</div>
+          <div className="hub-col-meta">Clasificación</div>
+          <div className="hub-col-status">Estado Comercial</div>
+          <div className="hub-col-actions"></div>
+        </div>
 
-        {/* 5. VISTA EN CARDS (Mobile-First UI/UX - Sin Tablas) */}
-        <IonGrid style={{ padding: 0 }}>
-          <IonRow>
+        {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
+        {filteredClientes.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
+            No se encontraron clientes con el criterio de búsqueda.
+          </div>
+        ) : (
+          <div>
             {filteredClientes.map((c) => (
-              <IonCol size="12" sizeMd="6" sizeLg="4" key={c.id} style={{ padding: '8px' }}>
-                <IonCard className="min-terminal-card">
-                  <IonCardHeader style={{ padding: '18px 18px 10px 18px' }}>
-                    <div className="min-card-header-row">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div className="min-card-avatar">
-                          <IonIcon icon={businessOutline} />
-                        </div>
-                        <div>
-                          <IonCardTitle
-                            style={{
-                              fontSize: '1.05rem',
-                              fontWeight: 700,
-                              color: '#0f172a',
-                              letterSpacing: '-0.2px',
-                              margin: 0,
-                            }}
-                          >
-                            {c.razon_social}
-                          </IonCardTitle>
-                          <IonCardSubtitle
-                            style={{
-                              fontSize: '0.8rem',
-                              color: '#64748b',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              marginTop: '3px',
-                            }}
-                          >
-                            <IonIcon icon={globeOutline} style={{ fontSize: '13px' }} />
-                            País: {c.pais}
-                          </IonCardSubtitle>
-                        </div>
-                      </div>
-
-                      {/* Estado */}
-                      <span className="min-badge min-badge-green">
-                        <IonIcon icon={checkmarkCircleOutline} style={{ marginRight: '3px' }} />
-                        {c.estado}
-                      </span>
+              <div className="hub-item-card" key={c.id}>
+                <div className="hub-item-left">
+                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
+                  <div className="hub-item-icon-box">
+                    <IonIcon icon={businessOutline} />
+                  </div>
+                  <div className="hub-item-details">
+                    <div className="hub-item-name">{c.razon_social}</div>
+                    <div className="hub-item-path">
+                      <IonIcon icon={cardOutline} style={{ fontSize: '13px' }} />
+                      RUC: {c.ruc} &bull; Origen: {c.pais} &bull; ID #{c.id}
                     </div>
-                  </IonCardHeader>
+                  </div>
+                </div>
 
-                  <IonCardContent style={{ padding: '0 18px 16px 18px' }}>
-                    {/* RUC y Tipo */}
-                    <div style={{ fontSize: '0.82rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                      <IonIcon icon={documentTextOutline} style={{ color: '#0c66e4' }} />
-                      RUC: <strong style={{ color: '#0f172a' }}>{c.ruc}</strong>
-                    </div>
+                <div className="hub-item-right">
+                  <span className="hub-col-meta">
+                    <span className="min-chip min-chip-blue">
+                      <IonIcon icon={globeOutline} />
+                      {c.tipo}
+                    </span>
+                  </span>
 
-                    <div className="min-card-meta-chips">
-                      <span className="min-chip min-chip-blue">
-                        <IonIcon icon={peopleOutline} />
-                        {c.tipo}
-                      </span>
-                      <span className="min-chip" style={{ marginLeft: 'auto' }}>
-                        ID #{c.id}
-                      </span>
-                    </div>
+                  <span className="hub-col-status">
+                    <span className="min-badge min-badge-green">
+                      <IonIcon icon={checkmarkCircleOutline} />
+                      {c.estado}
+                    </span>
+                  </span>
 
-                    {/* Botón Táctil */}
+                  <div className="hub-col-actions">
                     <IonButton
                       fill="clear"
-                      color="primary"
-                      expand="block"
-                      style={{
-                        marginTop: '12px',
-                        fontSize: '0.85rem',
-                        fontWeight: 600,
-                        '--padding-start': '0',
-                        '--padding-end': '0',
-                      }}
+                      className="hub-action-btn"
                       onClick={() => alert(`Ficha comercial de ${c.razon_social}`)}
                     >
-                      Ver Cuenta Comercial
-                      <IonIcon slot="end" icon={chevronForwardOutline} />
+                      <IonIcon icon={ellipsisHorizontalOutline} />
                     </IonButton>
-                  </IonCardContent>
-                </IonCard>
-              </IonCol>
+                  </div>
+                </div>
+              </div>
             ))}
-          </IonRow>
-        </IonGrid>
+          </div>
+        )}
       </IonContent>
     </IonPage>
   );
