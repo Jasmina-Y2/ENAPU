@@ -11,7 +11,7 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
-  IonAlert,
+  IonModal,
 } from '@ionic/react';
 import {
   addOutline,
@@ -26,6 +26,8 @@ import {
   funnelOutline,
   layersOutline,
   timeOutline,
+  closeOutline,
+  calendarOutline,
 } from 'ionicons/icons';
 
 interface OperacionDemo {
@@ -42,7 +44,7 @@ const Operaciones: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterEstado, setFilterEstado] = useState('todos');
   const [selectedOp, setSelectedOp] = useState<OperacionDemo | null>(null);
-  const [showAlert, setShowAlert] = useState<boolean>(false);
+  const [showModal, setShowModal] = useState<boolean>(false);
 
   const operacionesDemo: OperacionDemo[] = [
     { id: 101, nave: 'B/M MAERSK DANUBE', terminal: 'Terminal Portuario Callao', tipo_mov: 'Descarga Contenedores', tm: '14,250 TM', estado: 'En Operación', fecha: '2026-11-03' },
@@ -54,7 +56,7 @@ const Operaciones: React.FC = () => {
 
   const abrirDetalle = (op: OperacionDemo) => {
     setSelectedOp(op);
-    setShowAlert(true);
+    setShowModal(true);
   };
 
   const filteredOperaciones = operacionesDemo.filter((op) => {
@@ -178,7 +180,7 @@ const Operaciones: React.FC = () => {
 
         {/* 5. Encabezados de Columna estilo Unity Hub */}
         <div className="hub-list-header">
-          <div className="hub-col-name">Nave / Buque y Terminal (Toca para ver detalles)</div>
+          <div className="hub-col-name">Nave / Buque y Terminal (Toca para abrir detalles)</div>
           <div className="hub-col-meta">Volumen Carga</div>
           <div className="hub-col-status">Estado de Maniobra</div>
           <div className="hub-col-actions"></div>
@@ -197,7 +199,7 @@ const Operaciones: React.FC = () => {
                 key={op.id}
                 style={{ cursor: 'pointer' }}
                 onClick={() => abrirDetalle(op)}
-                title="Toca para desplegar los datos de la maniobra"
+                title="Toca para abrir la ficha de maniobra"
               >
                 <div className="hub-item-left">
                   <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
@@ -236,7 +238,7 @@ const Operaciones: React.FC = () => {
                         e.stopPropagation();
                         abrirDetalle(op);
                       }}
-                      title="Opciones y detalles"
+                      title="Abrir ficha detallada"
                     >
                       <IonIcon icon={ellipsisHorizontalOutline} />
                     </IonButton>
@@ -247,19 +249,129 @@ const Operaciones: React.FC = () => {
           </div>
         )}
 
-        {/* 7. Alerta Nativa de Detalles de la Operación */}
-        <IonAlert
-          isOpen={showAlert}
-          onDidDismiss={() => setShowAlert(false)}
-          header={selectedOp?.nave || 'Operación Portuaria'}
-          subHeader={selectedOp ? `Sede: ${selectedOp.terminal} • SIO ENAPU` : ''}
-          message={
-            selectedOp
-              ? `• ID Maniobra: #${selectedOp.id}\n• Tipo de Movimiento: ${selectedOp.tipo_mov}\n• Volumen de Carga: ${selectedOp.tm}\n• Estado Actual: ${selectedOp.estado}\n• Fecha de Operación: ${selectedOp.fecha}\n• Supervisor: Steven Cañete (ENAPU S.A.)`
-              : ''
-          }
-          buttons={['Cerrar']}
-        />
+        {/* 7. MODAL ELEGANTE DE DETALLES DE OPERACIÓN PORTUARIA */}
+        <IonModal
+          isOpen={showModal}
+          onDidDismiss={() => setShowModal(false)}
+          initialBreakpoint={0.75}
+          breakpoints={[0, 0.5, 0.75, 1]}
+          style={{
+            '--border-radius': '18px',
+          }}
+        >
+          <div style={{ padding: '24px', background: '#ffffff', height: '100%', overflowY: 'auto' }}>
+            {/* Header del Modal */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingBottom: '16px',
+                borderBottom: '1px solid #e2e8f0',
+                marginBottom: '20px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <div
+                  style={{
+                    width: '46px',
+                    height: '46px',
+                    borderRadius: '12px',
+                    background: '#eff6ff',
+                    border: '1px solid #bfdbfe',
+                    color: '#0c66e4',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '24px',
+                    flexShrink: 0,
+                  }}
+                >
+                  <IonIcon icon={boatOutline} />
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                    Bitácora de Maniobra SIO
+                  </div>
+                  <h2 style={{ margin: '2px 0 0 0', fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', letterSpacing: '-0.3px' }}>
+                    {selectedOp?.nave}
+                  </h2>
+                </div>
+              </div>
+
+              <IonButton fill="clear" color="medium" onClick={() => setShowModal(false)} style={{ '--padding-start': '6px', '--padding-end': '6px' }}>
+                <IonIcon icon={closeOutline} style={{ fontSize: '26px' }} />
+              </IonButton>
+            </div>
+
+            {selectedOp && (
+              <div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      Terminal Asignado
+                    </div>
+                    <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
+                      {selectedOp.terminal}
+                    </div>
+                  </div>
+
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      Tipo de Movimiento
+                    </div>
+                    <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0c66e4' }}>
+                      {selectedOp.tipo_mov}
+                    </div>
+                  </div>
+
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      Carga Movilizada
+                    </div>
+                    <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
+                      {selectedOp.tm}
+                    </div>
+                  </div>
+
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      Estado de Maniobra
+                    </div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#059669', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <IonIcon icon={checkmarkCircleOutline} />
+                      {selectedOp.estado}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '24px' }}>
+                  <IonIcon icon={personOutline} style={{ fontSize: '24px', color: '#0c66e4' }} />
+                  <div>
+                    <div style={{ fontSize: '0.72rem', color: '#0c66e4', fontWeight: 700, textTransform: 'uppercase' }}>
+                      Supervisor de Muelle
+                    </div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
+                      Steven Cañete &bull; ENAPU S.A.
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                      Fecha programada: {selectedOp.fecha} &bull; Operación #{selectedOp.id}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                  <IonButton fill="outline" color="medium" onClick={() => setShowModal(false)} style={{ '--border-radius': '8px', fontWeight: 600 }}>
+                    Cerrar
+                  </IonButton>
+                  <IonButton color="primary" style={{ '--border-radius': '8px', fontWeight: 600 }} onClick={() => alert(`Bitácora de tiempos generada para ${selectedOp.nave}`)}>
+                    Generar Bitácora SIO
+                  </IonButton>
+                </div>
+              </div>
+            )}
+          </div>
+        </IonModal>
       </IonContent>
     </IonPage>
   );

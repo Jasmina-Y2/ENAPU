@@ -12,7 +12,7 @@ import {
   IonSearchbar,
   IonButton,
   IonIcon,
-  IonAlert,
+  IonModal,
 } from '@ionic/react';
 import {
   addOutline,
@@ -25,6 +25,8 @@ import {
   ellipsisHorizontalOutline,
   funnelOutline,
   mailOutline,
+  closeOutline,
+  keyOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 
@@ -45,7 +47,7 @@ const Usuarios: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [filterRol, setFilterRol] = useState<string>('todos');
   const [selectedUser, setSelectedUser] = useState<Usuario | null>(null);
-  const [showAlert, setShowAlert] = useState<boolean>(false);
+  const [showModal, setShowModal] = useState<boolean>(false);
 
   const cargarUsuarios = async () => {
     setLoading(true);
@@ -71,7 +73,7 @@ const Usuarios: React.FC = () => {
 
   const abrirDetalle = (u: Usuario) => {
     setSelectedUser(u);
-    setShowAlert(true);
+    setShowModal(true);
   };
 
   const filteredUsuarios = usuarios.filter((u) => {
@@ -189,7 +191,7 @@ const Usuarios: React.FC = () => {
 
         {/* 5. Encabezados de Columna estilo Unity Hub */}
         <div className="hub-list-header">
-          <div className="hub-col-name">Usuario / Nombre y Credencial (Toca para ver detalles)</div>
+          <div className="hub-col-name">Usuario / Nombre y Credencial (Toca para abrir detalles)</div>
           <div className="hub-col-meta">Nivel de Acceso</div>
           <div className="hub-col-status">Estado de Cuenta</div>
           <div className="hub-col-actions"></div>
@@ -221,7 +223,7 @@ const Usuarios: React.FC = () => {
                 key={u.id_usuario}
                 style={{ cursor: 'pointer' }}
                 onClick={() => abrirDetalle(u)}
-                title="Toca para desplegar los datos de la cuenta"
+                title="Toca para abrir la ficha de usuario"
               >
                 <div className="hub-item-left">
                   <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
@@ -260,7 +262,7 @@ const Usuarios: React.FC = () => {
                         e.stopPropagation();
                         abrirDetalle(u);
                       }}
-                      title="Opciones y detalles"
+                      title="Abrir ficha detallada"
                     >
                       <IonIcon icon={ellipsisHorizontalOutline} />
                     </IonButton>
@@ -271,19 +273,129 @@ const Usuarios: React.FC = () => {
           </div>
         )}
 
-        {/* 7. Alerta Nativa de Detalles del Usuario */}
-        <IonAlert
-          isOpen={showAlert}
-          onDidDismiss={() => setShowAlert(false)}
-          header={selectedUser?.nombres_apellidos || 'Cuenta de Usuario'}
-          subHeader={selectedUser ? `@${selectedUser.nombre_usuario} • Rol: ${selectedUser.rol}` : ''}
-          message={
-            selectedUser
-              ? `• ID Usuario: #${selectedUser.id_usuario}\n• Correo Electrónico: ${selectedUser.correo}\n• Permisos / Nivel: ${selectedUser.rol}\n• Estado de la Cuenta: ${selectedUser.estado}\n• Encargada de Seguridad: Yazmin Llacua (ENAPU S.A.)`
-              : ''
-          }
-          buttons={['Cerrar']}
-        />
+        {/* 7. MODAL ELEGANTE DE PERFIL Y CREDENCIALES DE USUARIO */}
+        <IonModal
+          isOpen={showModal}
+          onDidDismiss={() => setShowModal(false)}
+          initialBreakpoint={0.75}
+          breakpoints={[0, 0.5, 0.75, 1]}
+          style={{
+            '--border-radius': '18px',
+          }}
+        >
+          <div style={{ padding: '24px', background: '#ffffff', height: '100%', overflowY: 'auto' }}>
+            {/* Header del Modal */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingBottom: '16px',
+                borderBottom: '1px solid #e2e8f0',
+                marginBottom: '20px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <div
+                  style={{
+                    width: '46px',
+                    height: '46px',
+                    borderRadius: '12px',
+                    background: '#eff6ff',
+                    border: '1px solid #bfdbfe',
+                    color: '#0c66e4',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '24px',
+                    flexShrink: 0,
+                  }}
+                >
+                  <IonIcon icon={personCircleOutline} />
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                    Control de Acceso y Credenciales
+                  </div>
+                  <h2 style={{ margin: '2px 0 0 0', fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', letterSpacing: '-0.3px' }}>
+                    {selectedUser?.nombres_apellidos}
+                  </h2>
+                </div>
+              </div>
+
+              <IonButton fill="clear" color="medium" onClick={() => setShowModal(false)} style={{ '--padding-start': '6px', '--padding-end': '6px' }}>
+                <IonIcon icon={closeOutline} style={{ fontSize: '26px' }} />
+              </IonButton>
+            </div>
+
+            {selectedUser && (
+              <div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      Usuario de Acceso
+                    </div>
+                    <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
+                      @{selectedUser.nombre_usuario}
+                    </div>
+                  </div>
+
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      Correo Corporativo
+                    </div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0c66e4', wordBreak: 'break-all' }}>
+                      {selectedUser.correo}
+                    </div>
+                  </div>
+
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      Nivel de Permisos
+                    </div>
+                    <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
+                      Rol: {selectedUser.rol}
+                    </div>
+                  </div>
+
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '6px' }}>
+                      Estado de Cuenta
+                    </div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#059669', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <IonIcon icon={checkmarkCircleOutline} />
+                      {selectedUser.estado}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '24px' }}>
+                  <IonIcon icon={shieldCheckmarkOutline} style={{ fontSize: '24px', color: '#0c66e4' }} />
+                  <div>
+                    <div style={{ fontSize: '0.72rem', color: '#0c66e4', fontWeight: 700, textTransform: 'uppercase' }}>
+                      Encargada de Seguridad y Accesos
+                    </div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
+                      Yazmin Llacua &bull; ENAPU S.A.
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                      Autenticación segura para operadores y administradores
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                  <IonButton fill="outline" color="medium" onClick={() => setShowModal(false)} style={{ '--border-radius': '8px', fontWeight: 600 }}>
+                    Cerrar
+                  </IonButton>
+                  <IonButton color="primary" style={{ '--border-radius': '8px', fontWeight: 600 }} onClick={() => alert(`Gestor de permisos para ${selectedUser.nombres_apellidos}`)}>
+                    Editar Permisos
+                  </IonButton>
+                </div>
+              </div>
+            )}
+          </div>
+        </IonModal>
       </IonContent>
     </IonPage>
   );
