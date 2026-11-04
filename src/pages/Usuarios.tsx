@@ -359,42 +359,39 @@ const Usuarios: React.FC = () => {
                 </div>
 
                 <div className="hub-item-right">
-                  <span className="hub-col-meta">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                     <span className="min-chip min-chip-blue">
                       <IonIcon icon={shieldCheckmarkOutline} />
                       {u.rol}
                     </span>
-                  </span>
-
-                  <span className="hub-col-status">
                     <span className="min-badge min-badge-green">
                       <IonIcon icon={checkmarkCircleOutline} />
                       {u.estado}
                     </span>
-                  </span>
+                  </div>
 
-                  <div className="hub-col-actions" style={{ display: 'flex', gap: '4px' }}>
+                  <div className="hub-col-actions">
                     <IonButton
                       fill="clear"
-                      className="hub-action-btn"
+                      className="hub-action-btn hub-action-btn-edit"
                       onClick={(e) => {
                         e.stopPropagation();
                         abrirEditar(u);
                       }}
                       title="Editar usuario"
                     >
-                      <IonIcon icon={createOutline} style={{ color: '#0c66e4' }} />
+                      <IonIcon icon={createOutline} />
                     </IonButton>
                     <IonButton
                       fill="clear"
-                      className="hub-action-btn"
+                      className="hub-action-btn hub-action-btn-delete"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleDeleteUsuario(u.id_usuario);
                       }}
                       title="Eliminar usuario"
                     >
-                      <IonIcon icon={trashOutline} style={{ color: '#ef4444' }} />
+                      <IonIcon icon={trashOutline} />
                     </IonButton>
                   </div>
                 </div>

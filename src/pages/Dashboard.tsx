@@ -197,19 +197,21 @@ const Dashboard: React.FC = () => {
                 </div>
 
                 <div className="hub-item-right">
-                  <span className="hub-col-meta">
-                    <span className="min-chip min-chip-blue">
-                      <IonIcon icon={gridOutline} />
-                      {m.registros}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                    <span className="hub-col-meta">
+                      <span className="min-chip min-chip-blue">
+                        <IonIcon icon={gridOutline} />
+                        {m.registros}
+                      </span>
                     </span>
-                  </span>
 
-                  <span className="hub-col-status">
-                    <span className="min-badge min-badge-green">
-                      <IonIcon icon={checkmarkCircleOutline} />
-                      {m.estado}
+                    <span className="hub-col-status">
+                      <span className="min-badge min-badge-green">
+                        <IonIcon icon={checkmarkCircleOutline} />
+                        {m.estado}
+                      </span>
                     </span>
-                  </span>
+                  </div>
 
                   <div className="hub-col-actions">
                     <IonButton

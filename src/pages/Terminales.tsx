@@ -378,42 +378,39 @@ const Terminales: React.FC = () => {
                 </div>
 
                 <div className="hub-item-right">
-                  <span className="hub-col-meta">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                     <span className="min-chip min-chip-blue">
                       <IonIcon icon={terminal.tipo_via === 'Marítimo' ? boatOutline : waterOutline} />
                       {terminal.tipo_via}
                     </span>
-                  </span>
-
-                  <span className="hub-col-status">
                     <span className="min-badge min-badge-green">
                       <IonIcon icon={checkmarkCircleOutline} />
                       {terminal.estado}
                     </span>
-                  </span>
+                  </div>
 
-                  <div className="hub-col-actions" style={{ display: 'flex', gap: '4px' }}>
+                  <div className="hub-col-actions">
                     <IonButton
                       fill="clear"
-                      className="hub-action-btn"
+                      className="hub-action-btn hub-action-btn-edit"
                       onClick={(e) => {
                         e.stopPropagation();
                         abrirEditar(terminal);
                       }}
                       title="Editar terminal"
                     >
-                      <IonIcon icon={createOutline} style={{ color: '#0c66e4' }} />
+                      <IonIcon icon={createOutline} />
                     </IonButton>
                     <IonButton
                       fill="clear"
-                      className="hub-action-btn"
+                      className="hub-action-btn hub-action-btn-delete"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleDeleteTerminal(terminal.id_terminal);
                       }}
                       title="Eliminar terminal"
                     >
-                      <IonIcon icon={trashOutline} style={{ color: '#ef4444' }} />
+                      <IonIcon icon={trashOutline} />
                     </IonButton>
                   </div>
                 </div>

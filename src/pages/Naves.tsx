@@ -336,42 +336,44 @@ const Naves: React.FC = () => {
                 </div>
 
                 <div className="hub-item-right">
-                  <span className="hub-col-meta">
-                    <span className="min-chip min-chip-blue">
-                      <IonIcon icon={flagOutline} />
-                      {n.tipo}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                    <span className="hub-col-meta">
+                      <span className="min-chip min-chip-blue">
+                        <IonIcon icon={flagOutline} />
+                        {n.tipo}
+                      </span>
                     </span>
-                  </span>
 
-                  <span className="hub-col-status">
-                    <span className={`min-badge ${n.estado === 'Operativo' ? 'min-badge-green' : 'min-badge-gray'}`}>
-                      <IonIcon icon={checkmarkCircleOutline} />
-                      {n.estado}
+                    <span className="hub-col-status">
+                      <span className={`min-badge ${n.estado === 'Operativo' ? 'min-badge-green' : 'min-badge-gray'}`}>
+                        <IonIcon icon={checkmarkCircleOutline} />
+                        {n.estado}
+                      </span>
                     </span>
-                  </span>
+                  </div>
 
                   <div className="hub-col-actions" style={{ display: 'flex', gap: '4px' }}>
                     <IonButton
                       fill="clear"
-                      className="hub-action-btn"
+                      className="hub-action-btn hub-action-btn-edit"
                       onClick={(e) => {
                         e.stopPropagation();
                         abrirEditar(n);
                       }}
                       title="Editar nave"
                     >
-                      <IonIcon icon={createOutline} style={{ color: '#0c66e4' }} />
+                      <IonIcon icon={createOutline} />
                     </IonButton>
                     <IonButton
                       fill="clear"
-                      className="hub-action-btn"
+                      className="hub-action-btn hub-action-btn-delete"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleDeleteNave(n.id);
                       }}
                       title="Eliminar nave"
                     >
-                      <IonIcon icon={trashOutline} style={{ color: '#ef4444' }} />
+                      <IonIcon icon={trashOutline} />
                     </IonButton>
                   </div>
                 </div>
