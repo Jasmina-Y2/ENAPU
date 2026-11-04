@@ -41,8 +41,9 @@ import '@ionic/react/css/palettes/dark.system.css';
 /* Theme variables */
 import './theme/variables.css';
 
+// Configuración global de Ionic en modo iOS
 setupIonicReact({
-  mode: 'ios',
+  mode: "ios",
 });
 
 const App: React.FC = () => {
