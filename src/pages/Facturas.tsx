@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   IonButtons,
   IonContent,
@@ -7,73 +7,139 @@ import {
   IonPage,
   IonTitle,
   IonToolbar,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonButton,
-  IonIcon,
-  IonBadge
+  IonBadge,
 } from '@ionic/react';
-import { receiptOutline, addOutline, refreshOutline, documentTextOutline } from 'ionicons/icons';
 
 const Facturas: React.FC = () => {
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const facturasDemo = [
+    { id: 1, numero: 'F001-0004921', cliente: 'MAERSK PERU S.A.', fecha_emision: '2026-11-02', total: 'USD 42,500.00', moneda: 'USD', estado: 'Cobrada' },
+    { id: 2, numero: 'F001-0004922', cliente: 'COMPAÑÍA SUDAMERICANA DE VAPORES S.A.', fecha_emision: '2026-11-03', total: 'USD 38,200.00', moneda: 'USD', estado: 'Pendiente' },
+    { id: 3, numero: 'F002-0001094', cliente: 'SOUTHERN PERU COPPER CORPORATION', fecha_emision: '2026-11-03', total: 'PEN 95,400.00', moneda: 'PEN', estado: 'Cobrada' },
+    { id: 4, numero: 'F001-0004923', cliente: 'MEDITERRANEAN SHIPPING COMPANY', fecha_emision: '2026-11-01', total: 'USD 51,800.00', moneda: 'USD', estado: 'Cobrada' },
+    { id: 5, numero: 'F003-0000854', cliente: 'MINERA CHINALCO PERU S.A.', fecha_emision: '2026-11-03', total: 'USD 27,600.00', moneda: 'USD', estado: 'Pendiente' },
+  ];
+
+  const filteredFacturas = facturasDemo.filter((f) =>
+    f.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    f.cliente.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    f.estado.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
+      {/* 1. Header Nativo Minimalista */}
+      <IonHeader className="ion-no-border">
+        <IonToolbar>
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Facturación y Cobranzas</IonTitle>
+          <IonTitle>Facturación</IonTitle>
+          <IonButtons slot="end">
+            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 10px', borderRadius: '6px' }}>
+              SIGEP ENAPU
+            </IonBadge>
+          </IonButtons>
         </IonToolbar>
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        <IonCard>
-          <IonCardHeader>
-            <IonCardSubtitle>
-              <IonBadge color="success">MÓDULO FINANCIERO</IonBadge>
-            </IonCardSubtitle>
-            <IonCardTitle>Emisión y Control de Facturas Electrónicas</IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
-            <p>
-              Módulo financiero para la emisión de comprobantes de pago vinculados a operaciones portuarias, 
-              control de importes en Soles (PEN) y Dólares (USD), cálculo del IGV y seguimiento del estado de cobranza.
+        {/* 2. Hero de Página Minimalista */}
+        <div className="min-page-hero">
+          <div className="min-hero-title-group">
+            <div className="min-hero-badge">Finanzas SIA • Facturación</div>
+            <h1 className="min-hero-title">Facturación</h1>
+            <p className="min-hero-subtitle">
+              Emisión de comprobantes electrónicos, control de cobranzas e integración con SUNAT
             </p>
-            <div style={{ marginTop: '16px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <IonButton color="primary">
-                <IonIcon slot="start" icon={addOutline} />
-                Emitir Factura
-              </IonButton>
-              <IonButton fill="outline" color="secondary">
-                <IonIcon slot="start" icon={refreshOutline} />
-                Recargar Facturas
-              </IonButton>
-              <IonButton fill="clear" color="tertiary" routerLink="/detalle_factura">
-                <IonIcon slot="start" icon={documentTextOutline} />
-                Ver Detalles de Ítems
-              </IonButton>
-            </div>
-          </IonCardContent>
-        </IonCard>
+          </div>
+          <div className="min-hero-actions">
+            <button className="min-btn-outline" onClick={() => window.location.reload()}>
+              ↻ Actualizar Lista
+            </button>
+            <button className="min-btn-primary" onClick={() => alert('Emitir Nueva Factura')}>
+              + Emitir Factura
+            </button>
+          </div>
+        </div>
 
-        {/* Tarjeta de plantilla para el compañero asignado */}
-        <IonCard>
-          <IonCardHeader>
-            <IonCardTitle style={{ fontSize: '1.1rem' }}>
-              <IonIcon icon={receiptOutline} style={{ verticalAlign: 'middle', marginRight: '8px' }} />
-              Espacio de Trabajo Asignado
-            </IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
-            <p style={{ color: '#666' }}>
-              Aquí el compañero a cargo conectará la tabla <code>factura</code> mediante la API <code>/api/factura</code> para registrar comprobantes y gestionar cobranzas.
-            </p>
-          </IonCardContent>
-        </IonCard>
+        {/* 3. Fila de KPIs Minimalistas */}
+        <div className="min-kpi-grid">
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Facturado del Mes</div>
+            <div className="min-kpi-value">USD 160.1K</div>
+            <div className="min-kpi-sub">● Total Servicios Liquidados</div>
+          </div>
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Cobranza Efectiva</div>
+            <div className="min-kpi-value">78.5%</div>
+            <div className="min-kpi-sub">● Cumplimiento de Pago</div>
+          </div>
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Encargada de Módulo</div>
+            <div className="min-kpi-value">Khareliz Flores</div>
+            <div className="min-kpi-sub">● Asignación Oficial</div>
+          </div>
+        </div>
+
+        {/* 4. Barra de Búsqueda Minimalista */}
+        <div className="min-search-bar">
+          <span className="min-search-icon">🔍</span>
+          <input
+            type="text"
+            placeholder="Buscar por número de factura, cliente o estado de pago..."
+            className="min-search-input"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+
+        {/* 5. Tabla de Datos Minimalista */}
+        <div className="min-table-wrapper">
+          <table className="min-table">
+            <thead>
+              <tr>
+                <th style={{ width: '8%' }}>ID</th>
+                <th style={{ width: '18%' }}>N° Factura</th>
+                <th style={{ width: '34%' }}>Cliente / Razón Social</th>
+                <th style={{ width: '14%' }}>Fecha</th>
+                <th style={{ width: '14%' }}>Total</th>
+                <th style={{ width: '12%' }}>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredFacturas.map((f) => (
+                <tr key={f.id}>
+                  <td>
+                    <span className="min-badge min-badge-gray">#{f.id}</span>
+                  </td>
+                  <td>
+                    <span style={{ fontFamily: 'monospace', color: '#38bdf8', fontWeight: 600 }}>
+                      {f.numero}
+                    </span>
+                  </td>
+                  <td>
+                    <strong style={{ color: '#ffffff' }}>{f.cliente}</strong>
+                  </td>
+                  <td>{f.fecha_emision}</td>
+                  <td>
+                    <span style={{ fontWeight: 600, color: '#f8fafc' }}>{f.total}</span>
+                  </td>
+                  <td>
+                    <span
+                      className={`min-badge ${
+                        f.estado === 'Cobrada' ? 'min-badge-green' : 'min-badge-blue'
+                      }`}
+                    >
+                      ● {f.estado}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </IonContent>
     </IonPage>
   );

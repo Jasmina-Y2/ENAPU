@@ -137,40 +137,49 @@ La aplicación ya cuenta con el archivo centralizado **[`src/config/api.ts`](src
 
 ---
 
-## 🎨 Diseño Estilo Postman Dark Theme (con Acento Azul Hermoso) & Modo iOS
+## 🎨 Diseño Minimalista Elegante Unificado & Modo iOS
 
-La interfaz de usuario ha sido adaptada fielmente al diseño **Postman Dark Theme**, utilizando en lugar del color naranja un **Azul Hermoso Vibrante (`#0c66e4`)**, con la tipografía oficial de Postman (**Inter** para interfaz y **JetBrains Mono** para métodos y endpoints), y configurada exactamente con **11 menús** en la barra lateral:
+La aplicación ha sido rediseñada con una estética **minimalista profesional y uniforme** en todas sus páginas:
 
-| Elemento / Color Postman | Hex | Muestra | Uso en la Aplicación |
+| Elemento / Color | Hex | Muestra | Uso en la Aplicación |
 |---|---|---|---|
-| **Accent Primary Blue** | `#0c66e4` | 🟦 Azul Hermoso Postman | Botón `Send`, logo, avatares y destacados (reemplaza al naranja) |
-| **Dark Canvas Background** | `#1e1e1e` | ⬛ Postman Dark | Fondo principal de la aplicación y áreas de trabajo |
-| **Sidebar & Panels** | `#1e1e1e` / `#262626` | ⬛ Dark Panel | Fondo de la colección de endpoints y barra lateral |
-| **Active Item Indicator** | `#1b263b` | 🔘 Selected Border | Borde izquierdo azul (`#0c66e4`) y fondo azul oscuro suave |
-| **HTTP GET Badge** | `#10b981` | 🟩 Verde Postman | Método GET para consultas de lectura |
-| **HTTP POST Badge** | `#0c66e4` | 🟦 Azul Postman | Método POST en azul hermoso para inserciones y transacciones |
-| **Universal Search (Ctrl+K)**| `#252525` | 🔘 Search Bar | Búsqueda universal con atajo `Ctrl K` |
-| **Status 200 OK Badge** | `#10b981` | 🟩 Status OK | Indicador de respuesta exitosa del servidor Deno |
-| **Tipografía UI Principal** | `Inter` | 🔤 Inter Font | Fuente oficial de Postman para textos, botones y encabezados |
-| **Tipografía de Código** | `JetBrains Mono` | 💻 Monospace | Fuente para URLs, métodos HTTP y JSON Pretty |
+| **Azul Principal Minimalista** | `#2563eb` | 🟦 Azul Royal | Botones primarios `+ Nuevo`, destacados e indicador activo |
+| **Dark Slate Background** | `#0b1120` | ⬛ Slate Profundo | Fondo general limpio de la aplicación y toolbar |
+| **Sidebar & Cards** | `#0f172a` / `#111827` | ⬛ Slate Surface | Contenedores de tarjetas, menú lateral y tablas |
+| **Active Item Indicator** | `rgba(37,99,235,0.14)`| 🔘 Borde Azul | Borde izquierdo `#2563eb` e iluminación sutil |
+| **Badge Éxito / Operativo** | `#10b981` | 🟩 Esmeralda | Estados 'Activo', 'Operativo', 'Cobrada' |
+| **Badge Info / Primario** | `#38bdf8` | 🔷 Cyan Sky | Identificadores, tipos de vía y códigos |
+| **Bordes & Separadores** | `rgba(255,255,255,0.08)`| 🔘 Borde Sutil | Delimitación limpia de contenedores y filas |
+| **Tipografía Limpia** | `Inter` | 🔤 Inter Font | Tipografía estándar para títulos, tablas y textos |
 
 ---
 
-## 📑 Los 11 Menús Oficiales del Sistema (Sidebar Postman)
+## 📑 Los 11 Menús Oficiales del Sistema (Sidebar Minimalista)
 
-El menú lateral contiene **exactamente los 11 menús** asignados al sistema SIGEP-ENAPU, cada uno con su método HTTP correspondiente:
+El menú lateral contiene **exactamente los 11 menús** del sistema SIGEP-ENAPU, con el mismo formato limpio y uniforme en cada pantalla:
 
-1. **Dashboard Gerencial** (`GET` &rarr; `/dashboard`)
-2. **Terminales Portuarios** (`GET` &rarr; `/terminales`)
-3. **Operaciones Portuarias** (`POST` &rarr; `/operaciones`)
-4. **Control de Naves** (`GET` &rarr; `/naves`)
-5. **Clientes y Navieras** (`GET` &rarr; `/clientes`)
-6. **Tipos de Carga** (`GET` &rarr; `/tipo_carga`)
-7. **Estados de Operación** (`GET` &rarr; `/estado_operacion`)
-8. **Servicios y Tarifas** (`GET` &rarr; `/servicios`)
-9. **Facturación** (`POST` &rarr; `/facturas`)
-10. **Detalle de Facturas** (`GET` &rarr; `/detalle_factura`)
-11. **Usuarios y Roles** (`POST` &rarr; `/usuarios`)
+1. 📊 **Dashboard Gerencial** &rarr; `/dashboard` (Steven Cañete)
+2. 🏢 **Terminales Portuarios** &rarr; `/terminales` (Steven Cañete)
+3. 🚢 **Operaciones Portuarias** &rarr; `/operaciones` (Steven Cañete)
+4. 🧭 **Control de Naves** &rarr; `/naves` (Steven Cañete)
+5. 👥 **Clientes y Navieras** &rarr; `/clientes` (Yazmin Llacua)
+6. 📦 **Tipos de Carga** &rarr; `/tipo_carga` (Yazmin Llacua)
+7. 📋 **Estados de Operación** &rarr; `/estado_operacion` (Yazmin Llacua)
+8. 🏷️ **Servicios y Tarifas** &rarr; `/servicios` (Khareliz Flores)
+9. 🧾 **Facturación** &rarr; `/facturas` (Khareliz Flores)
+10. 📄 **Detalle de Facturas** &rarr; `/detalle_factura` (Khareliz Flores)
+11. 👤 **Usuarios y Roles** &rarr; `/usuarios` (Yazmin Llacua)
+
+---
+
+## 🏛️ Estructura Uniforme en Todas las Páginas
+
+Todas las vistas comparten exactamente la misma arquitectura visual minimalista:
+1. **IonHeader & Toolbar Nativo:** Título de sección, botón de menú lateral y distintivo `SIGEP ENAPU`.
+2. **Hero Banner:** Título principal en negrita, subtítulo explicativo y botones de acción (`+ Nuevo`, `↻ Actualizar`).
+3. **Fila de 3 KPIs:** Tarjetas estadísticas compactas (Registros, Cobertura, Estado Cloud).
+4. **Buscador en Tiempo Real:** Input con icono lupa para filtrar los registros al instante.
+5. **Tabla de Datos Minimalista:** Filas limpias con hover sutil, badges de estado y códigos.
 
 ---
 

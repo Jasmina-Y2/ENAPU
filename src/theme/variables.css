@@ -1,495 +1,340 @@
 /**
- * Postman Dark Theme - Beautiful Blue Accent Edition
- * Sistema de Información Gerencial SIGEP - ENAPU S.A.
- * Tipografía Oficial: Inter & JetBrains Mono
+ * Tema Minimalista Moderno - SIGEP ENAPU
+ * Diseño limpio, elegante y uniforme para toda la aplicación Ionic
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   /* ========================================================
-   * PALETA OFICIAL POSTMAN DARK CON AZUL HERMOSO (#0c66e4)
+   * PALETA MINIMALISTA ELEGANTE
    * ======================================================== */
   
-  /* Primary: Postman Beautiful Blue Accent (reemplaza al naranja) */
-  --ion-color-primary: #0c66e4;
-  --ion-color-primary-rgb: 12, 102, 228;
+  /* Azul Principal Minimalista (#2563eb) */
+  --ion-color-primary: #2563eb;
+  --ion-color-primary-rgb: 37, 99, 235;
   --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-shade: #0052cc;
-  --ion-color-primary-tint: #2684ff;
+  --ion-color-primary-shade: #1d4ed8;
+  --ion-color-primary-tint: #3b82f6;
 
-  /* Secondary: Postman Sky / Cyan (#00b4d8) */
-  --ion-color-secondary: #00b4d8;
-  --ion-color-secondary-rgb: 0, 180, 216;
+  /* Secundario Cyan/Sky (#0ea5e9) */
+  --ion-color-secondary: #0ea5e9;
+  --ion-color-secondary-rgb: 14, 165, 233;
   --ion-color-secondary-contrast: #ffffff;
-  --ion-color-secondary-shade: #009ec0;
-  --ion-color-secondary-tint: #1ac2e0;
+  --ion-color-secondary-shade: #0284c7;
+  --ion-color-secondary-tint: #38bdf8;
 
-  /* Success: Postman HTTP 200 OK Green (#10b981) */
+  /* Éxito Verde Esmeralda (#10b981) */
   --ion-color-success: #10b981;
   --ion-color-success-rgb: 16, 185, 129;
   --ion-color-success-contrast: #ffffff;
   --ion-color-success-shade: #059669;
   --ion-color-success-tint: #34d399;
 
-  /* Warning: Postman Amber (#f59e0b) */
+  /* Advertencia Ámbar (#f59e0b) */
   --ion-color-warning: #f59e0b;
   --ion-color-warning-rgb: 245, 158, 11;
   --ion-color-warning-contrast: #000000;
   --ion-color-warning-shade: #d97706;
   --ion-color-warning-tint: #fbbf24;
 
-  /* Danger: Postman HTTP 500 Error Red (#ef4444) */
+  /* Peligro Rojo (#ef4444) */
   --ion-color-danger: #ef4444;
   --ion-color-danger-rgb: 239, 68, 68;
   --ion-color-danger-contrast: #ffffff;
   --ion-color-danger-shade: #dc2626;
   --ion-color-danger-tint: #f87171;
 
-  /* Postman Dark Canvas */
-  --ion-background-color: #1e1e1e;
-  --ion-background-color-rgb: 30, 30, 30;
-  --ion-text-color: #f0f0f0;
-  --ion-text-color-rgb: 240, 240, 240;
-  --ion-item-background: #1e1e1e;
-  --ion-card-background: #252525;
-  --ion-toolbar-background: #1e1e1e;
-  --ion-tab-bar-background: #1e1e1e;
+  /* Superficies y Fondos Minimalistas (Dark Slate) */
+  --ion-background-color: #0b1120;
+  --ion-background-color-rgb: 11, 17, 32;
+  --ion-text-color: #f8fafc;
+  --ion-text-color-rgb: 248, 250, 252;
+  --ion-item-background: #111827;
+  --ion-card-background: #111827;
+  --ion-toolbar-background: #0b1120;
+  --ion-tab-bar-background: #0b1120;
 
-  --ion-border-color: #2e2e2e;
+  --ion-border-color: rgba(255, 255, 255, 0.08);
 
-  /* Tipografía Oficial Postman */
-  --ion-font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  /* Tipografía Limpia Inter */
+  --ion-font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 body {
-  background-color: #1e1e1e !important;
-  color: #f0f0f0 !important;
+  background-color: #0b1120 !important;
+  color: #f8fafc !important;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
 
 /* ==========================================================================
- * TOP BAR NAVEGACIÓN ESTILO POSTMAN
+ * ESTILOS GLOBALES MINIMALISTAS
  * ========================================================================== */
 
-.postman-top-nav {
-  background: #181818;
-  border-bottom: 1px solid #2b2b2b;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 16px;
-  height: 48px;
-  box-sizing: border-box;
+/* Barra de Herramientas */
+ion-toolbar {
+  --background: #0b1120 !important;
+  --color: #ffffff !important;
+  --border-width: 0 0 1px 0 !important;
+  --border-color: rgba(255, 255, 255, 0.08) !important;
+  padding: 0 8px;
 }
 
-.postman-nav-left {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.postman-logo-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.postman-logo-icon {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  background: #0c66e4; /* Azul hermoso en lugar de naranja */
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 900;
-  box-shadow: 0 2px 8px rgba(12, 102, 228, 0.4);
-}
-
-.postman-logo-text {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #ffffff;
+ion-title {
+  font-weight: 600 !important;
+  font-size: 1.05rem !important;
   letter-spacing: -0.2px;
 }
 
-.postman-nav-links {
+/* Contenido Principal */
+ion-content {
+  --background: #0b1120 !important;
+  --color: #f8fafc !important;
+}
+
+/* Banner de Encabezado Unificado de Página */
+.min-page-hero {
+  background: linear-gradient(135deg, #111827 0%, #1e293b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 22px 24px;
+  margin-bottom: 20px;
   display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+
+.min-hero-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.min-hero-badge {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.postman-nav-tab {
-  color: #999999;
-  font-size: 0.83rem;
-  font-weight: 500;
-  padding: 5px 10px;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.postman-nav-tab:hover {
-  color: #ffffff;
-  background: #262626;
-}
-
-.postman-nav-tab.active {
-  color: #ffffff;
+  font-size: 0.72rem;
   font-weight: 600;
-}
-
-/* Barra de Búsqueda Universal Postman (Ctrl + K) */
-.postman-nav-center {
-  flex: 1;
-  max-width: 480px;
-  margin: 0 16px;
-}
-
-.postman-universal-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  background: #252525;
-  border: 1px solid #363636;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #38bdf8;
+  background: rgba(14, 165, 233, 0.12);
+  padding: 3px 8px;
   border-radius: 6px;
-  padding: 4px 10px;
-  transition: all 0.15s;
+  width: fit-content;
+  margin-bottom: 4px;
 }
 
-.postman-universal-search:focus-within {
-  border-color: #0c66e4;
-  box-shadow: 0 0 0 1px #0c66e4;
-  background: #2b2b2b;
-}
-
-.postman-search-icon {
-  font-size: 12px;
-  color: #777777;
-  margin-right: 8px;
-}
-
-.postman-search-input {
-  background: transparent;
-  border: none;
-  color: #ffffff;
-  font-size: 0.8rem;
-  flex: 1;
-  outline: none;
-  font-family: 'Inter', sans-serif;
-}
-
-.postman-search-kbd {
-  background: #333333;
-  color: #aaaaaa;
-  font-size: 0.65rem;
-  padding: 2px 6px;
-  border-radius: 4px;
-  border: 1px solid #444444;
-  font-family: inherit;
-}
-
-/* Lado Derecho de la Barra Superior */
-.postman-nav-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.postman-btn-invite {
-  background: transparent;
-  border: 1px solid #383838;
-  color: #d1d1d1;
-  border-radius: 4px;
-  padding: 4px 10px;
-  font-size: 0.78rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.postman-btn-invite:hover {
-  background: #282828;
-  color: #ffffff;
-  border-color: #0c66e4;
-}
-
-.postman-cloud-sync {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-}
-
-.postman-header-icon {
-  font-size: 17px;
-  color: #999999;
-  cursor: pointer;
-  transition: color 0.15s;
-}
-
-.postman-header-icon:hover {
-  color: #ffffff;
-}
-
-.postman-user-avatar {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #0c66e4; /* Azul hermoso */
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 6px rgba(12, 102, 228, 0.4);
-  cursor: pointer;
-}
-
-/* ==========================================================================
- * BARRA DE CONSTRUCCIÓN DE PETICIÓN (REQUEST BAR) ESTILO POSTMAN
- * ========================================================================== */
-
-.postman-request-container {
-  padding: 16px 20px 8px 20px;
-  border-bottom: 1px solid #2b2b2b;
-}
-
-.postman-request-title-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.postman-endpoint-title {
-  font-size: 1.25rem;
+.min-hero-title {
+  font-size: 1.5rem;
   font-weight: 700;
   color: #ffffff;
+  letter-spacing: -0.4px;
   margin: 0;
 }
 
-.postman-request-url-bar {
-  display: flex;
-  align-items: stretch;
-  background: #262626;
-  border: 1px solid #383838;
-  border-radius: 6px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  transition: border-color 0.15s;
+.min-hero-subtitle {
+  font-size: 0.86rem;
+  color: #94a3b8;
+  margin: 0;
 }
 
-.postman-request-url-bar:focus-within {
-  border-color: #0c66e4;
-}
-
-.postman-method-pill {
-  background: #1e1e1e;
-  border-right: 1px solid #383838;
-  padding: 8px 14px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.85rem;
-  font-weight: 700;
+.min-hero-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
 }
 
-.postman-method-pill.get {
-  color: #10b981;
-}
-
-.postman-method-pill.post {
-  color: #0c66e4; /* Azul hermoso Postman */
-}
-
-.postman-url-input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  color: #f0f0f0;
-  padding: 8px 14px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.84rem;
-  outline: none;
-}
-
-/* Botón SEND en Azul Hermoso (#0c66e4) */
-.postman-btn-send {
-  background: #0c66e4;
+/* Botones Minimalistas */
+.min-btn-primary {
+  background: #2563eb;
   color: #ffffff;
   border: none;
-  padding: 0 24px;
-  font-size: 0.88rem;
-  font-weight: 700;
-  font-family: 'Inter', sans-serif;
-  cursor: pointer;
+  border-radius: 8px;
+  padding: 9px 18px;
+  font-size: 0.86rem;
+  font-weight: 600;
   display: flex;
   align-items: center;
   gap: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+}
+
+.min-btn-primary:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.min-btn-outline {
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
   transition: all 0.15s ease;
 }
 
-.postman-btn-send:hover {
-  background: #0052cc;
-}
-
-.postman-btn-send:active {
-  background: #0747a6;
-}
-
-/* ==========================================================================
- * PESTAÑAS SUB-BAR (PARAMS, HEADERS, BODY, ETC.)
- * ========================================================================== */
-
-.postman-subtabs-strip {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 0 20px;
-  border-bottom: 1px solid #2b2b2b;
-  margin-top: 10px;
-}
-
-.postman-subtab {
-  padding: 10px 4px;
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: #999999;
-  cursor: pointer;
-  position: relative;
-  transition: color 0.15s;
-}
-
-.postman-subtab:hover {
+.min-btn-outline:hover {
+  background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
 }
 
-.postman-subtab.active {
-  color: #ffffff;
+/* Fila de Tarjetas KPI / Métricas */
+.min-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.min-kpi-card {
+  background: #111827;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 16px 18px;
+  transition: border-color 0.15s;
+}
+
+.min-kpi-card:hover {
+  border-color: rgba(37, 99, 235, 0.4);
+}
+
+.min-kpi-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #64748b;
   font-weight: 600;
 }
 
-.postman-subtab.active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: #0c66e4; /* Indicador azul activo */
-}
-
-/* ==========================================================================
- * PANEL DE RESPUESTA / DATOS (RESPONSE VIEWER)
- * ========================================================================== */
-
-.postman-response-panel {
-  padding: 16px 20px 30px 20px;
-}
-
-.postman-response-status-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #2a2a2a;
-}
-
-.postman-status-group {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 0.8rem;
-}
-
-.postman-status-badge {
-  color: #10b981;
+.min-kpi-value {
+  font-size: 1.45rem;
   font-weight: 700;
-  font-family: 'JetBrains Mono', monospace;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  padding: 2px 8px;
-  border-radius: 4px;
+  color: #f8fafc;
+  margin: 4px 0;
 }
 
-.postman-meta-badge {
-  color: #aaaaaa;
-  font-family: 'JetBrains Mono', monospace;
-}
-
-.postman-meta-badge strong {
+.min-kpi-sub {
+  font-size: 0.78rem;
   color: #10b981;
+  font-weight: 500;
 }
 
-/* Vista de Tabla Postman */
-.postman-data-table {
+/* Barra de Búsqueda y Filtro */
+.min-search-bar {
+  display: flex;
+  align-items: center;
+  background: #111827;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 8px 14px;
+  margin-bottom: 16px;
+  gap: 10px;
+  transition: border-color 0.15s;
+}
+
+.min-search-bar:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 1px #2563eb;
+}
+
+.min-search-icon {
+  color: #64748b;
+  font-size: 16px;
+}
+
+.min-search-input {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 0.88rem;
+  flex: 1;
+  outline: none;
+  font-family: inherit;
+}
+
+.min-search-input::placeholder {
+  color: #64748b;
+}
+
+/* Tabla de Datos Minimalista */
+.min-table-wrapper {
+  background: #111827;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  overflow-x: auto;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+}
+
+.min-table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 0.84rem;
-  background: #232323;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid #313131;
+  font-size: 0.86rem;
 }
 
-.postman-data-table th {
-  background: #1b1b1b;
-  color: #8c8c8c;
-  padding: 10px 14px;
+.min-table th {
+  background: rgba(255, 255, 255, 0.02);
+  color: #94a3b8;
+  padding: 12px 18px;
   font-weight: 600;
   font-size: 0.76rem;
   text-transform: uppercase;
   letter-spacing: 0.6px;
-  border-bottom: 1px solid #2e2e2e;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.postman-data-table td {
-  padding: 11px 14px;
-  border-bottom: 1px solid #2a2a2a;
-  color: #e6e6e6;
-  font-size: 0.83rem;
+.min-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
 }
 
-.postman-data-table tr:hover td {
-  background-color: #282828;
+.min-table tr:last-child td {
+  border-bottom: none;
 }
 
-.postman-code-text {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.8rem;
-  color: #38a1ff;
-  background: rgba(12, 102, 228, 0.1);
-  padding: 2px 6px;
-  border-radius: 4px;
+.min-table tr:hover td {
+  background-color: rgba(255, 255, 255, 0.025);
 }
 
-/* Tarjetas y Contenedores */
-ion-card {
-  --background: #242424 !important;
-  background: #242424 !important;
-  border-radius: 6px !important;
-  border: 1px solid #333333 !important;
-  color: #ffffff !important;
+/* Badges Minimalistas */
+.min-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
-ion-toolbar {
-  --background: #1e1e1e !important;
-  --color: #ffffff !important;
-  border-bottom: 1px solid #2b2b2b !important;
+.min-badge-blue {
+  background: rgba(37, 99, 235, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(37, 99, 235, 0.3);
 }
 
-ion-content {
-  --background: #1e1e1e !important;
-  --color: #ffffff !important;
+.min-badge-green {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.min-badge-gray {
+  background: rgba(148, 163, 184, 0.15);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.3);
 }

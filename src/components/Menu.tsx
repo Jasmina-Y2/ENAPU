@@ -1,102 +1,49 @@
 import React from 'react';
 import {
   IonContent,
+  IonIcon,
   IonItem,
   IonLabel,
   IonList,
   IonMenu,
   IonMenuToggle,
 } from '@ionic/react';
+import {
+  speedometerOutline,
+  businessOutline,
+  boatOutline,
+  navigateOutline,
+  peopleOutline,
+  cubeOutline,
+  listOutline,
+  pricetagsOutline,
+  receiptOutline,
+  documentTextOutline,
+  personCircleOutline,
+} from 'ionicons/icons';
 import { useLocation } from 'react-router-dom';
 import './Menu.css';
 
-interface PostmanMenuItem {
+interface MenuItem {
   id: number;
   title: string;
   url: string;
-  method: 'GET' | 'POST' | 'PUT' | 'DEL';
-  description: string;
+  icon: string;
 }
 
 // EXACTAMENTE LOS 11 MENÚS DEL SISTEMA SIGEP-ENAPU
-const postman11Menus: PostmanMenuItem[] = [
-  {
-    id: 1,
-    title: 'Dashboard Gerencial',
-    url: '/dashboard',
-    method: 'GET',
-    description: '/api/dashboard/kpis',
-  },
-  {
-    id: 2,
-    title: 'Terminales Portuarios',
-    url: '/terminales',
-    method: 'GET',
-    description: '/api/terminal',
-  },
-  {
-    id: 3,
-    title: 'Operaciones Portuarias',
-    url: '/operaciones',
-    method: 'POST',
-    description: '/api/operacion_portuaria',
-  },
-  {
-    id: 4,
-    title: 'Control de Naves',
-    url: '/naves',
-    method: 'GET',
-    description: '/api/nave',
-  },
-  {
-    id: 5,
-    title: 'Clientes y Navieras',
-    url: '/clientes',
-    method: 'GET',
-    description: '/api/cliente',
-  },
-  {
-    id: 6,
-    title: 'Tipos de Carga',
-    url: '/tipo_carga',
-    method: 'GET',
-    description: '/api/tipo_carga',
-  },
-  {
-    id: 7,
-    title: 'Estados de Operación',
-    url: '/estado_operacion',
-    method: 'GET',
-    description: '/api/estado_operacion',
-  },
-  {
-    id: 8,
-    title: 'Servicios y Tarifas',
-    url: '/servicios',
-    method: 'GET',
-    description: '/api/servicio',
-  },
-  {
-    id: 9,
-    title: 'Facturación',
-    url: '/facturas',
-    method: 'POST',
-    description: '/api/factura',
-  },
-  {
-    id: 10,
-    title: 'Detalle de Facturas',
-    url: '/detalle_factura',
-    method: 'GET',
-    description: '/api/detalle_factura',
-  },
-  {
-    id: 11,
-    title: 'Usuarios y Roles',
-    url: '/usuarios',
-    method: 'POST',
-    description: '/api/usuario',
-  },
+const menuItems: MenuItem[] = [
+  { id: 1, title: 'Dashboard Gerencial', url: '/dashboard', icon: speedometerOutline },
+  { id: 2, title: 'Terminales Portuarios', url: '/terminales', icon: businessOutline },
+  { id: 3, title: 'Operaciones Portuarias', url: '/operaciones', icon: boatOutline },
+  { id: 4, title: 'Control de Naves', url: '/naves', icon: navigateOutline },
+  { id: 5, title: 'Clientes y Navieras', url: '/clientes', icon: peopleOutline },
+  { id: 6, title: 'Tipos de Carga', url: '/tipo_carga', icon: cubeOutline },
+  { id: 7, title: 'Estados de Operación', url: '/estado_operacion', icon: listOutline },
+  { id: 8, title: 'Servicios y Tarifas', url: '/servicios', icon: pricetagsOutline },
+  { id: 9, title: 'Facturación', url: '/facturas', icon: receiptOutline },
+  { id: 10, title: 'Detalle de Facturas', url: '/detalle_factura', icon: documentTextOutline },
+  { id: 11, title: 'Usuarios y Roles', url: '/usuarios', icon: personCircleOutline },
 ];
 
 const Menu: React.FC = () => {
@@ -105,68 +52,46 @@ const Menu: React.FC = () => {
   return (
     <IonMenu contentId="main" type="overlay">
       <IonContent>
-        {/* Cabecera Estilo Postman Workspace Sidebar */}
-        <div className="postman-sidebar-header">
-          <div className="postman-workspace-selector">
-            <div className="postman-workspace-icon">
-              <span>🚀</span>
-            </div>
-            <div className="postman-workspace-meta">
-              <span className="postman-workspace-name">ENAPU Workspace</span>
-              <span className="postman-workspace-badge">Team</span>
-            </div>
-            <span className="postman-chevron-down">⌄</span>
+        {/* Encabezado Minimalista de la Barra Lateral */}
+        <div className="min-sidebar-header">
+          <div className="min-brand-avatar">
+            <span>⚓</span>
           </div>
-
-          {/* Subbarra de Colecciones Postman */}
-          <div className="postman-search-bar-sidebar">
-            <span className="postman-search-icon-sm">🔍</span>
-            <input
-              type="text"
-              placeholder="Filter collections"
-              className="postman-filter-input"
-            />
-            <button className="postman-btn-icon" title="New Collection">+</button>
-          </div>
-
-          <div className="postman-collection-header">
-            <span className="postman-collection-folder">📁</span>
-            <span className="postman-collection-title">ENAPU API Collection</span>
-            <span className="postman-item-count">11</span>
+          <div className="min-brand-info">
+            <h2 className="min-brand-title">SIGEP - ENAPU</h2>
+            <p className="min-brand-subtitle">Empresa Nacional de Puertos S.A.</p>
           </div>
         </div>
 
         {/* LISTA CON EXACTAMENTE LOS 11 MENÚS */}
-        <IonList className="postman-menu-list">
-          {postman11Menus.map((menu) => {
-            const isSelected = location.pathname === menu.url;
-            return (
-              <IonMenuToggle key={menu.id} autoHide={false}>
-                <IonItem
-                  className={`postman-menu-item ${isSelected ? 'selected' : ''}`}
-                  routerLink={menu.url}
-                  routerDirection="none"
-                  lines="none"
-                  detail={false}
-                >
-                  <span className={`postman-method-badge method-${menu.method.toLowerCase()}`}>
-                    {menu.method}
-                  </span>
-                  <div className="postman-item-content">
-                    <IonLabel className="postman-item-title">{menu.title}</IonLabel>
-                    <span className="postman-item-desc">{menu.description}</span>
-                  </div>
-                  <span className="postman-item-kebab">•••</span>
-                </IonItem>
-              </IonMenuToggle>
-            );
-          })}
-        </IonList>
+        <div className="min-menu-container">
+          <div className="min-menu-caption">MÓDULOS DEL SISTEMA ({menuItems.length})</div>
+          <IonList className="min-nav-list">
+            {menuItems.map((item) => {
+              const isSelected = location.pathname === item.url;
+              return (
+                <IonMenuToggle key={item.id} autoHide={false}>
+                  <IonItem
+                    className={`min-nav-item ${isSelected ? 'selected' : ''}`}
+                    routerLink={item.url}
+                    routerDirection="none"
+                    lines="none"
+                    detail={false}
+                  >
+                    <IonIcon aria-hidden="true" slot="start" icon={item.icon} className="min-nav-icon" />
+                    <IonLabel className="min-nav-label">{item.title}</IonLabel>
+                  </IonItem>
+                </IonMenuToggle>
+              );
+            })}
+          </IonList>
+        </div>
 
-        {/* Pie de Página Sidebar Postman */}
-        <div className="postman-sidebar-footer">
-          <span className="postman-footer-text">11 / 11 endpoints sincronizados</span>
-          <span className="postman-sync-indicator" title="Connected to Deno Deploy">● Deno Cloud</span>
+        {/* Footer Minimalista */}
+        <div className="min-sidebar-footer">
+          <div className="min-footer-status">
+            <span className="min-status-dot">●</span> API Deno Deploy Online
+          </div>
         </div>
       </IonContent>
     </IonMenu>

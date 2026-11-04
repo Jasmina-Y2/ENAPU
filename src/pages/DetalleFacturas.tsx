@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   IonButtons,
   IonContent,
@@ -7,69 +7,128 @@ import {
   IonPage,
   IonTitle,
   IonToolbar,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonButton,
-  IonIcon,
-  IonBadge
+  IonBadge,
 } from '@ionic/react';
-import { documentTextOutline, addOutline, refreshOutline } from 'ionicons/icons';
 
 const DetalleFacturas: React.FC = () => {
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const detallesDemo = [
+    { id: 1, factura: 'F001-0004921', servicio: 'Uso de Muelle por Eslora', cantidad: '36 horas', precio_unit: 'USD 0.85', subtotal: 'USD 9,180.00' },
+    { id: 2, factura: 'F001-0004921', servicio: 'Remolcaje Portuario', cantidad: '2 maniobras', precio_unit: 'USD 450.00', subtotal: 'USD 900.00' },
+    { id: 3, factura: 'F001-0004921', servicio: 'Estiba Contenedores TEU', cantidad: '850 TEUs', precio_unit: 'USD 38.00', subtotal: 'USD 32,300.00' },
+    { id: 4, factura: 'F001-0004922', servicio: 'Embarque Cobre a Granel', cantidad: '8,000 TM', precio_unit: 'USD 4.20', subtotal: 'USD 33,600.00' },
+    { id: 5, factura: 'F002-0001094', servicio: 'Almacenamiento Temporal', cantidad: '12 días', precio_unit: 'PEN 150.00', subtotal: 'PEN 1,800.00' },
+  ];
+
+  const filteredDetalles = detallesDemo.filter((d) =>
+    d.factura.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    d.servicio.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
+      {/* 1. Header Nativo Minimalista */}
+      <IonHeader className="ion-no-border">
+        <IonToolbar>
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Detalle de Facturación</IonTitle>
+          <IonTitle>Detalle de Facturas</IonTitle>
+          <IonButtons slot="end">
+            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 10px', borderRadius: '6px' }}>
+              SIGEP ENAPU
+            </IonBadge>
+          </IonButtons>
         </IonToolbar>
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        <IonCard>
-          <IonCardHeader>
-            <IonCardSubtitle>
-              <IonBadge color="medium">LÍNEAS DE FACTURA</IonBadge>
-            </IonCardSubtitle>
-            <IonCardTitle>Desglose de Ítems y Servicios Facturados</IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
-            <p>
-              Módulo de auditoría y detalle de facturación. Muestra las cantidades, tarifas unitarias 
-              e importes liquidados por cada servicio brindado en la operación portuaria.
+        {/* 2. Hero de Página Minimalista */}
+        <div className="min-page-hero">
+          <div className="min-hero-title-group">
+            <div className="min-hero-badge">Finanzas SIA • Desglose</div>
+            <h1 className="min-hero-title">Detalle de Facturas</h1>
+            <p className="min-hero-subtitle">
+              Desglose pormenorizado de ítems, cantidades, horas de uso y tarifas liquidadas por nave
             </p>
-            <div style={{ marginTop: '16px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <IonButton color="primary">
-                <IonIcon slot="start" icon={addOutline} />
-                Agregar Ítem a Factura
-              </IonButton>
-              <IonButton fill="outline" color="secondary">
-                <IonIcon slot="start" icon={refreshOutline} />
-                Actualizar Detalles
-              </IonButton>
-            </div>
-          </IonCardContent>
-        </IonCard>
+          </div>
+          <div className="min-hero-actions">
+            <button className="min-btn-outline" onClick={() => window.location.reload()}>
+              ↻ Actualizar Lista
+            </button>
+            <button className="min-btn-primary" onClick={() => alert('Nuevo Ítem de Detalle')}>
+              + Agregar Ítem
+            </button>
+          </div>
+        </div>
 
-        {/* Tarjeta de plantilla para el compañero asignado */}
-        <IonCard>
-          <IonCardHeader>
-            <IonCardTitle style={{ fontSize: '1.1rem' }}>
-              <IonIcon icon={documentTextOutline} style={{ verticalAlign: 'middle', marginRight: '8px' }} />
-              Espacio de Trabajo Asignado
-            </IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
-            <p style={{ color: '#666' }}>
-              Aquí el compañero a cargo conectará la tabla <code>detalle_factura</code> mediante la API <code>/api/detalle_factura</code> para desglosar ítems y subtotales.
-            </p>
-          </IonCardContent>
-        </IonCard>
+        {/* 3. Fila de KPIs Minimalistas */}
+        <div className="min-kpi-grid">
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Ítems Liquidados</div>
+            <div className="min-kpi-value">{detallesDemo.length} Registros</div>
+            <div className="min-kpi-sub">● En Facturación Activa</div>
+          </div>
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Control Arancelario</div>
+            <div className="min-kpi-value">SIA Finanzas</div>
+            <div className="min-kpi-sub">● Validación Automática</div>
+          </div>
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Encargada de Módulo</div>
+            <div className="min-kpi-value">Khareliz Flores</div>
+            <div className="min-kpi-sub">● Asignación Oficial</div>
+          </div>
+        </div>
+
+        {/* 4. Barra de Búsqueda Minimalista */}
+        <div className="min-search-bar">
+          <span className="min-search-icon">🔍</span>
+          <input
+            type="text"
+            placeholder="Buscar por número de factura o servicio liquidado..."
+            className="min-search-input"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+
+        {/* 5. Tabla de Datos Minimalista */}
+        <div className="min-table-wrapper">
+          <table className="min-table">
+            <thead>
+              <tr>
+                <th style={{ width: '8%' }}>ID</th>
+                <th style={{ width: '20%' }}>Factura Asociada</th>
+                <th style={{ width: '36%' }}>Servicio Liquidado</th>
+                <th style={{ width: '16%' }}>Cantidad / Unidad</th>
+                <th style={{ width: '20%', textAlign: 'right' }}>Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredDetalles.map((d) => (
+                <tr key={d.id}>
+                  <td>
+                    <span className="min-badge min-badge-gray">#{d.id}</span>
+                  </td>
+                  <td>
+                    <span style={{ fontFamily: 'monospace', color: '#38bdf8', fontWeight: 600 }}>
+                      {d.factura}
+                    </span>
+                  </td>
+                  <td>
+                    <strong style={{ color: '#ffffff' }}>{d.servicio}</strong>
+                  </td>
+                  <td>{d.cantidad}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    <span style={{ fontWeight: 600, color: '#10b981' }}>{d.subtotal}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </IonContent>
     </IonPage>
   );

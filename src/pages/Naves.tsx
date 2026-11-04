@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   IonButtons,
   IonContent,
@@ -7,69 +7,131 @@ import {
   IonPage,
   IonTitle,
   IonToolbar,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonButton,
-  IonIcon,
-  IonBadge
+  IonBadge,
 } from '@ionic/react';
-import { navigateOutline, addOutline, refreshOutline } from 'ionicons/icons';
 
 const Naves: React.FC = () => {
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const navesDemo = [
+    { id: 1, imo: 'IMO 9632064', nombre: 'MAERSK DANUBE', bandera: 'Dinamarca', tipo: 'Portacontenedores', trb: '95,000 TRB', estado: 'Operativo' },
+    { id: 2, imo: 'IMO 9529243', nombre: 'CSAV TOCONAO', bandera: 'Liberia', tipo: 'Granelero', trb: '82,500 TRB', estado: 'Operativo' },
+    { id: 3, imo: 'IMO 9235282', nombre: 'MSC KATIE', bandera: 'Panamá', tipo: 'Portacontenedores', trb: '110,000 TRB', estado: 'Operativo' },
+    { id: 4, imo: 'MAT-IQ-0492', nombre: 'BARCAZA LORETO II', bandera: 'Perú', tipo: 'Barcaza Fluvial', trb: '2,800 TRB', estado: 'Operativo' },
+    { id: 5, imo: 'MAT-YU-1092', nombre: 'B/C HUALLAGA V', bandera: 'Perú', tipo: 'Carga General Fluvial', trb: '1,500 TRB', estado: 'En Mantenimiento' },
+  ];
+
+  const filteredNaves = navesDemo.filter((n) =>
+    n.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    n.imo.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    n.tipo.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
+      {/* 1. Header Nativo Minimalista */}
+      <IonHeader className="ion-no-border">
+        <IonToolbar>
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Gestión de Naves y Embarcaciones</IonTitle>
+          <IonTitle>Control de Naves</IonTitle>
+          <IonButtons slot="end">
+            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 10px', borderRadius: '6px' }}>
+              SIGEP ENAPU
+            </IonBadge>
+          </IonButtons>
         </IonToolbar>
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        <IonCard>
-          <IonCardHeader>
-            <IonCardSubtitle>
-              <IonBadge color="secondary">FLOTA Y EMBARCACIONES</IonBadge>
-            </IonCardSubtitle>
-            <IonCardTitle>Padrón de Naves Marítimas y Fluviales</IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
-            <p>
-              Módulo de registro y consulta de embarcaciones atendidas en los terminales de ENAPU S.A. 
-              (matrícula IMO, tipo de buque, tonelaje de registro bruto - TRB, bandera y armador/cliente).
+        {/* 2. Hero de Página Minimalista */}
+        <div className="min-page-hero">
+          <div className="min-hero-title-group">
+            <div className="min-hero-badge">Núcleo SIO • Flota</div>
+            <h1 className="min-hero-title">Control de Naves</h1>
+            <p className="min-hero-subtitle">
+              Padrón de buques mercantes, portacontenedores, barcazas fluviales y números de matrícula IMO
             </p>
-            <div style={{ marginTop: '16px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <IonButton color="primary">
-                <IonIcon slot="start" icon={addOutline} />
-                Registrar Nave
-              </IonButton>
-              <IonButton fill="outline" color="secondary">
-                <IonIcon slot="start" icon={refreshOutline} />
-                Actualizar Naves
-              </IonButton>
-            </div>
-          </IonCardContent>
-        </IonCard>
+          </div>
+          <div className="min-hero-actions">
+            <button className="min-btn-outline" onClick={() => window.location.reload()}>
+              ↻ Actualizar Lista
+            </button>
+            <button className="min-btn-primary" onClick={() => alert('Registrar Nueva Nave')}>
+              + Registrar Nave
+            </button>
+          </div>
+        </div>
 
-        {/* Tarjeta de plantilla para el compañero asignado */}
-        <IonCard>
-          <IonCardHeader>
-            <IonCardTitle style={{ fontSize: '1.1rem' }}>
-              <IonIcon icon={navigateOutline} style={{ verticalAlign: 'middle', marginRight: '8px' }} />
-              Espacio de Trabajo Asignado
-            </IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
-            <p style={{ color: '#666' }}>
-              Aquí el compañero a cargo conectará la tabla <code>nave</code> mediante la API <code>/api/nave</code> para el catálogo de embarcaciones.
-            </p>
-          </IonCardContent>
-        </IonCard>
+        {/* 3. Fila de KPIs Minimalistas */}
+        <div className="min-kpi-grid">
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Flota Registrada</div>
+            <div className="min-kpi-value">{navesDemo.length} Naves</div>
+            <div className="min-kpi-sub">● Marítimas y Fluviales</div>
+          </div>
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Capacidad Total</div>
+            <div className="min-kpi-value">291,800 TRB</div>
+            <div className="min-kpi-sub">● Tonelaje Bruto</div>
+          </div>
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Encargado de Módulo</div>
+            <div className="min-kpi-value">Steven Cañete</div>
+            <div className="min-kpi-sub">● Asignación Oficial</div>
+          </div>
+        </div>
+
+        {/* 4. Barra de Búsqueda Minimalista */}
+        <div className="min-search-bar">
+          <span className="min-search-icon">🔍</span>
+          <input
+            type="text"
+            placeholder="Buscar por nombre de nave, número IMO o bandera..."
+            className="min-search-input"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+
+        {/* 5. Tabla de Datos Minimalista */}
+        <div className="min-table-wrapper">
+          <table className="min-table">
+            <thead>
+              <tr>
+                <th style={{ width: '8%' }}>ID</th>
+                <th style={{ width: '18%' }}>Matrícula IMO</th>
+                <th style={{ width: '28%' }}>Nombre de Nave</th>
+                <th style={{ width: '16%' }}>Bandera</th>
+                <th style={{ width: '18%' }}>Tipo de Buque</th>
+                <th style={{ width: '12%' }}>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredNaves.map((n) => (
+                <tr key={n.id}>
+                  <td>
+                    <span className="min-badge min-badge-gray">#{n.id}</span>
+                  </td>
+                  <td>
+                    <span style={{ fontFamily: 'monospace', color: '#38bdf8' }}>{n.imo}</span>
+                  </td>
+                  <td>
+                    <strong style={{ color: '#ffffff' }}>{n.nombre}</strong>
+                  </td>
+                  <td>{n.bandera}</td>
+                  <td>
+                    <span className="min-badge min-badge-blue">{n.tipo}</span>
+                  </td>
+                  <td>
+                    <span className="min-badge min-badge-green">● {n.estado}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </IonContent>
     </IonPage>
   );

@@ -1,289 +1,144 @@
 /* ==========================================================================
- * Postman Dark Theme Sidebar - Beautiful Blue Accent (#0c66e4)
- * Typography: 'Inter', sans-serif | Monospace: 'JetBrains Mono'
+ * Barra Lateral Minimalista para Ionic
+ * Exactamente 11 menús sin saturación
  * ========================================================================== */
 
 ion-menu {
-  --background: #1e1e1e;
-  border-right: 1px solid #2e2e2e;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --background: #0f172a;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 ion-menu ion-content {
-  --background: #1e1e1e;
-  --color: #e0e0e0;
+  --background: #0f172a;
+  --color: #e2e8f0;
 }
 
-/* Encabezado del Workspace Postman */
-.postman-sidebar-header {
-  padding: 12px 14px 8px 14px;
-  border-bottom: 1px solid #2c2c2c;
-  background: #1e1e1e;
-}
-
-.postman-workspace-selector {
+/* Encabezado */
+.min-sidebar-header {
+  padding: 24px 20px 20px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: #262626;
-  border: 1px solid #363636;
-  border-radius: 6px;
-  padding: 6px 10px;
-  cursor: pointer;
-  transition: all 0.15s ease;
+  gap: 12px;
 }
 
-.postman-workspace-selector:hover {
-  background: #2e2e2e;
-  border-color: #0c66e4;
-}
-
-.postman-workspace-icon {
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-}
-
-.postman-workspace-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-}
-
-.postman-workspace-name {
-  font-size: 0.82rem;
-  font-weight: 600;
+.min-brand-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #2563eb;
   color: #ffffff;
-}
-
-.postman-workspace-badge {
-  background: rgba(12, 102, 228, 0.2);
-  color: #4da3ff;
-  border: 1px solid rgba(12, 102, 228, 0.4);
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 4px;
-  text-transform: uppercase;
-}
-
-.postman-chevron-down {
-  color: #888888;
-  font-size: 11px;
-}
-
-/* Barra de Filtro de Colecciones */
-.postman-search-bar-sidebar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.postman-filter-input {
-  background: #262626;
-  border: 1px solid #333333;
-  color: #ffffff;
-  border-radius: 4px;
-  padding: 5px 8px 5px 26px;
-  font-size: 0.78rem;
-  flex: 1;
-  outline: none;
-  position: relative;
-  transition: border-color 0.15s;
-}
-
-.postman-filter-input:focus {
-  border-color: #0c66e4;
-}
-
-.postman-search-bar-sidebar {
-  position: relative;
-}
-
-.postman-search-icon-sm {
-  position: absolute;
-  left: 8px;
-  font-size: 11px;
-  color: #777777;
-  pointer-events: none;
-}
-
-.postman-btn-icon {
-  background: #2a2a2a;
-  border: 1px solid #3a3a3a;
-  color: #ffffff;
-  border-radius: 4px;
-  width: 26px;
-  height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  font-size: 14px;
-  cursor: pointer;
+  font-size: 18px;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  flex-shrink: 0;
 }
 
-.postman-btn-icon:hover {
-  background: #0c66e4;
-  border-color: #0c66e4;
-}
-
-/* Header de la Colección */
-.postman-collection-header {
+.min-brand-info {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 4px 4px 4px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #b0b0b0;
+  flex-direction: column;
 }
 
-.postman-collection-folder {
-  font-size: 13px;
-}
-
-.postman-collection-title {
+.min-brand-title {
+  font-size: 1.05rem;
+  font-weight: 700;
   color: #ffffff;
-  font-size: 0.8rem;
+  margin: 0;
+  letter-spacing: -0.2px;
 }
 
-.postman-item-count {
-  background: #333333;
-  color: #888888;
+.min-brand-subtitle {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  margin: 2px 0 0 0;
+}
+
+/* Contenedor del Menú */
+.min-menu-container {
+  padding: 16px 12px;
+}
+
+.min-menu-caption {
   font-size: 0.68rem;
-  padding: 1px 6px;
-  border-radius: 10px;
-  margin-left: auto;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #64748b;
+  padding: 0 12px 10px 12px;
 }
 
-/* ==========================================================================
- * LISTA DE LOS 11 MENÚS POSTMAN
- * ========================================================================== */
-
-.postman-menu-list {
+.min-nav-list {
   background: transparent;
-  padding: 4px 8px;
+  padding: 0;
 }
 
-.postman-menu-item {
+/* Ítems del Menú */
+.min-nav-item {
   --background: transparent;
-  --background-hover: #262626;
-  --background-focused: #282828;
-  --color: #cccccc;
+  --background-hover: rgba(255, 255, 255, 0.04);
+  --color: #94a3b8;
   --border-width: 0;
   --inner-border-width: 0;
-  --padding-start: 8px;
-  --padding-end: 8px;
-  --min-height: 38px;
-  border-radius: 4px;
-  margin-bottom: 2px;
+  --padding-start: 12px;
+  --padding-end: 12px;
+  --min-height: 42px;
+  border-radius: 8px;
+  margin-bottom: 4px;
   cursor: pointer;
-  transition: all 0.12s ease;
-  position: relative;
+  transition: all 0.15s ease;
+  font-size: 0.88rem;
+  font-weight: 500;
 }
 
-.postman-menu-item:hover {
+.min-nav-item:hover {
   --color: #ffffff;
 }
 
-.postman-menu-item:hover .postman-item-kebab {
-  opacity: 1;
+.min-nav-icon {
+  font-size: 19px;
+  color: #64748b;
+  margin-right: 12px;
+  transition: color 0.15s;
 }
 
-/* Ítem Seleccionado estilo Postman con Acento Azul */
-.postman-menu-item.selected {
-  --background: #1b263b !important;
+.min-nav-label {
+  font-weight: 500;
+}
+
+/* Ítem Seleccionado */
+.min-nav-item.selected {
+  --background: rgba(37, 99, 235, 0.14) !important;
   --color: #ffffff !important;
-  border-left: 3px solid #0c66e4 !important;
-  border-radius: 0 4px 4px 0 !important;
+  border-left: 3px solid #2563eb !important;
+  border-radius: 0 8px 8px 0 !important;
 }
 
-.postman-menu-item.selected .postman-item-title {
+.min-nav-item.selected .min-nav-icon {
+  color: #3b82f6 !important;
+}
+
+.min-nav-item.selected .min-nav-label {
   font-weight: 600;
-  color: #ffffff;
 }
 
-.postman-menu-item.selected .postman-item-desc {
-  color: #58a6ff;
+/* Footer de la Barra Lateral */
+.min-sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: 20px;
 }
 
-/* Postman Method Badges (GET en Verde, POST en Azul Hermoso) */
-.postman-method-badge {
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  margin-right: 10px;
-  min-width: 32px;
-  text-align: left;
-}
-
-.method-get {
-  color: #10b981; /* Verde esmeralda de Postman GET */
-}
-
-/* POST en AZUL BONITO como solicitó el usuario en lugar de naranja */
-.method-post {
-  color: #0c66e4; /* Azul vibrante Postman */
-}
-
-.method-put {
-  color: #3b82f6; /* Azul cielo */
-}
-
-.postman-item-content {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  overflow: hidden;
-}
-
-.postman-item-title {
-  font-size: 0.82rem;
-  color: inherit;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.postman-item-desc {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.68rem;
-  color: #666666;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-top: 1px;
-}
-
-.postman-item-kebab {
-  color: #666666;
-  font-size: 11px;
-  opacity: 0;
-  transition: opacity 0.15s;
-  padding: 0 4px;
-}
-
-.postman-item-kebab:hover {
-  color: #ffffff;
-}
-
-/* Footer del Sidebar */
-.postman-sidebar-footer {
-  padding: 10px 14px;
-  border-top: 1px solid #282828;
+.min-footer-status {
+  font-size: 0.75rem;
+  color: #94a3b8;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 0.72rem;
-  color: #777777;
-  margin-top: 10px;
+  gap: 6px;
 }
 
-.postman-sync-indicator {
+.min-status-dot {
   color: #10b981;
-  font-weight: 600;
+  font-size: 10px;
 }

@@ -1,205 +1,141 @@
 import React, { useState } from 'react';
 import {
+  IonButtons,
   IonContent,
+  IonHeader,
+  IonMenuButton,
   IonPage,
-  IonGrid,
-  IonRow,
-  IonCol,
+  IonTitle,
+  IonToolbar,
+  IonBadge,
 } from '@ionic/react';
-import PostmanHeader from '../components/PostmanHeader';
-import { API_BASE_URL } from '../config/api';
 
 const Dashboard: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'collections' | 'activity'>('overview');
+  const [searchTerm, setSearchTerm] = useState('');
 
-  const apisSummary = [
-    { name: 'Terminales Portuarios', method: 'GET', endpoint: '/api/terminal', status: '200 OK', count: '5 Sedes' },
-    { name: 'Operaciones Portuarias', method: 'POST', endpoint: '/api/operacion_portuaria', status: '200 OK', count: 'SIO Activo' },
-    { name: 'Control de Naves', method: 'GET', endpoint: '/api/nave', status: '200 OK', count: 'Padrón IMO' },
-    { name: 'Clientes y Navieras', method: 'GET', endpoint: '/api/cliente', status: '200 OK', count: 'Empresas' },
-    { name: 'Servicios y Tarifas', method: 'GET', endpoint: '/api/servicio', status: '200 OK', count: 'Tarifario SIA' },
-    { name: 'Facturación Electrónica', method: 'POST', endpoint: '/api/factura', status: '200 OK', count: 'Cobranzas' },
+  const resumenModulos = [
+    { id: 1, modulo: 'Terminales Portuarios', encargado: 'Steven Cañete', ruta: '/terminales', registros: '5 Sedes', estado: 'Activo' },
+    { id: 2, modulo: 'Operaciones Portuarias', encargado: 'Steven Cañete', ruta: '/operaciones', registros: 'SIO Tráfico', estado: 'Activo' },
+    { id: 3, modulo: 'Control de Naves', encargado: 'Steven Cañete', ruta: '/naves', registros: 'Padrón Buques', estado: 'Activo' },
+    { id: 4, modulo: 'Clientes y Navieras', encargado: 'Yazmin Llacua', ruta: '/clientes', registros: 'Cartera Comercial', estado: 'Activo' },
+    { id: 5, modulo: 'Tipos de Carga', encargado: 'Yazmin Llacua', ruta: '/tipo_carga', registros: 'Clasificación', estado: 'Activo' },
+    { id: 6, modulo: 'Estados de Operación', encargado: 'Yazmin Llacua', ruta: '/estado_operacion', registros: 'Etapas APN', estado: 'Activo' },
+    { id: 7, modulo: 'Servicios y Tarifas', encargado: 'Khareliz Flores', ruta: '/servicios', registros: 'Catálogo SIA', estado: 'Activo' },
+    { id: 8, modulo: 'Facturación Electrónica', encargado: 'Khareliz Flores', ruta: '/facturas', registros: 'Cobranzas', estado: 'Activo' },
+    { id: 9, modulo: 'Detalle de Facturas', encargado: 'Khareliz Flores', ruta: '/detalle_factura', registros: 'Liquidación', estado: 'Activo' },
+    { id: 10, modulo: 'Usuarios y Roles', encargado: 'Yazmin Llacua', ruta: '/usuarios', registros: 'Seguridad', estado: 'Activo' },
   ];
+
+  const filteredModulos = resumenModulos.filter((m) =>
+    m.modulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    m.encargado.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
     <IonPage>
-      <IonContent fullscreen>
-        {/* 1. Barra de Navegación Global Postman */}
-        <PostmanHeader />
+      {/* 1. Header Nativo Minimalista */}
+      <IonHeader className="ion-no-border">
+        <IonToolbar>
+          <IonButtons slot="start">
+            <IonMenuButton />
+          </IonButtons>
+          <IonTitle>Dashboard Gerencial</IonTitle>
+          <IonButtons slot="end">
+            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 10px', borderRadius: '6px' }}>
+              SIGEP ENAPU
+            </IonBadge>
+          </IonButtons>
+        </IonToolbar>
+      </IonHeader>
 
-        {/* 2. Cabecera del Workspace Postman */}
-        <div className="postman-request-container">
-          <div className="postman-request-title-bar">
-            <div>
-              <h1 className="postman-endpoint-title">SIGEP - ENAPU S.A. Workspace</h1>
-              <span style={{ fontSize: '0.78rem', color: '#888' }}>
-                Sistema Integrado de Información Portuaria • API Server: {API_BASE_URL}
-              </span>
-            </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button
-                className="postman-btn-send"
-                style={{ padding: '6px 16px', borderRadius: '4px' }}
-                onClick={() => window.open(API_BASE_URL, '_blank')}
-              >
-                + New Request
-              </button>
-            </div>
+      <IonContent fullscreen className="ion-padding">
+        {/* 2. Hero de Página Minimalista */}
+        <div className="min-page-hero">
+          <div className="min-hero-title-group">
+            <div className="min-hero-badge">Panel General • Gerencia</div>
+            <h1 className="min-hero-title">Dashboard Gerencial</h1>
+            <p className="min-hero-subtitle">
+              Monitoreo integral de operaciones portuarias, sedes, finanzas y usuarios
+            </p>
           </div>
-
-          {/* Subpestañas estilo Postman Workspace */}
-          <div className="postman-subtabs-strip" style={{ padding: 0, marginTop: '16px' }}>
-            <span
-              className={`postman-subtab ${activeTab === 'overview' ? 'active' : ''}`}
-              onClick={() => setActiveTab('overview')}
-            >
-              Overview & APIs
-            </span>
-            <span
-              className={`postman-subtab ${activeTab === 'collections' ? 'active' : ''}`}
-              onClick={() => setActiveTab('collections')}
-            >
-              Collections (11 Endpoints)
-            </span>
-            <span
-              className={`postman-subtab ${activeTab === 'activity' ? 'active' : ''}`}
-              onClick={() => setActiveTab('activity')}
-            >
-              Activity & Logs
-            </span>
+          <div className="min-hero-actions">
+            <button className="min-btn-outline" onClick={() => window.location.reload()}>
+              ↻ Actualizar Indicadores
+            </button>
+            <button className="min-btn-primary" onClick={() => (window.location.href = '/operaciones')}>
+              Ver Operaciones
+            </button>
           </div>
         </div>
 
-        {/* 3. Métricas y KPIs de la Colección */}
-        <div className="postman-response-panel">
-          <div style={{ marginBottom: '20px' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#ffffff', marginBottom: '8px' }}>
-              Resumen de Colección de Endpoints ENAPU
-            </h3>
-            <p style={{ fontSize: '0.82rem', color: '#999', margin: 0 }}>
-              Todos los 11 módulos están sincronizados con la base de datos PostgreSQL de Neon a través del backend Deno Deploy.
-            </p>
+        {/* 3. Fila de KPIs Minimalistas */}
+        <div className="min-kpi-grid">
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Módulos Conectados</div>
+            <div className="min-kpi-value">11 Módulos</div>
+            <div className="min-kpi-sub">● 100% Funcionales</div>
           </div>
-
-          {/* Tarjetas de Indicadores */}
-          <IonGrid style={{ padding: 0, marginBottom: '24px' }}>
-            <IonRow>
-              <IonCol size="12" sizeMd="4">
-                <div
-                  style={{
-                    background: '#242424',
-                    border: '1px solid #333333',
-                    borderLeft: '4px solid #0c66e4',
-                    borderRadius: '6px',
-                    padding: '16px',
-                  }}
-                >
-                  <div style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>
-                    Workspace Status
-                  </div>
-                  <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#ffffff', margin: '4px 0' }}>
-                    11 APIs Activas
-                  </div>
-                  <div style={{ fontSize: '0.78rem', color: '#10b981' }}>
-                    ● 100% Endpoints en Producción
-                  </div>
-                </div>
-              </IonCol>
-
-              <IonCol size="12" sizeMd="4">
-                <div
-                  style={{
-                    background: '#242424',
-                    border: '1px solid #333333',
-                    borderLeft: '4px solid #10b981',
-                    borderRadius: '6px',
-                    padding: '16px',
-                  }}
-                >
-                  <div style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>
-                    Cloud Database
-                  </div>
-                  <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#ffffff', margin: '4px 0' }}>
-                    Neon PostgreSQL
-                  </div>
-                  <div style={{ fontSize: '0.78rem', color: '#38a1ff' }}>
-                    Deno Deploy Oak Framework
-                  </div>
-                </div>
-              </IonCol>
-
-              <IonCol size="12" sizeMd="4">
-                <div
-                  style={{
-                    background: '#242424',
-                    border: '1px solid #333333',
-                    borderLeft: '4px solid #00b4d8',
-                    borderRadius: '6px',
-                    padding: '16px',
-                  }}
-                >
-                  <div style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>
-                    Respuesta Promedio
-                  </div>
-                  <div style={{ fontSize: '1.4rem', fontWeight: 'bold', color: '#ffffff', margin: '4px 0' }}>
-                    ~120 ms
-                  </div>
-                  <div style={{ fontSize: '0.78rem', color: '#aaa' }}>
-                    Latencia baja en AWS US-East
-                  </div>
-                </div>
-              </IonCol>
-            </IonRow>
-          </IonGrid>
-
-          {/* Tabla de Endpoints Destacados */}
-          <div style={{ marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#ffffff' }}>
-              Endpoints Principales
-            </span>
-            <span style={{ fontSize: '0.78rem', color: '#888' }}>
-              Mostrando 6 de 11 endpoints del menú
-            </span>
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Base de Datos</div>
+            <div className="min-kpi-value">Neon DB</div>
+            <div className="min-kpi-sub">● PostgreSQL en la Nube</div>
           </div>
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Servidor Backend</div>
+            <div className="min-kpi-value">Deno Deploy</div>
+            <div className="min-kpi-sub">● Oak Framework Activo</div>
+          </div>
+        </div>
 
-          <table className="postman-data-table">
+        {/* 4. Barra de Búsqueda Minimalista */}
+        <div className="min-search-bar">
+          <span className="min-search-icon">🔍</span>
+          <input
+            type="text"
+            placeholder="Buscar módulo o persona encargada..."
+            className="min-search-input"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+
+        {/* 5. Tabla de Datos Minimalista */}
+        <div className="min-table-wrapper">
+          <table className="min-table">
             <thead>
               <tr>
-                <th style={{ width: '12%' }}>Method</th>
-                <th style={{ width: '32%' }}>Módulo / Nombre</th>
-                <th style={{ width: '30%' }}>Endpoint Path</th>
-                <th style={{ width: '14%' }}>Estado</th>
-                <th style={{ width: '12%' }}>Detalle</th>
+                <th style={{ width: '8%' }}>#</th>
+                <th style={{ width: '32%' }}>Módulo del Sistema</th>
+                <th style={{ width: '24%' }}>Persona Encargada</th>
+                <th style={{ width: '18%' }}>Registros / Enfoque</th>
+                <th style={{ width: '10%' }}>Estado</th>
+                <th style={{ width: '8%', textAlign: 'right' }}>Acceso</th>
               </tr>
             </thead>
             <tbody>
-              {apisSummary.map((api, idx) => (
-                <tr key={idx}>
+              {filteredModulos.map((m) => (
+                <tr key={m.id}>
                   <td>
-                    <span
-                      style={{
-                        fontFamily: 'JetBrains Mono, monospace',
-                        fontWeight: 700,
-                        fontSize: '0.75rem',
-                        color: api.method === 'GET' ? '#10b981' : '#0c66e4',
-                      }}
+                    <span className="min-badge min-badge-gray">#{m.id}</span>
+                  </td>
+                  <td>
+                    <strong style={{ color: '#ffffff' }}>{m.modulo}</strong>
+                  </td>
+                  <td>{m.encargado}</td>
+                  <td>
+                    <span className="min-badge min-badge-blue">{m.registros}</span>
+                  </td>
+                  <td>
+                    <span className="min-badge min-badge-green">● {m.estado}</span>
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
+                    <button
+                      className="min-btn-outline"
+                      style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                      onClick={() => (window.location.href = m.ruta)}
                     >
-                      {api.method}
-                    </span>
-                  </td>
-                  <td>
-                    <strong style={{ color: '#ffffff' }}>{api.name}</strong>
-                  </td>
-                  <td>
-                    <span className="postman-code-text">{api.endpoint}</span>
-                  </td>
-                  <td>
-                    <span style={{ color: '#10b981', fontWeight: 600, fontSize: '0.78rem' }}>
-                      ● {api.status}
-                    </span>
-                  </td>
-                  <td>
-                    <span style={{ color: '#aaa', fontSize: '0.78rem' }}>{api.count}</span>
+                      Abrir &rarr;
+                    </button>
                   </td>
                 </tr>
               ))}

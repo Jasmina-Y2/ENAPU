@@ -7,20 +7,9 @@ import {
   IonPage,
   IonTitle,
   IonToolbar,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonButton,
-  IonIcon,
-  IonBadge,
-  IonList,
-  IonItem,
-  IonLabel,
   IonSpinner,
+  IonBadge,
 } from '@ionic/react';
-import { personCircleOutline, addOutline, refreshOutline, shieldCheckmarkOutline } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 
 interface Usuario {
@@ -37,6 +26,7 @@ const Usuarios: React.FC = () => {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState<string>('');
 
   const cargarUsuarios = async () => {
     setLoading(true);
@@ -60,90 +50,136 @@ const Usuarios: React.FC = () => {
     cargarUsuarios();
   }, []);
 
+  const filteredUsuarios = usuarios.filter((u) =>
+    u.nombres_apellidos?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    u.nombre_usuario?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    u.correo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    u.rol?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <IonPage>
-      <IonHeader>
-        <IonToolbar color="primary">
+      {/* 1. Header Nativo Minimalista */}
+      <IonHeader className="ion-no-border">
+        <IonToolbar>
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Usuarios y Roles del Sistema</IonTitle>
+          <IonTitle>Usuarios y Roles</IonTitle>
+          <IonButtons slot="end">
+            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 10px', borderRadius: '6px' }}>
+              SIGEP ENAPU
+            </IonBadge>
+          </IonButtons>
         </IonToolbar>
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        <IonCard>
-          <IonCardHeader>
-            <IonCardSubtitle>
-              <IonBadge color="danger">ENCARGADA: YAZMIN LLACUA</IonBadge>
-            </IonCardSubtitle>
-            <IonCardTitle>Administración de Cuentas y Control de Acceso</IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
-            <p>
-              Módulo conectado a la API Deno Deploy:  
-              <br />
-              <code style={{ fontSize: '0.85rem', color: '#0a3d62' }}>{ENDPOINTS.USUARIO}</code>
+        {/* 2. Hero de Página Minimalista */}
+        <div className="min-page-hero">
+          <div className="min-hero-title-group">
+            <div className="min-hero-badge">Administración • Seguridad</div>
+            <h1 className="min-hero-title">Usuarios y Roles</h1>
+            <p className="min-hero-subtitle">
+              Control de accesos, roles de operadores, administradores y permisos de sede
             </p>
-            <div style={{ marginTop: '16px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <IonButton color="primary">
-                <IonIcon slot="start" icon={addOutline} />
-                Nuevo Usuario
-              </IonButton>
-              <IonButton fill="outline" color="secondary" onClick={cargarUsuarios}>
-                <IonIcon slot="start" icon={refreshOutline} />
-                Actualizar Lista
-              </IonButton>
+          </div>
+          <div className="min-hero-actions">
+            <button className="min-btn-outline" onClick={cargarUsuarios}>
+              ↻ Actualizar Lista
+            </button>
+            <button className="min-btn-primary" onClick={() => alert('Nuevo Usuario')}>
+              + Nuevo Usuario
+            </button>
+          </div>
+        </div>
+
+        {/* 3. Fila de KPIs Minimalistas */}
+        <div className="min-kpi-grid">
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Usuarios Registrados</div>
+            <div className="min-kpi-value">{usuarios.length}</div>
+            <div className="min-kpi-sub">● Cuentas en Sistema</div>
+          </div>
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Roles Activos</div>
+            <div className="min-kpi-value">Admin / Operador</div>
+            <div className="min-kpi-sub">● Niveles de Seguridad</div>
+          </div>
+          <div className="min-kpi-card">
+            <div className="min-kpi-label">Autenticación Cloud</div>
+            <div className="min-kpi-value">Deno API</div>
+            <div className="min-kpi-sub">● Neon PostgreSQL</div>
+          </div>
+        </div>
+
+        {/* 4. Barra de Búsqueda Minimalista */}
+        <div className="min-search-bar">
+          <span className="min-search-icon">🔍</span>
+          <input
+            type="text"
+            placeholder="Buscar por nombre, usuario, correo o rol..."
+            className="min-search-input"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+
+        {/* 5. Tabla de Datos Minimalista */}
+        <div className="min-table-wrapper">
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '50px 20px', color: '#94a3b8' }}>
+              <IonSpinner name="crescent" style={{ color: '#2563eb', marginBottom: '12px' }} />
+              <div>Cargando lista de usuarios...</div>
             </div>
-          </IonCardContent>
-        </IonCard>
-
-        {/* Listado en Tiempo Real desde la API */}
-        <IonCard>
-          <IonCardHeader>
-            <IonCardTitle style={{ fontSize: '1.1rem' }}>
-              <IonIcon icon={shieldCheckmarkOutline} style={{ verticalAlign: 'middle', marginRight: '8px' }} />
-              Usuarios Registrados (PostgreSQL Neon)
-            </IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
-            {loading && (
-              <div style={{ textAlign: 'center', padding: '20px' }}>
-                <IonSpinner name="crescent" color="primary" />
-                <p>Cargando usuarios desde Deno Deploy...</p>
-              </div>
-            )}
-
-            {error && (
-              <IonBadge color="danger" style={{ padding: '8px', width: '100%' }}>
-                {error}
-              </IonBadge>
-            )}
-
-            {!loading && !error && usuarios.length === 0 && (
-              <p>No hay usuarios registrados.</p>
-            )}
-
-            {!loading && usuarios.length > 0 && (
-              <IonList>
-                {usuarios.map((u) => (
-                  <IonItem key={u.id_usuario} lines="full">
-                    <IonIcon slot="start" icon={personCircleOutline} color="primary" />
-                    <IonLabel>
-                      <h2><strong>{u.nombres_apellidos}</strong> (@{u.nombre_usuario})</h2>
-                      <p>
-                        Correo: <strong>{u.correo}</strong> | Sede: <strong>{u.terminal_nombre || 'Nacional / Central'}</strong>
-                      </p>
-                    </IonLabel>
-                    <IonBadge slot="end" color="tertiary">
-                      {u.rol}
-                    </IonBadge>
-                  </IonItem>
+          ) : error ? (
+            <div style={{ textAlign: 'center', padding: '30px 20px', color: '#ef4444' }}>
+              <div>{error}</div>
+              <button
+                className="min-btn-outline"
+                style={{ margin: '14px auto 0 auto' }}
+                onClick={cargarUsuarios}
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : (
+            <table className="min-table">
+              <thead>
+                <tr>
+                  <th style={{ width: '8%' }}>ID</th>
+                  <th style={{ width: '28%' }}>Nombres y Apellidos</th>
+                  <th style={{ width: '18%' }}>Usuario</th>
+                  <th style={{ width: '24%' }}>Correo Electrónico</th>
+                  <th style={{ width: '12%' }}>Rol</th>
+                  <th style={{ width: '10%' }}>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredUsuarios.map((u) => (
+                  <tr key={u.id_usuario}>
+                    <td>
+                      <span className="min-badge min-badge-gray">#{u.id_usuario}</span>
+                    </td>
+                    <td>
+                      <strong style={{ color: '#ffffff' }}>{u.nombres_apellidos}</strong>
+                    </td>
+                    <td>
+                      <span style={{ color: '#94a3b8' }}>@{u.nombre_usuario}</span>
+                    </td>
+                    <td>{u.correo}</td>
+                    <td>
+                      <span className="min-badge min-badge-blue">{u.rol}</span>
+                    </td>
+                    <td>
+                      <span className="min-badge min-badge-green">● {u.estado}</span>
+                    </td>
+                  </tr>
                 ))}
-              </IonList>
-            )}
-          </IonCardContent>
-        </IonCard>
+              </tbody>
+            </table>
+          )}
+        </div>
       </IonContent>
     </IonPage>
   );
