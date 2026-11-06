@@ -27,13 +27,20 @@ import {
   receiptOutline,
   shieldCheckmarkOutline,
   optionsOutline,
+  logOutOutline,
+  lockClosedOutline,
 } from 'ionicons/icons';
+import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 const Dashboard: React.FC = () => {
+  const { user, logout, hasAccessToRoute } = useAuth();
+  const navigate = useNavigate();
+
   const [searchTerm, setSearchTerm] = useState('');
   const [filterArea, setFilterArea] = useState('todos');
 
-  const resumenModulos = [
+  const todosLosModulos = [
     { id: 1, modulo: 'Terminales Portuarios', area: 'Operaciones (SIO)', ruta: '/terminales', registros: '5 Sedes Activas', estado: 'Activo' },
     { id: 2, modulo: 'Operaciones Portuarias', area: 'Operaciones (SIO)', ruta: '/operaciones', registros: 'SIO Tráfico Marítimo', estado: 'Activo' },
     { id: 3, modulo: 'Control de Naves', area: 'Operaciones (SIO)', ruta: '/naves', registros: 'Padrón de Buques IMO', estado: 'Activo' },
@@ -46,7 +53,10 @@ const Dashboard: React.FC = () => {
     { id: 10, modulo: 'Usuarios y Roles', area: 'Comercial y Seguridad', ruta: '/usuarios', registros: 'Seguridad y Accesos', estado: 'Activo' },
   ];
 
-  const filteredModulos = resumenModulos.filter((m) => {
+  // Filtrado según permisos del rol en Postgres
+  const modulosAutorizados = todosLosModulos.filter((m) => hasAccessToRoute(m.ruta));
+
+  const filteredModulos = modulosAutorizados.filter((m) => {
     const matchesSearch =
       m.modulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
       m.area.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -55,6 +65,11 @@ const Dashboard: React.FC = () => {
       filterArea === 'todos' || m.area.toLowerCase().includes(filterArea.toLowerCase());
     return matchesSearch && matchesArea;
   });
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
 
   return (
     <IonPage>
@@ -66,19 +81,101 @@ const Dashboard: React.FC = () => {
           </IonButtons>
           <IonTitle>Dashboard Gerencial</IonTitle>
           <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
-              SIGEP ENAPU
+            <IonBadge color="primary" style={{ marginRight: '8px', padding: '6px 12px', borderRadius: '6px' }}>
+              Rol: {user?.rol || 'Usuario'}
             </IonBadge>
+            <IonButton fill="clear" color="danger" onClick={handleLogout} title="Cerrar Sesión">
+              <IonIcon icon={logOutOutline} style={{ fontSize: '20px' }} />
+            </IonButton>
           </IonButtons>
         </IonToolbar>
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
+        {/* Banner de Bienvenida Personalizado con Rol de PostgreSQL */}
+        {user && (
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #eff6ff 0%, #ffffff 100%)',
+              border: '1px solid #bfdbfe',
+              borderRadius: '14px',
+              padding: '18px 20px',
+              marginBottom: '20px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+              <div
+                style={{
+                  width: '46px',
+                  height: '46px',
+                  borderRadius: '12px',
+                  background: '#0c66e4',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '22px',
+                  flexShrink: 0,
+                  boxShadow: '0 4px 10px rgba(12, 102, 228, 0.2)',
+                }}
+              >
+                <IonIcon icon={boatOutline} />
+              </div>
+              <div>
+                <div style={{ fontSize: '0.74rem', color: '#0c66e4', fontWeight: 700, textTransform: 'uppercase' }}>
+                  Sesión Iniciada en SIGEP ENAPU
+                </div>
+                <h2 style={{ margin: '2px 0', fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
+                  {user.nombres_apellidos}
+                </h2>
+                <div style={{ fontSize: '0.8rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span>Usuario: <strong>@{user.nombre_usuario}</strong></span>
+                  <span>&bull;</span>
+                  <span>Rol: <strong>{user.rol}</strong></span>
+                  {user.terminal_nombre && (
+                    <>
+                      <span>&bull;</span>
+                      <span>Sede: <strong>{user.terminal_nombre}</strong></span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: '#ecfdf5',
+                  border: '1px solid #a7f3d0',
+                  color: '#065f46',
+                  borderRadius: '8px',
+                  padding: '6px 12px',
+                  fontSize: '0.76rem',
+                  fontWeight: 600,
+                }}
+              >
+                <IonIcon icon={shieldCheckmarkOutline} style={{ color: '#10b981' }} />
+                Acceso RBAC Postgres Activo
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
         <div className="hub-page-header">
           <div className="hub-title-group">
-            <h1 className="hub-title">Dashboard Gerencial</h1>
-            <span className="hub-title-count">{resumenModulos.length} Módulos Activos</span>
+            <h1 className="hub-title">Panel de Módulos</h1>
+            <span className="hub-title-count">
+              {filteredModulos.length} Módulos Habilitados para {user?.rol}
+            </span>
           </div>
 
           <div className="hub-header-actions">
@@ -95,14 +192,16 @@ const Dashboard: React.FC = () => {
               Actualizar
             </IonButton>
 
-            <IonButton className="hub-primary-btn" onClick={() => (window.location.href = '/operaciones')}>
-              <IonIcon slot="start" icon={arrowForwardOutline} />
-              Ver Operaciones
-            </IonButton>
+            {hasAccessToRoute('/operaciones') && (
+              <IonButton className="hub-primary-btn" onClick={() => navigate('/operaciones')}>
+                <IonIcon slot="start" icon={arrowForwardOutline} />
+                Ver Operaciones
+              </IonButton>
+            )}
           </div>
         </div>
 
-        {/* 3. Filtros estilo Unity Hub ('Editor version v', 'Platform v') */}
+        {/* 3. Filtros por Área Funcional */}
         <div className="hub-filters-row">
           <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
             <IonIcon icon={funnelOutline} /> Área:
@@ -111,7 +210,7 @@ const Dashboard: React.FC = () => {
             className={`hub-filter-chip ${filterArea === 'todos' ? 'active' : ''}`}
             onClick={() => setFilterArea('todos')}
           >
-            Todos ({resumenModulos.length})
+            Todos ({modulosAutorizados.length})
           </div>
           <div
             className={`hub-filter-chip ${filterArea === 'operaciones' ? 'active' : ''}`}
@@ -137,11 +236,11 @@ const Dashboard: React.FC = () => {
         <div className="min-kpi-grid">
           <div className="min-kpi-card">
             <div className="min-kpi-label">
-              <IonIcon icon={gridOutline} /> Módulos Conectados
+              <IonIcon icon={gridOutline} /> Módulos Habilitados
             </div>
-            <div className="min-kpi-value">{resumenModulos.length} Módulos</div>
+            <div className="min-kpi-value">{modulosAutorizados.length} de 10</div>
             <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> 100% Funcionales
+              <IonIcon icon={checkmarkCircleOutline} /> Perfil {user?.rol}
             </div>
           </div>
           <div className="min-kpi-card">
@@ -166,16 +265,16 @@ const Dashboard: React.FC = () => {
 
         {/* 5. Encabezados de Columna estilo Unity Hub */}
         <div className="hub-list-header">
-          <div className="hub-col-name">Módulo del Sistema</div>
-          <div className="hub-col-meta">Registro / Sub-Sistema</div>
-          <div className="hub-col-status">Estado Operativo</div>
+          <div className="hub-col-name">Módulo Autorizado para tu Perfil</div>
+          <div className="hub-col-meta">Registros / Estado</div>
+          <div className="hub-col-status">Acceso</div>
           <div className="hub-col-actions"></div>
         </div>
 
         {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
         {filteredModulos.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
-            No se encontraron módulos con el criterio de búsqueda.
+            No se encontraron módulos autorizados con el criterio de búsqueda.
           </div>
         ) : (
           <div>
@@ -184,7 +283,7 @@ const Dashboard: React.FC = () => {
                 className="hub-item-card"
                 key={m.id}
                 style={{ cursor: 'pointer' }}
-                onClick={() => (window.location.href = m.ruta)}
+                onClick={() => navigate(m.ruta)}
               >
                 <div className="hub-item-left">
                   <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
@@ -223,8 +322,9 @@ const Dashboard: React.FC = () => {
                       className="hub-action-btn"
                       onClick={(e) => {
                         e.stopPropagation();
-                        window.location.href = m.ruta;
+                        navigate(m.ruta);
                       }}
+                      title="Abrir módulo"
                     >
                       <IonIcon icon={chevronForwardOutline} />
                     </IonButton>

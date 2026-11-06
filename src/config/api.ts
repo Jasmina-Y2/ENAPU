@@ -13,6 +13,7 @@ export const API_BASE_URL =
 
 // Endpoints exactos para cada uno de los 11 módulos
 export const ENDPOINTS = {
+  LOGIN: `${API_BASE_URL}/usuario/login`,
   TERMINAL: `${API_BASE_URL}/terminal`,
   USUARIO: `${API_BASE_URL}/usuario`,
   ESTADO_OPERACION: `${API_BASE_URL}/estado_operacion`,

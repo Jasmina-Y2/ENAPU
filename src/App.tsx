@@ -3,8 +3,10 @@ import { IonReactRouter } from '@ionic/react-router';
 import { Navigate, Route } from 'react-router-dom';
 
 import Menu from './components/Menu';
+import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Importación de las páginas creadas para el sistema SIGEP-ENAPU
+import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Terminales from './pages/Terminales';
 import Operaciones from './pages/Operaciones';
@@ -41,31 +43,149 @@ setupIonicReact({
   mode: "ios",
 });
 
+interface ProtectedRouteProps {
+  children: React.ReactElement;
+  path: string;
+}
+
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, path }) => {
+  const { isAuthenticated, hasAccessToRoute } = useAuth();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!hasAccessToRoute(path)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+};
+
+const AppContent: React.FC = () => {
+  const { isAuthenticated } = useAuth();
+
+  return (
+    <IonSplitPane contentId="main" when={isAuthenticated ? 'lg' : false}>
+      {isAuthenticated && <Menu />}
+      <IonRouterOutlet id="main">
+        {/* Ruta de Login */}
+        <Route path="/login" element={<Login />} />
+
+        {/* Redirección raíz */}
+        <Route
+          path="/"
+          element={<Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />}
+        />
+
+        {/* Rutas Principales protegidas por Rol de Postgres */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute path="/dashboard">
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/terminales"
+          element={
+            <ProtectedRoute path="/terminales">
+              <Terminales />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/operaciones"
+          element={
+            <ProtectedRoute path="/operaciones">
+              <Operaciones />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/naves"
+          element={
+            <ProtectedRoute path="/naves">
+              <Naves />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/clientes"
+          element={
+            <ProtectedRoute path="/clientes">
+              <Clientes />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/estado_operacion"
+          element={
+            <ProtectedRoute path="/estado_operacion">
+              <EstadosOperacion />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tipo_carga"
+          element={
+            <ProtectedRoute path="/tipo_carga">
+              <TiposCarga />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/servicios"
+          element={
+            <ProtectedRoute path="/servicios">
+              <Servicios />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/facturas"
+          element={
+            <ProtectedRoute path="/facturas">
+              <Facturas />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/detalle_factura"
+          element={
+            <ProtectedRoute path="/detalle_factura">
+              <DetalleFacturas />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/usuarios"
+          element={
+            <ProtectedRoute path="/usuarios">
+              <Usuarios />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Captura de rutas no coincidentes */}
+        <Route
+          path="*"
+          element={<Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />}
+        />
+      </IonRouterOutlet>
+    </IonSplitPane>
+  );
+};
+
 const App: React.FC = () => {
   return (
     <IonApp>
-      <IonReactRouter>
-        <IonSplitPane contentId="main">
-          <Menu />
-          <IonRouterOutlet id="main">
-            {/* Redirección inicial */}
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-
-            {/* Rutas Principales del Sistema */}
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/terminales" element={<Terminales />} />
-            <Route path="/operaciones" element={<Operaciones />} />
-            <Route path="/naves" element={<Naves />} />
-            <Route path="/clientes" element={<Clientes />} />
-            <Route path="/estado_operacion" element={<EstadosOperacion />} />
-            <Route path="/tipo_carga" element={<TiposCarga />} />
-            <Route path="/servicios" element={<Servicios />} />
-            <Route path="/facturas" element={<Facturas />} />
-            <Route path="/detalle_factura" element={<DetalleFacturas />} />
-            <Route path="/usuarios" element={<Usuarios />} />
-          </IonRouterOutlet>
-        </IonSplitPane>
-      </IonReactRouter>
+      <AuthProvider>
+        <IonReactRouter>
+          <AppContent />
+        </IonReactRouter>
+      </AuthProvider>
     </IonApp>
   );
 };

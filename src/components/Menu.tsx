@@ -21,8 +21,10 @@ import {
   documentTextOutline,
   personCircleOutline,
   checkmarkCircleOutline,
+  logOutOutline,
 } from 'ionicons/icons';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import './Menu.css';
 
 interface MenuItem {
@@ -32,8 +34,8 @@ interface MenuItem {
   icon: string;
 }
 
-// EXACTAMENTE LOS 11 MENÚS DEL SISTEMA SIGEP-ENAPU
-const menuItems: MenuItem[] = [
+// Catálogo maestro de módulos del sistema SIGEP-ENAPU
+const allMenuItems: MenuItem[] = [
   { id: 1, title: 'Dashboard Gerencial', url: '/dashboard', icon: speedometerOutline },
   { id: 2, title: 'Terminales Portuarios', url: '/terminales', icon: businessOutline },
   { id: 3, title: 'Operaciones Portuarias', url: '/operaciones', icon: boatOutline },
@@ -49,6 +51,21 @@ const menuItems: MenuItem[] = [
 
 const Menu: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, isAuthenticated, logout, hasAccessToRoute } = useAuth();
+
+  // Filtrado de módulos según el rol en PostgreSQL
+  const visibleMenuItems = allMenuItems.filter((item) => hasAccessToRoute(item.url));
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  // Si no está autenticado o está en la pantalla de login, no mostrar contenido del menú
+  if (!isAuthenticated || location.pathname === '/login') {
+    return null;
+  }
 
   return (
     <IonMenu contentId="main" type="overlay">
@@ -64,11 +81,79 @@ const Menu: React.FC = () => {
           </div>
         </div>
 
-        {/* LISTA CON EXACTAMENTE LOS 11 MENÚS */}
+        {/* Tarjeta de Perfil del Usuario Autenticado con Rol de Postgres */}
+        {user && (
+          <div
+            style={{
+              padding: '12px 14px',
+              margin: '0 12px 14px 12px',
+              background: '#eff6ff',
+              border: '1px solid #bfdbfe',
+              borderRadius: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '8px',
+                  background: '#0c66e4',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                  flexShrink: 0,
+                }}
+              >
+                {user.nombres_apellidos.charAt(0)}
+              </div>
+              <div style={{ overflow: 'hidden' }}>
+                <div
+                  style={{
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    color: '#0f172a',
+                    whiteSpace: 'nowrap',
+                    textOverflow: 'ellipsis',
+                    overflow: 'hidden',
+                  }}
+                  title={user.nombres_apellidos}
+                >
+                  {user.nombres_apellidos}
+                </div>
+                <div style={{ fontSize: '0.74rem', color: '#0c66e4', fontWeight: 600 }}>
+                  {user.rol}
+                </div>
+              </div>
+            </div>
+            {user.terminal_nombre && (
+              <div
+                style={{
+                  marginTop: '8px',
+                  fontSize: '0.72rem',
+                  color: '#64748b',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                <IonIcon icon={businessOutline} />
+                {user.terminal_nombre}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* LISTA DE MÓDULOS PERMITIDOS SEGÚN EL ROL DE POSTGRES */}
         <div className="min-menu-container">
-          <div className="min-menu-caption">MODULOS DEL SISTEMA ({menuItems.length})</div>
+          <div className="min-menu-caption">
+            MÓDULOS HABILITADOS ({visibleMenuItems.length} DE {allMenuItems.length})
+          </div>
           <IonList className="min-nav-list">
-            {menuItems.map((item) => {
+            {visibleMenuItems.map((item) => {
               const isSelected = location.pathname === item.url;
               return (
                 <IonMenuToggle key={item.id} autoHide={false}>
@@ -88,11 +173,35 @@ const Menu: React.FC = () => {
           </IonList>
         </div>
 
-        {/* Footer Minimalista con IonIcon */}
+        {/* Footer Minimalista con Cierre de Sesión */}
         <div className="min-sidebar-footer">
+          <button
+            type="button"
+            onClick={handleLogout}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              padding: '9px 14px',
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
+              color: '#ef4444',
+              fontWeight: 600,
+              fontSize: '0.84rem',
+              cursor: 'pointer',
+              marginBottom: '10px',
+            }}
+          >
+            <IonIcon icon={logOutOutline} style={{ fontSize: '16px' }} />
+            Cerrar Sesión
+          </button>
+
           <div className="min-footer-status">
             <IonIcon icon={checkmarkCircleOutline} style={{ color: '#10b981', fontSize: '14px', marginRight: '4px' }} />
-            SIGEP ENAPU - Sistema Operativo
+            Rol: {user?.rol || 'Sesión Segura'}
           </div>
         </div>
       </IonContent>
