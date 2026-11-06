@@ -1,104 +1,83 @@
 /* ========================================================
-   DISEÑO NATIVO MÓVIL (AZUL ARRIBA + HOJA BLANCA CURVA)
-   Idéntico a la maqueta Mobile App Login
+   DISEÑO 100% EXACTO A LA MAQUETA FIGMA
+   Fondo azul con cuadrícula + Tarjeta blanca flotante
    ======================================================== */
 
-.app-login-page {
-  --background: #1d4ed8;
-  background: #1d4ed8;
+.mockup-page {
+  --background: #1e60eb;
+  background: #1e60eb;
 }
 
-.app-login-wrapper {
+.mockup-screen {
   min-height: 100vh;
   width: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  background: #1e40af;
+  justify-content: flex-start;
+  background-color: #1e60eb;
   background-image: 
-    radial-gradient(rgba(255, 255, 255, 0.15) 1.5px, transparent 1.5px),
-    linear-gradient(180deg, #2563eb 0%, #1d4ed8 60%, #1e40af 100%);
-  background-size: 22px 22px, 100% 100%;
+    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+  padding: 38px 18px 30px 18px;
   box-sizing: border-box;
 }
 
-/* Tarjeta / Contenedor */
-.app-login-card {
-  width: 100%;
-  max-width: 440px;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-/* 1. Cabecera Azul Superior */
-.app-blue-header {
-  padding: 42px 24px 34px 24px;
+/* 1. Cabecera Azul */
+.mockup-header {
   text-align: center;
+  margin-bottom: 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
 }
 
-/* Insignia / Badge Blanco con Logo de ENAPU */
-.app-logo-badge {
+.mockup-shield-badge {
+  width: 48px;
+  height: 52px;
   background: #ffffff;
-  border-radius: 18px;
-  padding: 8px 18px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
-  display: inline-flex;
+  border-radius: 14px;
+  display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 22px;
-  transition: transform 0.2s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  margin-bottom: 18px;
 }
 
-.app-logo-badge:hover {
-  transform: scale(1.03);
-}
-
-.app-enapu-logo {
-  max-width: 175px;
-  height: auto;
-  object-fit: contain;
-  display: block;
-}
-
-.app-header-title {
+.mockup-title {
   color: #ffffff;
-  font-size: 1.65rem;
+  font-size: 1.7rem;
   font-weight: 800;
-  letter-spacing: -0.03em;
-  margin: 0 0 8px 0;
+  letter-spacing: -0.025em;
   line-height: 1.25;
+  margin: 0 0 8px 0;
 }
 
-.app-header-subtitle {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.9rem;
+.mockup-subtitle {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.88rem;
   margin: 0;
-  line-height: 1.45;
+  line-height: 1.4;
   font-weight: 400;
-  max-width: 320px;
 }
 
-/* 2. Hoja Blanca Inferior con Curvatura Superior */
-.app-white-sheet {
+/* 2. Tarjeta Blanca Flotante */
+.mockup-card {
+  width: 100%;
+  max-width: 390px;
   background: #ffffff;
-  border-radius: 32px 32px 0 0;
-  padding: 34px 26px 40px 26px;
-  box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.12);
-  display: flex;
-  flex-direction: column;
+  border-radius: 28px;
+  padding: 26px 20px 24px 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
   box-sizing: border-box;
-  animation: appSheetSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: mockupCardEntrance 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes appSheetSlideUp {
+@keyframes mockupCardEntrance {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -106,65 +85,97 @@
   }
 }
 
-.app-login-form {
+/* Botón Google */
+.mockup-google-btn {
+  width: 100%;
+  height: 48px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #111827;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: all 0.15s ease;
+}
+
+.mockup-google-btn:hover {
+  background: #f9fafb;
+  border-color: #d1d5db;
+}
+
+/* Separador Or */
+.mockup-divider {
+  display: flex;
+  align-items: center;
+  margin: 14px 0 12px 0;
+}
+
+.mockup-line {
+  flex: 1;
+  height: 1px;
+  background: #e5e7eb;
+}
+
+.mockup-or {
+  padding: 0 12px;
+  font-size: 0.8rem;
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+/* Formulario */
+.mockup-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
 }
 
-/* Cajas de Entrada */
-.app-input-wrapper {
+.mockup-input-box {
   background: #ffffff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 14px;
-  height: 52px;
-  padding: 0 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  height: 48px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-  transition: all 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   box-sizing: border-box;
 }
 
-.app-input-wrapper:focus-within {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+.mockup-input-box:focus-within {
+  border-color: #1e60eb;
+  box-shadow: 0 0 0 3px rgba(30, 96, 235, 0.12);
 }
 
-.app-input-icon {
-  font-size: 20px;
-  color: #94a3b8;
-  flex-shrink: 0;
-  transition: color 0.2s ease;
-}
-
-.app-input-wrapper:focus-within .app-input-icon {
-  color: #2563eb;
-}
-
-.app-native-input {
+.mockup-input-field {
   width: 100%;
   border: none;
   outline: none;
   background: transparent;
-  font-size: 0.95rem;
-  color: #0f172a;
+  font-size: 0.92rem;
+  color: #111827;
   font-family: inherit;
-  font-weight: 500;
 }
 
-.app-native-input::placeholder {
-  color: #94a3b8;
+.mockup-input-field::placeholder {
+  color: #111827;
+  opacity: 0.9;
   font-weight: 400;
 }
 
-.app-password-box {
+.mockup-pass-box {
   padding-right: 10px;
 }
 
-.app-eye-btn {
+.mockup-eye-btn {
   background: transparent;
   border: none;
   outline: none;
@@ -172,158 +183,104 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
-  border-radius: 6px;
-  transition: background-color 0.15s ease;
+  padding: 4px;
 }
 
-.app-eye-btn:hover {
-  background: #f1f5f9;
-}
-
-.app-eye-icon {
-  font-size: 20px;
-  color: #94a3b8;
-}
-
-/* Fila Recordarme y Olvidé Contraseña */
-.app-options-row {
+/* Fila Remember me & Forgot Password */
+.mockup-options-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 2px 0 6px 0;
+  margin: 2px 0 4px 0;
 }
 
-.app-remember-label {
+.mockup-remember {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.84rem;
-  color: #64748b;
+  font-size: 0.82rem;
+  color: #6b7280;
   cursor: pointer;
   user-select: none;
-  font-weight: 500;
 }
 
-.app-native-checkbox {
+.mockup-checkbox {
   width: 16px;
   height: 16px;
   border-radius: 4px;
-  border: 1.5px solid #cbd5e1;
-  accent-color: #2563eb;
+  border: 1.5px solid #d1d5db;
+  accent-color: #1e60eb;
   cursor: pointer;
   margin: 0;
 }
 
-.app-forgot-link {
-  font-size: 0.84rem;
-  color: #2563eb;
+.mockup-forgot {
+  font-size: 0.82rem;
+  color: #1e60eb;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
 
-.app-forgot-link:hover {
-  color: #1d4ed8;
+.mockup-forgot:hover {
   text-decoration: underline;
 }
 
-/* Botón Principal */
-.app-submit-btn {
+/* Botón Log In */
+.mockup-login-btn {
   width: 100%;
-  height: 52px;
-  border-radius: 14px;
-  background: #2563eb;
+  height: 48px;
+  border-radius: 12px;
+  background: #1e60eb;
   color: #ffffff;
   border: none;
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 0.96rem;
+  font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 6px;
-  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.35);
-  transition: all 0.2s ease;
+  margin-top: 4px;
+  box-shadow: 0 4px 14px rgba(30, 96, 235, 0.3);
+  transition: background-color 0.15s ease;
 }
 
-.app-submit-btn:hover {
-  background: #1d4ed8;
-  box-shadow: 0 10px 26px rgba(37, 99, 235, 0.45);
+.mockup-login-btn:hover {
+  background: #1852cf;
 }
 
-.app-submit-btn:active {
+.mockup-login-btn:active {
   transform: scale(0.99);
 }
 
 /* Pie de Página */
-.app-footer-row {
-  margin-top: 26px;
+.mockup-footer {
+  margin-top: 20px;
   text-align: center;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
 }
 
-.app-footer-muted {
-  color: #64748b;
+.mockup-footer-text {
+  color: #6b7280;
 }
 
-.app-footer-link {
-  color: #2563eb;
-  font-weight: 700;
+.mockup-signup-link {
+  color: #1e60eb;
+  font-weight: 600;
   text-decoration: none;
   margin-left: 4px;
 }
 
-.app-footer-link:hover {
+.mockup-signup-link:hover {
   text-decoration: underline;
 }
 
 /* ========================================================
-   MODO ESCRITORIO (PC) vs MÓVIL
+   MODO ESCRITORIO
    ======================================================== */
 @media (min-width: 601px) {
-  .app-login-wrapper {
-    padding: 30px 16px;
-  }
-
-  .app-login-card {
-    border-radius: 32px;
-    overflow: hidden;
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
-  }
-
-  .app-blue-header {
-    padding: 40px 32px 30px 32px;
-  }
-
-  .app-white-sheet {
-    border-radius: 32px;
-    padding: 36px 32px 36px 32px;
-  }
-}
-
-@media (max-width: 600px) {
-  .app-login-wrapper {
-    align-items: flex-start;
-    padding: 0;
-  }
-
-  .app-login-card {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-
-  .app-blue-header {
-    padding: 48px 20px 36px 20px;
-    flex: 0 0 auto;
-  }
-
-  .app-white-sheet {
-    flex: 1 0 auto;
-    padding: 36px 22px 36px 22px;
-    border-radius: 36px 36px 0 0;
+  .mockup-screen {
+    justify-content: center;
+    padding: 40px 16px;
   }
 }
