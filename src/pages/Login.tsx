@@ -11,9 +11,6 @@ import {
   lockClosedOutline,
   eyeOutline,
   eyeOffOutline,
-  personCircleOutline,
-  boatOutline,
-  shieldCheckmarkOutline,
 } from 'ionicons/icons';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -61,36 +58,23 @@ const Login: React.FC = () => {
     }
   };
 
-  const handleQuickFill = (user: string, pass: string, roleName: string) => {
-    setUsername(user);
-    setPassword(pass);
-    setToastMessage(`Credenciales cargadas: ${roleName}`);
-    setShowToast(true);
-  };
-
   return (
     <IonPage className="exact-login-page">
       <IonContent fullscreen className="ion-no-padding">
         <div className="exact-login-screen">
+          <div className="exact-login-overlay"></div>
+
           <div className="exact-login-container">
-            
-            {/* 1. Escudo Azul con Estrella Centrado */}
-            <div className="exact-shield-wrapper">
-              <div className="exact-shield-icon">
-                <svg width="24" height="26" viewBox="0 0 24 26" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path
-                    d="M12 1L3 4.8V11.8C3 17.5 6.8 22.8 12 24.5C17.2 22.8 21 17.5 21 11.8V4.8L12 1Z"
-                    fill="#2563eb"
-                  />
-                  <path
-                    d="M12 7.5L13.2 11.3L17 12.5L13.2 13.7L12 17.5L10.8 13.7L7 12.5L10.8 11.3L12 7.5Z"
-                    fill="#ffffff"
-                  />
-                </svg>
-              </div>
+            {/* 1. Logotipo Oficial ENAPU S.A. Arriba */}
+            <div className="exact-logo-wrapper">
+              <img
+                src="/logo-enapu.png"
+                alt="ENAPU S.A. - Empresa Nacional de Puertos"
+                className="exact-top-logo"
+              />
             </div>
 
-            {/* 2. Títulos en Español */}
+            {/* 2. Encabezado */}
             <div className="exact-header-text">
               <h1 className="exact-title">Inicia sesión en tu cuenta</h1>
               <p className="exact-subtitle">Ingresa tu correo y contraseña para acceder al sistema</p>
@@ -177,35 +161,9 @@ const Login: React.FC = () => {
                   'Iniciar Sesión'
                 )}
               </button>
-
-              {/* Separador Institucional */}
-              <div className="exact-divider">
-                <span className="exact-line"></span>
-                <span className="exact-or-text">Acceso Directo Autorizado</span>
-                <span className="exact-line"></span>
-              </div>
-
-              {/* Tarjetas de Acceso Rápido (reemplazan Google/Facebook con utilidad real sin dejarlo vacío) */}
-              <button
-                type="button"
-                className="exact-social-btn"
-                onClick={() => handleQuickFill('admin', 'admin123', 'Administrador')}
-              >
-                <IonIcon icon={personCircleOutline} className="exact-card-icon exact-admin-icon" />
-                <span>Ingreso como Administrador</span>
-              </button>
-
-              <button
-                type="button"
-                className="exact-social-btn"
-                onClick={() => handleQuickFill('jefe_ilo', 'ilo123', 'Jefe de Terminal Ilo')}
-              >
-                <IonIcon icon={boatOutline} className="exact-card-icon exact-terminal-icon" />
-                <span>Ingreso como Jefe de Terminal</span>
-              </button>
             </form>
 
-            {/* 4. Pie de página en Español */}
+            {/* 4. Pie de página */}
             <div className="exact-signup-row">
               <span className="exact-signup-muted">¿No tienes una cuenta?</span>{' '}
               <a
@@ -219,12 +177,6 @@ const Login: React.FC = () => {
               >
                 Solicitar acceso
               </a>
-            </div>
-
-            {/* Sello institucional discreto */}
-            <div className="exact-footer-badge">
-              <IonIcon icon={shieldCheckmarkOutline} className="exact-badge-icon" />
-              <span>SIGEP ENAPU S.A. &bull; Servidor Seguro</span>
             </div>
 
           </div>
