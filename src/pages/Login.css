@@ -1,83 +1,129 @@
 /* ========================================================
-   DISEÑO 100% EXACTO A LA MAQUETA FIGMA
-   Fondo azul con cuadrícula + Tarjeta blanca flotante
+   DISEÑO 100% EXACTO FIGMA - FONDO DIVIDIDO (AZUL + BLANCO)
    ======================================================== */
 
-.mockup-page {
-  --background: #1e60eb;
-  background: #1e60eb;
+.split-page {
+  --background: #ffffff;
+  background: #ffffff;
 }
 
-.mockup-screen {
+.split-screen-wrapper {
   min-height: 100vh;
   width: 100%;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+/* Mitad Superior: Azul con Cuadrícula Técnica */
+.split-bg-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 48%;
   background-color: #1e60eb;
   background-image: 
     linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
   background-size: 28px 28px;
-  padding: 38px 18px 30px 18px;
+  z-index: 1;
+}
+
+/* Mitad Inferior: Blanco Puro */
+.split-bg-bottom {
+  position: absolute;
+  top: 48%;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #ffffff;
+  z-index: 1;
+}
+
+/* Contenido Principal Flotante por encima del fondo */
+.split-main-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 400px;
+  padding: 38px 18px 28px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   box-sizing: border-box;
 }
 
-/* 1. Cabecera Azul */
-.mockup-header {
+/* 1. Cabecera sobre Fondo Azul */
+.split-header {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-.mockup-shield-badge {
-  width: 48px;
-  height: 52px;
+/* Badge con Logo Oficial de ENAPU S.A. */
+.split-logo-badge {
   background: #ffffff;
-  border-radius: 14px;
-  display: flex;
+  border-radius: 16px;
+  padding: 6px 16px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-  margin-bottom: 18px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+  margin-bottom: 16px;
+  transition: transform 0.2s ease;
 }
 
-.mockup-title {
+.split-logo-badge:hover {
+  transform: scale(1.02);
+}
+
+.split-enapu-logo {
+  max-width: 165px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.split-title {
   color: #ffffff;
   font-size: 1.7rem;
   font-weight: 800;
   letter-spacing: -0.025em;
   line-height: 1.25;
-  margin: 0 0 8px 0;
+  margin: 0 0 6px 0;
 }
 
-.mockup-subtitle {
-  color: rgba(255, 255, 255, 0.82);
+.split-subtitle {
+  color: rgba(255, 255, 255, 0.85);
   font-size: 0.88rem;
   margin: 0;
   line-height: 1.4;
   font-weight: 400;
 }
 
-/* 2. Tarjeta Blanca Flotante */
-.mockup-card {
+/* 2. Tarjeta Blanca Flotante (Cruza la Línea Azul/Blanco) */
+.split-white-card {
   width: 100%;
-  max-width: 390px;
   background: #ffffff;
   border-radius: 28px;
-  padding: 26px 20px 24px 20px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  padding: 24px 20px 22px 20px;
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.04);
   box-sizing: border-box;
-  animation: mockupCardEntrance 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: splitCardFade 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes mockupCardEntrance {
+@keyframes splitCardFade {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(18px);
   }
   to {
     opacity: 1;
@@ -86,7 +132,7 @@
 }
 
 /* Botón Google */
-.mockup-google-btn {
+.split-google-btn {
   width: 100%;
   height: 48px;
   border-radius: 12px;
@@ -104,25 +150,25 @@
   transition: all 0.15s ease;
 }
 
-.mockup-google-btn:hover {
+.split-google-btn:hover {
   background: #f9fafb;
   border-color: #d1d5db;
 }
 
 /* Separador Or */
-.mockup-divider {
+.split-divider {
   display: flex;
   align-items: center;
   margin: 14px 0 12px 0;
 }
 
-.mockup-line {
+.split-line {
   flex: 1;
   height: 1px;
   background: #e5e7eb;
 }
 
-.mockup-or {
+.split-or-text {
   padding: 0 12px;
   font-size: 0.8rem;
   color: #9ca3af;
@@ -130,14 +176,14 @@
 }
 
 /* Formulario */
-.mockup-form {
+.split-form {
   display: flex;
   flex-direction: column;
   gap: 12px;
   width: 100%;
 }
 
-.mockup-input-box {
+.split-input-box {
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
@@ -150,12 +196,12 @@
   box-sizing: border-box;
 }
 
-.mockup-input-box:focus-within {
+.split-input-box:focus-within {
   border-color: #1e60eb;
   box-shadow: 0 0 0 3px rgba(30, 96, 235, 0.12);
 }
 
-.mockup-input-field {
+.split-input-field {
   width: 100%;
   border: none;
   outline: none;
@@ -165,17 +211,17 @@
   font-family: inherit;
 }
 
-.mockup-input-field::placeholder {
+.split-input-field::placeholder {
   color: #111827;
   opacity: 0.9;
   font-weight: 400;
 }
 
-.mockup-pass-box {
+.split-pass-box {
   padding-right: 10px;
 }
 
-.mockup-eye-btn {
+.split-eye-btn {
   background: transparent;
   border: none;
   outline: none;
@@ -187,14 +233,14 @@
 }
 
 /* Fila Remember me & Forgot Password */
-.mockup-options-row {
+.split-options-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin: 2px 0 4px 0;
 }
 
-.mockup-remember {
+.split-remember {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -204,7 +250,7 @@
   user-select: none;
 }
 
-.mockup-checkbox {
+.split-checkbox {
   width: 16px;
   height: 16px;
   border-radius: 4px;
@@ -214,7 +260,7 @@
   margin: 0;
 }
 
-.mockup-forgot {
+.split-forgot {
   font-size: 0.82rem;
   color: #1e60eb;
   font-weight: 600;
@@ -222,12 +268,12 @@
   cursor: pointer;
 }
 
-.mockup-forgot:hover {
+.split-forgot:hover {
   text-decoration: underline;
 }
 
 /* Botón Log In */
-.mockup-login-btn {
+.split-login-btn {
   width: 100%;
   height: 48px;
   border-radius: 12px;
@@ -245,33 +291,33 @@
   transition: background-color 0.15s ease;
 }
 
-.mockup-login-btn:hover {
+.split-login-btn:hover {
   background: #1852cf;
 }
 
-.mockup-login-btn:active {
+.split-login-btn:active {
   transform: scale(0.99);
 }
 
 /* Pie de Página */
-.mockup-footer {
+.split-footer {
   margin-top: 20px;
   text-align: center;
   font-size: 0.84rem;
 }
 
-.mockup-footer-text {
+.split-footer-muted {
   color: #6b7280;
 }
 
-.mockup-signup-link {
+.split-signup-link {
   color: #1e60eb;
   font-weight: 600;
   text-decoration: none;
   margin-left: 4px;
 }
 
-.mockup-signup-link:hover {
+.split-signup-link:hover {
   text-decoration: underline;
 }
 
@@ -279,8 +325,11 @@
    MODO ESCRITORIO
    ======================================================== */
 @media (min-width: 601px) {
-  .mockup-screen {
+  .split-screen-wrapper {
     justify-content: center;
+  }
+
+  .split-main-content {
     padding: 40px 16px;
   }
 }
