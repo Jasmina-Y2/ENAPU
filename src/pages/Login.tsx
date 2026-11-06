@@ -59,124 +59,123 @@ const Login: React.FC = () => {
   };
 
   return (
-    <IonPage className="exact-login-page">
+    <IonPage className="app-login-page">
       <IonContent fullscreen className="ion-no-padding">
-        <div className="exact-login-screen">
-          <div className="exact-login-overlay"></div>
+        <div className="app-login-wrapper">
+          <div className="app-login-card">
+            
+            {/* 1. Cabecera Azul Superior Idéntica a la Maqueta */}
+            <div className="app-blue-header">
+              {/* Badge Blanco con Logo Oficial de ENAPU S.A. */}
+              <div className="app-logo-badge">
+                <img
+                  src="/logo-enapu.png"
+                  alt="ENAPU S.A."
+                  className="app-enapu-logo"
+                />
+              </div>
 
-          <div className="exact-login-container">
-            {/* 1. Logotipo Oficial ENAPU S.A. Arriba */}
-            <div className="exact-logo-wrapper">
-              <img
-                src="/logo-enapu.png"
-                alt="ENAPU S.A. - Empresa Nacional de Puertos"
-                className="exact-top-logo"
-              />
+              {/* Título y Subtítulo en Blanco Centrados */}
+              <h1 className="app-header-title">Inicia sesión en tu cuenta</h1>
+              <p className="app-header-subtitle">
+                Ingresa tu correo y contraseña para acceder
+              </p>
             </div>
 
-            {/* 2. Encabezado */}
-            <div className="exact-header-text">
-              <h1 className="exact-title">Inicia sesión en tu cuenta</h1>
-              <p className="exact-subtitle">Ingresa tu correo y contraseña para acceder al sistema</p>
-            </div>
-
-            {/* 3. Formulario de Inicio de Sesión */}
-            <form onSubmit={handleSubmit} className="exact-form">
-              {/* Campo Correo Electrónico */}
-              <div className="exact-field-group">
-                <label className="exact-field-label">Correo electrónico o usuario</label>
-                <div className="exact-input-box">
-                  <IonIcon icon={mailOutline} className="exact-input-icon" />
+            {/* 2. Hoja Blanca Inferior con Curvatura Superior (Estilo App Móvil Nativa) */}
+            <div className="app-white-sheet">
+              <form onSubmit={handleSubmit} className="app-login-form">
+                
+                {/* Campo Correo / Usuario */}
+                <div className="app-input-wrapper">
+                  <IonIcon icon={mailOutline} className="app-input-icon" />
                   <input
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="usuario@enapu.gob.pe"
-                    className="exact-input-field"
+                    placeholder="Loisbecket@gmail.com"
+                    className="app-native-input"
                     required
                   />
                 </div>
-              </div>
 
-              {/* Campo Contraseña */}
-              <div className="exact-field-group">
-                <label className="exact-field-label">Contraseña</label>
-                <div className="exact-input-box exact-password-box">
-                  <IonIcon icon={lockClosedOutline} className="exact-input-icon" />
+                {/* Campo Contraseña */}
+                <div className="app-input-wrapper app-password-box">
+                  <IonIcon icon={lockClosedOutline} className="app-input-icon" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="exact-input-field"
+                    className="app-native-input"
                     required
                   />
                   <button
                     type="button"
-                    className="exact-eye-button"
+                    className="app-eye-btn"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label="Mostrar u ocultar contraseña"
+                    aria-label="Ver u ocultar contraseña"
                   >
                     <IonIcon
                       icon={showPassword ? eyeOffOutline : eyeOutline}
-                      className="exact-eye-icon"
+                      className="app-eye-icon"
                     />
                   </button>
                 </div>
-              </div>
 
-              {/* Fila: Recordarme & ¿Olvidaste tu contraseña? */}
-              <div className="exact-options-row">
-                <label className="exact-remember-label">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="exact-native-checkbox"
-                  />
-                  <span>Recordarme</span>
-                </label>
+                {/* Fila Recordarme y Olvidé Contraseña */}
+                <div className="app-options-row">
+                  <label className="app-remember-label">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="app-native-checkbox"
+                    />
+                    <span>Recordarme</span>
+                  </label>
+                  <a
+                    href="#recuperar"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setToastMessage('Para recuperar su acceso contacte al Administrador de ENAPU S.A.');
+                      setShowToast(true);
+                    }}
+                    className="app-forgot-link"
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </a>
+                </div>
+
+                {/* Botón Principal Iniciar Sesión */}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="app-submit-btn"
+                >
+                  {loading ? (
+                    <IonSpinner name="crescent" color="light" />
+                  ) : (
+                    'Iniciar Sesión'
+                  )}
+                </button>
+              </form>
+
+              {/* Pie de Página */}
+              <div className="app-footer-row">
+                <span className="app-footer-muted">¿No tienes una cuenta?</span>{' '}
                 <a
-                  href="#recuperar"
+                  href="#solicitar"
                   onClick={(e) => {
                     e.preventDefault();
-                    setToastMessage('Para recuperar su acceso contacte al Administrador del sistema.');
+                    setToastMessage('Solicite su registro con la oficina de Administración de ENAPU S.A.');
                     setShowToast(true);
                   }}
-                  className="exact-forgot-link"
+                  className="app-footer-link"
                 >
-                  ¿Olvidaste tu contraseña?
+                  Solicitar acceso
                 </a>
               </div>
-
-              {/* Botón Principal Iniciar Sesión */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="exact-login-btn"
-              >
-                {loading ? (
-                  <IonSpinner name="crescent" color="light" />
-                ) : (
-                  'Iniciar Sesión'
-                )}
-              </button>
-            </form>
-
-            {/* 4. Pie de página */}
-            <div className="exact-signup-row">
-              <span className="exact-signup-muted">¿No tienes una cuenta?</span>{' '}
-              <a
-                href="#solicitar"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setToastMessage('Solicite su registro al área de Tecnologías de la Información.');
-                  setShowToast(true);
-                }}
-                className="exact-signup-link"
-              >
-                Solicitar acceso
-              </a>
             </div>
 
           </div>

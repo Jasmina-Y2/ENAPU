@@ -1,189 +1,170 @@
 /* ========================================================
-   DISEÑO LOGIN OFICIAL ENAPU S.A. CON FONDO PORTUARIO
+   DISEÑO NATIVO MÓVIL (AZUL ARRIBA + HOJA BLANCA CURVA)
+   Idéntico a la maqueta Mobile App Login
    ======================================================== */
 
-.exact-login-page {
-  --background: #0f172a;
-  background: #0f172a;
+.app-login-page {
+  --background: #1d4ed8;
+  background: #1d4ed8;
 }
 
-.exact-login-screen {
+.app-login-wrapper {
   min-height: 100vh;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-image: url('/fondo-enapu.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  position: relative;
-  padding: 30px 16px;
+  background: #1e40af;
+  background-image: 
+    radial-gradient(rgba(255, 255, 255, 0.15) 1.5px, transparent 1.5px),
+    linear-gradient(180deg, #2563eb 0%, #1d4ed8 60%, #1e40af 100%);
+  background-size: 22px 22px, 100% 100%;
   box-sizing: border-box;
 }
 
-/* Capa de contraste sobre la imagen de fondo */
-.exact-login-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(15, 23, 42, 0.65) 0%,
-    rgba(30, 58, 138, 0.55) 50%,
-    rgba(15, 23, 42, 0.75) 100%
-  );
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  z-index: 1;
-}
-
-/* Tarjeta Principal */
-.exact-login-container {
+/* Tarjeta / Contenedor */
+.app-login-card {
   width: 100%;
-  max-width: 420px;
-  background: rgba(255, 255, 255, 0.96);
-  border-radius: 26px;
-  padding: 36px 30px 32px 30px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), 0 4px 16px rgba(0, 0, 0, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  max-width: 440px;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  position: relative;
-  z-index: 2;
-  animation: exactCardFade 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes exactCardFade {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* 1. Logotipo Oficial Superior */
-.exact-logo-wrapper {
+/* 1. Cabecera Azul Superior */
+.app-blue-header {
+  padding: 42px 24px 34px 24px;
+  text-align: center;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  margin-bottom: 22px;
-  padding: 4px 0;
+  justify-content: center;
 }
 
-.exact-top-logo {
-  max-width: 230px;
-  height: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.08));
+/* Insignia / Badge Blanco con Logo de ENAPU */
+.app-logo-badge {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 8px 18px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 22px;
   transition: transform 0.2s ease;
 }
 
-.exact-top-logo:hover {
-  transform: scale(1.02);
+.app-logo-badge:hover {
+  transform: scale(1.03);
 }
 
-/* 2. Encabezado */
-.exact-header-text {
-  text-align: left;
-  margin-bottom: 22px;
+.app-enapu-logo {
+  max-width: 175px;
+  height: auto;
+  object-fit: contain;
+  display: block;
 }
 
-.exact-title {
-  font-size: 1.55rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
-  margin: 0 0 5px 0;
+.app-header-title {
+  color: #ffffff;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 0 0 8px 0;
   line-height: 1.25;
 }
 
-.exact-subtitle {
-  font-size: 0.86rem;
-  color: #64748b;
+.app-header-subtitle {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.9rem;
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.45;
   font-weight: 400;
+  max-width: 320px;
 }
 
-/* 3. Formulario */
-.exact-form {
+/* 2. Hoja Blanca Inferior con Curvatura Superior */
+.app-white-sheet {
+  background: #ffffff;
+  border-radius: 32px 32px 0 0;
+  padding: 34px 26px 40px 26px;
+  box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.12);
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  box-sizing: border-box;
+  animation: appSheetSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes appSheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.app-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   width: 100%;
 }
 
-.exact-field-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.exact-field-label {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: #334155;
-  letter-spacing: -0.01em;
-}
-
-.exact-input-box {
+/* Cajas de Entrada */
+.app-input-wrapper {
   background: #ffffff;
   border: 1.5px solid #e2e8f0;
-  border-radius: 12px;
-  height: 50px;
-  padding: 0 14px;
+  border-radius: 14px;
+  height: 52px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: all 0.2s ease;
   box-sizing: border-box;
 }
 
-.exact-input-box:focus-within {
+.app-input-wrapper:focus-within {
   border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
 }
 
-.exact-input-icon {
-  font-size: 19px;
+.app-input-icon {
+  font-size: 20px;
   color: #94a3b8;
   flex-shrink: 0;
   transition: color 0.2s ease;
 }
 
-.exact-input-box:focus-within .exact-input-icon {
+.app-input-wrapper:focus-within .app-input-icon {
   color: #2563eb;
 }
 
-.exact-input-field {
+.app-native-input {
   width: 100%;
   border: none;
   outline: none;
   background: transparent;
-  font-size: 0.94rem;
+  font-size: 0.95rem;
   color: #0f172a;
   font-family: inherit;
   font-weight: 500;
 }
 
-.exact-input-field::placeholder {
+.app-native-input::placeholder {
   color: #94a3b8;
   font-weight: 400;
 }
 
-.exact-password-box {
-  padding-right: 8px;
+.app-password-box {
+  padding-right: 10px;
 }
 
-.exact-eye-button {
+.app-eye-btn {
   background: transparent;
   border: none;
   outline: none;
@@ -196,35 +177,35 @@
   transition: background-color 0.15s ease;
 }
 
-.exact-eye-button:hover {
+.app-eye-btn:hover {
   background: #f1f5f9;
 }
 
-.exact-eye-icon {
+.app-eye-icon {
   font-size: 20px;
   color: #94a3b8;
 }
 
-/* Fila Remember me & Forgot Password */
-.exact-options-row {
+/* Fila Recordarme y Olvidé Contraseña */
+.app-options-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 1px 0 4px 0;
+  margin: 2px 0 6px 0;
 }
 
-.exact-remember-label {
+.app-remember-label {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   color: #64748b;
   cursor: pointer;
   user-select: none;
   font-weight: 500;
 }
 
-.exact-native-checkbox {
+.app-native-checkbox {
   width: 16px;
   height: 16px;
   border-radius: 4px;
@@ -234,92 +215,115 @@
   margin: 0;
 }
 
-.exact-forgot-link {
-  font-size: 0.82rem;
+.app-forgot-link {
+  font-size: 0.84rem;
   color: #2563eb;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
 
-.exact-forgot-link:hover {
+.app-forgot-link:hover {
   color: #1d4ed8;
   text-decoration: underline;
 }
 
-/* Botón Principal: Iniciar Sesión */
-.exact-login-btn {
+/* Botón Principal */
+.app-submit-btn {
   width: 100%;
   height: 52px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: #2563eb;
   color: #ffffff;
   border: none;
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-top: 6px;
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.32);
-  transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.35);
+  transition: all 0.2s ease;
 }
 
-.exact-login-btn:hover {
+.app-submit-btn:hover {
   background: #1d4ed8;
-  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 10px 26px rgba(37, 99, 235, 0.45);
 }
 
-.exact-login-btn:active {
+.app-submit-btn:active {
   transform: scale(0.99);
 }
 
-/* 4. Pie de página */
-.exact-signup-row {
-  margin-top: 22px;
+/* Pie de Página */
+.app-footer-row {
+  margin-top: 26px;
   text-align: center;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
 }
 
-.exact-signup-muted {
+.app-footer-muted {
   color: #64748b;
 }
 
-.exact-signup-link {
+.app-footer-link {
   color: #2563eb;
   font-weight: 700;
   text-decoration: none;
   margin-left: 4px;
 }
 
-.exact-signup-link:hover {
+.app-footer-link:hover {
   text-decoration: underline;
 }
 
 /* ========================================================
-   MODO MÓVIL (RESPONSIVE CELULAR)
+   MODO ESCRITORIO (PC) vs MÓVIL
    ======================================================== */
+@media (min-width: 601px) {
+  .app-login-wrapper {
+    padding: 30px 16px;
+  }
+
+  .app-login-card {
+    border-radius: 32px;
+    overflow: hidden;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+  }
+
+  .app-blue-header {
+    padding: 40px 32px 30px 32px;
+  }
+
+  .app-white-sheet {
+    border-radius: 32px;
+    padding: 36px 32px 36px 32px;
+  }
+}
+
 @media (max-width: 600px) {
-  .exact-login-screen {
-    padding: 24px 16px;
-    align-items: center;
+  .app-login-wrapper {
+    align-items: flex-start;
+    padding: 0;
   }
 
-  .exact-login-container {
-    padding: 28px 20px 24px 20px;
-    border-radius: 22px;
+  .app-login-card {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
 
-  .exact-top-logo {
-    max-width: 200px;
+  .app-blue-header {
+    padding: 48px 20px 36px 20px;
+    flex: 0 0 auto;
   }
 
-  .exact-title {
-    font-size: 1.45rem;
-  }
-
-  .exact-login-btn {
-    height: 50px;
+  .app-white-sheet {
+    flex: 1 0 auto;
+    padding: 36px 22px 36px 22px;
+    border-radius: 36px 36px 0 0;
   }
 }
