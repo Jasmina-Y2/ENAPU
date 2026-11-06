@@ -1,155 +1,226 @@
 /* ========================================================
-   ESTILOS LOGIN MINIMALISTA (PC & MÓVIL) - SIGEP ENAPU
-   Tema: Postman White & Blue
+   LOGIN ESTILO FIGMA AZUL (PC & MÓVIL) - SIGEP ENAPU
+   Inspirado en el diseño Mobile App Login & Register (Azul)
    ======================================================== */
 
-.login-viewport {
+.blue-login-page {
+  --background: #0c66e4;
+  background: #0c66e4;
   min-height: 100%;
+}
+
+.blue-login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  box-sizing: border-box;
+}
+
+/* ========================================================
+   MODO ESCRITORIO / PC (> 768px)
+   Centra una tarjeta elegante con cabecera azul
+   ======================================================== */
+@media (min-width: 769px) {
+  .blue-login-wrapper {
+    background: #f0f4f9;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+
+  .blue-login-pc-card {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    border-radius: 24px;
+    box-shadow: 0 20px 48px rgba(12, 102, 228, 0.14);
+    overflow: hidden;
+    border: 1px solid rgba(12, 102, 228, 0.12);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .blue-header-section {
+    background: linear-gradient(135deg, #0c66e4 0%, #0052cc 100%);
+    padding: 42px 32px 32px 32px;
+    text-align: center;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .blue-sheet-container {
+    background: #ffffff;
+    padding: 34px 32px 28px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+}
+
+/* ========================================================
+   MODO CELULAR (<= 768px)
+   Cabecera superior azul con hoja curva deslizante blanca
+   ======================================================== */
+@media (max-width: 768px) {
+  .blue-login-wrapper {
+    background: linear-gradient(180deg, #0c66e4 0%, #0052cc 100%);
+    padding: 0;
+  }
+
+  .blue-login-pc-card {
+    width: 100%;
+    min-height: 100vh;
+    border-radius: 0;
+    box-shadow: none;
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .blue-header-section {
+    padding: 48px 24px 32px 24px;
+    text-align: center;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+  }
+
+  .blue-sheet-container {
+    flex: 1;
+    background: #ffffff;
+    border-radius: 28px 28px 0 0;
+    padding: 32px 24px 28px 24px;
+    box-shadow: 0 -8px 25px rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+}
+
+/* Elementos Internos Compartidos */
+.blue-logo-badge {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 32px 16px;
-  box-sizing: border-box;
+  font-size: 30px;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
 }
 
-.login-card {
-  width: 100%;
-  max-width: 420px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  box-shadow: 0 4px 24px rgba(12, 102, 228, 0.06);
-  padding: 38px 30px;
-  box-sizing: border-box;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.login-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 8px 30px rgba(12, 102, 228, 0.08);
-}
-
-.login-brand-header {
-  text-align: center;
-  margin-bottom: 28px;
-}
-
-.login-icon-box {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #0c66e4;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 26px;
-  margin-bottom: 14px;
-}
-
-.login-title {
+.blue-header-title {
   margin: 0 0 6px 0;
-  font-size: 1.45rem;
+  font-size: 1.55rem;
   font-weight: 800;
-  color: #0f172a;
+  color: #ffffff;
   letter-spacing: -0.02em;
 }
 
-.login-subtitle {
-  margin: 0 0 10px 0;
+.blue-header-subtitle {
+  margin: 0;
   font-size: 0.86rem;
-  color: #64748b;
-  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 400;
+  max-width: 300px;
+  line-height: 1.4;
 }
 
-.login-form-group {
+.blue-form-group {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
-.login-input-label {
+.blue-field-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.blue-field-label {
   font-size: 0.82rem;
   font-weight: 600;
   color: #334155;
-  display: block;
-  margin-bottom: 6px;
+  letter-spacing: -0.01em;
 }
 
-.login-input-wrapper {
-  position: relative;
+.blue-input-box {
   display: flex;
   align-items: center;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 0 12px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0 14px;
+  height: 50px;
+  transition: all 0.2s ease;
 }
 
-.login-input-wrapper:focus-within {
+.blue-input-box:focus-within {
   border-color: #0c66e4;
-  box-shadow: 0 0 0 3px rgba(12, 102, 228, 0.12);
+  box-shadow: 0 0 0 3.5px rgba(12, 102, 228, 0.12);
 }
 
-.login-input-icon {
-  color: #64748b;
-  font-size: 18px;
-  margin-right: 8px;
+.blue-input-icon {
+  color: #94a3b8;
+  font-size: 20px;
+  margin-right: 10px;
   flex-shrink: 0;
+  transition: color 0.2s ease;
 }
 
-.login-submit-btn {
+.blue-input-box:focus-within .blue-input-icon {
+  color: #0c66e4;
+}
+
+.blue-native-input {
+  font-size: 0.94rem;
+  color: #0f172a;
+  --padding-start: 0;
+  --padding-end: 0;
+}
+
+.blue-toggle-btn {
+  --padding-start: 0;
+  --padding-end: 0;
+  margin: 0;
+  min-width: 34px;
+  height: 34px;
+}
+
+.blue-submit-btn {
   --background: #0c66e4;
-  --background-hover: #0055cc;
+  --background-hover: #0052cc;
   --background-activated: #0044aa;
-  --border-radius: 10px;
+  --border-radius: 14px;
   margin: 10px 0 0 0;
   font-weight: 700;
-  height: 46px;
-  font-size: 0.95rem;
-  box-shadow: 0 2px 8px rgba(12, 102, 228, 0.22);
+  height: 50px;
+  font-size: 0.98rem;
+  letter-spacing: -0.01em;
+  box-shadow: 0 4px 14px rgba(12, 102, 228, 0.3);
 }
 
-.login-footer-info {
-  margin-top: 26px;
-  text-align: center;
-  padding-top: 20px;
+.blue-footer-meta {
+  margin-top: 28px;
+  padding-top: 18px;
   border-top: 1px solid #f1f5f9;
+  text-align: center;
   font-size: 0.74rem;
   color: #64748b;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-}
-
-/* ========================================================
-   MODO CELULAR (RESPONSIVO EN PANTALLAS PEQUEÑAS)
-   ======================================================== */
-@media (max-width: 600px) {
-  .login-viewport {
-    padding: 20px 16px;
-    align-items: center;
-  }
-
-  .login-card {
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-    padding: 28px 20px;
-    background: #ffffff;
-    border-radius: 14px;
-  }
-
-  .login-title {
-    font-size: 1.35rem;
-  }
-
-  .login-icon-box {
-    width: 48px;
-    height: 48px;
-    font-size: 24px;
-    margin-bottom: 12px;
-  }
 }

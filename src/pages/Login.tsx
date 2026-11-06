@@ -7,7 +7,6 @@ import {
   IonPage,
   IonSpinner,
   IonToast,
-  IonBadge,
 } from '@ionic/react';
 import {
   boatOutline,
@@ -65,91 +64,92 @@ const Login: React.FC = () => {
   };
 
   return (
-    <IonPage>
-      <IonContent fullscreen className="ion-padding" style={{ '--background': '#f8fafc' } as React.CSSProperties}>
-        <div className="login-viewport">
-          <div className="login-card">
-            {/* Encabezado Institucional Minimalista */}
-            <div className="login-brand-header">
-              <div className="login-icon-box">
+    <IonPage className="blue-login-page">
+      <IonContent fullscreen className="ion-no-padding">
+        <div className="blue-login-wrapper">
+          <div className="blue-login-pc-card">
+            {/* 1. Cabecera Azul Superior con Escudo y Título (Idéntico al mockup) */}
+            <div className="blue-header-section">
+              <div className="blue-logo-badge">
                 <IonIcon icon={boatOutline} />
               </div>
-              <h1 className="login-title">SIGEP ENAPU</h1>
-              <p className="login-subtitle">Sistema Integrado de Gestión Portuaria</p>
-              <IonBadge color="primary" style={{ padding: '4px 10px', borderRadius: '6px', fontSize: '0.74rem' }}>
-                Acceso por Roles PostgreSQL
-              </IonBadge>
+              <h1 className="blue-header-title">Sign in to your Account</h1>
+              <p className="blue-header-subtitle">
+                Sistema Integrado de Gestión Portuaria &bull; SIGEP ENAPU
+              </p>
             </div>
 
-            {/* Formulario de Autenticación */}
-            <form onSubmit={handleSubmit}>
-              <div className="login-form-group">
-                {/* Campo Usuario */}
-                <div>
-                  <label className="login-input-label">Usuario o Correo</label>
-                  <div className="login-input-wrapper">
-                    <IonIcon icon={personOutline} className="login-input-icon" />
-                    <IonInput
-                      value={username}
-                      placeholder="Ingrese su usuario o correo"
-                      onIonInput={(e) => setUsername(e.detail.value!)}
-                      style={{ fontSize: '0.92rem', color: '#0f172a' }}
-                      required
-                    />
-                  </div>
-                </div>
-
-                {/* Campo Contraseña */}
-                <div>
-                  <label className="login-input-label">Contraseña</label>
-                  <div className="login-input-wrapper">
-                    <IonIcon icon={lockClosedOutline} className="login-input-icon" />
-                    <IonInput
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      placeholder="Ingrese su contraseña"
-                      onIonInput={(e) => setPassword(e.detail.value!)}
-                      style={{ fontSize: '0.92rem', color: '#0f172a' }}
-                      required
-                    />
-                    <IonButton
-                      fill="clear"
-                      slot="end"
-                      onClick={() => setShowPassword(!showPassword)}
-                      style={{ '--padding-start': '0', '--padding-end': '0', margin: 0, minWidth: '32px' } as React.CSSProperties}
-                    >
-                      <IonIcon
-                        slot="icon-only"
-                        icon={showPassword ? eyeOffOutline : eyeOutline}
-                        style={{ color: '#64748b', fontSize: '18px' }}
+            {/* 2. Hoja Blanca con Formulario Curvado */}
+            <div className="blue-sheet-container">
+              <form onSubmit={handleSubmit}>
+                <div className="blue-form-group">
+                  {/* Campo Usuario */}
+                  <div className="blue-field-block">
+                    <label className="blue-field-label">Email or Username</label>
+                    <div className="blue-input-box">
+                      <IonIcon icon={personOutline} className="blue-input-icon" />
+                      <IonInput
+                        value={username}
+                        placeholder="usuario@enapu.gob.pe"
+                        onIonInput={(e) => setUsername(e.detail.value!)}
+                        className="blue-native-input"
+                        required
                       />
-                    </IonButton>
+                    </div>
                   </div>
+
+                  {/* Campo Contraseña */}
+                  <div className="blue-field-block">
+                    <label className="blue-field-label">Password</label>
+                    <div className="blue-input-box">
+                      <IonIcon icon={lockClosedOutline} className="blue-input-icon" />
+                      <IonInput
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
+                        onIonInput={(e) => setPassword(e.detail.value!)}
+                        className="blue-native-input"
+                        required
+                      />
+                      <IonButton
+                        fill="clear"
+                        slot="end"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="blue-toggle-btn"
+                      >
+                        <IonIcon
+                          slot="icon-only"
+                          icon={showPassword ? eyeOffOutline : eyeOutline}
+                          style={{ color: '#94a3b8', fontSize: '19px' }}
+                        />
+                      </IonButton>
+                    </div>
+                  </div>
+
+                  {/* Botón Principal Azul */}
+                  <IonButton
+                    type="submit"
+                    expand="block"
+                    disabled={loading}
+                    className="blue-submit-btn"
+                  >
+                    {loading ? (
+                      <IonSpinner name="crescent" color="light" />
+                    ) : (
+                      <>
+                        <IonIcon slot="start" icon={logInOutline} />
+                        Log In
+                      </>
+                    )}
+                  </IonButton>
                 </div>
+              </form>
 
-                {/* Botón de Ingreso */}
-                <IonButton
-                  type="submit"
-                  expand="block"
-                  disabled={loading}
-                  className="login-submit-btn"
-                >
-                  {loading ? (
-                    <IonSpinner name="crescent" color="light" />
-                  ) : (
-                    <>
-                      <IonIcon slot="start" icon={logInOutline} />
-                      Iniciar Sesión
-                    </>
-                  )}
-                </IonButton>
+              {/* Pie de Página Institucional */}
+              <div className="blue-footer-meta">
+                <IonIcon icon={shieldCheckmarkOutline} style={{ color: '#0c66e4', fontSize: '15px' }} />
+                Acceso Oficial ENAPU S.A. &bull; Servidor Seguro
               </div>
-            </form>
-
-            {/* Pie de Página Minimalista */}
-            <div className="login-footer-info">
-              <IonIcon icon={shieldCheckmarkOutline} style={{ color: '#0c66e4', fontSize: '15px' }} />
-              Conexión oficial cifrada &bull; ENAPU S.A.
             </div>
           </div>
         </div>
