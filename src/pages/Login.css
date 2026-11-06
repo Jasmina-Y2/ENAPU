@@ -1,359 +1,283 @@
 /* ========================================================
-   DISEÑO EXACTO FIGMA LIGHT BLUE (PC & MÓVIL) - SIGEP ENAPU
-   Fiel a la maqueta Mobile App Login & Register
+   DISEÑO 100% IDÉNTICO FIGMA - EXACT LOGIN SCREEN
+   Fiel milimétricamente a la imagen proporcionada (PC y Móvil)
    ======================================================== */
 
-.figma-login-page {
-  --background: #f8fafc;
-  background: #f8fafc;
+.exact-login-page {
+  --background: #ffffff;
+  background: #ffffff;
 }
 
-.figma-login-wrapper {
+.exact-login-screen {
   min-height: 100vh;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 0%, #dbeafe 0%, #eff6ff 25%, #f8fafc 65%, #f8fafc 100%);
-  padding: 40px 16px;
+  background: radial-gradient(circle at 50% 0%, #cbe0fe 0%, #e2eeff 28%, #f4f8ff 55%, #ffffff 85%);
+  padding: 30px 16px;
   box-sizing: border-box;
 }
 
-/* Contenedor tipo Tarjeta para PC */
-.figma-login-card {
+.exact-login-container {
   width: 100%;
-  max-width: 420px;
-  background: #ffffff;
-  border-radius: 28px;
-  box-shadow: 0 16px 45px rgba(37, 99, 235, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
-  border: 1px solid #e9f0fc;
-  padding: 38px 30px 28px 30px;
-  box-sizing: border-box;
-  animation: figmaCardEntrance 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 390px;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
 }
 
-@keyframes figmaCardEntrance {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* 1. Escudo Superior con Estrella */
-.figma-top-badge-container {
+/* 1. Shield Badge Icon */
+.exact-shield-wrapper {
   display: flex;
   justify-content: center;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 
-.figma-shield-badge {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
+.exact-shield-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #2563eb;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.3);
-  transition: transform 0.2s ease;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
 }
 
-.figma-shield-badge:hover {
-  transform: scale(1.05);
-}
-
-/* 2. Títulos Alineados a la Izquierda */
-.figma-header-group {
+/* 2. Encabezado */
+.exact-header-text {
   text-align: left;
   margin-bottom: 24px;
 }
 
-.figma-title {
+.exact-title {
   font-size: 1.65rem;
-  font-weight: 800;
-  color: #0f172a;
-  letter-spacing: -0.035em;
-  line-height: 1.25;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.025em;
   margin: 0 0 6px 0;
+  line-height: 1.25;
 }
 
-.figma-subtitle {
-  font-size: 0.88rem;
-  color: #64748b;
+.exact-subtitle {
+  font-size: 0.86rem;
+  color: #6b7280;
   margin: 0;
-  line-height: 1.45;
+  line-height: 1.4;
   font-weight: 400;
 }
 
 /* 3. Formulario */
-.figma-form {
+.exact-form {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 14px;
   width: 100%;
 }
 
-.figma-input-wrapper {
+.exact-input-box {
   background: #ffffff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 14px;
-  height: 52px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  height: 50px;
   padding: 0 16px;
   display: flex;
   align-items: center;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-  position: relative;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-sizing: border-box;
 }
 
-.figma-input-wrapper:focus-within {
+.exact-input-box:focus-within {
   border-color: #2563eb;
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
-.figma-native-input {
-  font-size: 0.95rem;
-  color: #0f172a;
-  --padding-start: 0;
-  --padding-end: 0;
-  --placeholder-color: #94a3b8;
-  --placeholder-opacity: 1;
+.exact-input-field {
   width: 100%;
-  font-weight: 500;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.94rem;
+  color: #111827;
+  font-family: inherit;
 }
 
-.figma-password-box {
-  padding-right: 10px;
+.exact-input-field::placeholder {
+  color: #111827;
+  opacity: 0.9;
+  font-weight: 400;
 }
 
-.figma-eye-btn {
+.exact-password-box {
+  padding-right: 12px;
+}
+
+.exact-eye-button {
   background: transparent;
   border: none;
+  outline: none;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
-  border-radius: 8px;
-  transition: background-color 0.15s ease;
+  padding: 4px;
 }
 
-.figma-eye-btn:hover {
-  background: #f1f5f9;
-}
-
-.figma-eye-icon {
-  font-size: 20px;
-  color: #94a3b8;
-}
-
-/* Opciones: Remember me & Forgot Password */
-.figma-options-row {
+/* Fila Remember me & Forgot Password ? */
+.exact-options-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: -2px;
-  margin-bottom: 4px;
+  margin: 2px 0 6px 0;
 }
 
-.figma-remember-me {
+.exact-remember-label {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #64748b;
+  font-size: 0.82rem;
+  color: #6b7280;
   cursor: pointer;
   user-select: none;
-  font-size: 0.84rem;
-  font-weight: 500;
 }
 
-.figma-checkbox {
-  --size: 18px;
-  --checkbox-background-checked: #2563eb;
-  --border-color: #cbd5e1;
-  --border-radius: 5px;
+.exact-native-checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid #d1d5db;
+  accent-color: #2563eb;
+  cursor: pointer;
   margin: 0;
 }
 
-.figma-forgot-pass {
+.exact-forgot-link {
+  font-size: 0.82rem;
   color: #2563eb;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
-  font-size: 0.84rem;
-  transition: color 0.15s ease;
+  cursor: pointer;
 }
 
-.figma-forgot-pass:hover {
-  color: #1d4ed8;
+.exact-forgot-link:hover {
   text-decoration: underline;
 }
 
-/* Botón Principal "Log in" */
-.figma-login-btn {
-  --background: #2563eb;
-  --background-hover: #1d4ed8;
-  --background-activated: #1e40af;
-  --border-radius: 14px;
-  --box-shadow: 0 8px 22px rgba(37, 99, 235, 0.32);
-  height: 52px;
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: -0.01em;
-  margin: 6px 0 0 0;
-  text-transform: none;
-}
-
-/* Separador "Or" */
-.figma-divider {
-  display: flex;
-  align-items: center;
-  margin: 10px 0 6px 0;
-  width: 100%;
-}
-
-.figma-divider-line {
-  flex: 1;
-  height: 1px;
-  background-color: #e2e8f0;
-}
-
-.figma-divider-text {
-  padding: 0 14px;
-  color: #94a3b8;
-  font-size: 0.82rem;
-  font-weight: 500;
-}
-
-/* Botones Sociales (Google y Facebook) */
-.figma-social-btn {
+/* Botón Principal: Log In */
+.exact-login-btn {
   width: 100%;
   height: 50px;
-  border-radius: 14px;
+  border-radius: 12px;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  font-size: 0.96rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.exact-login-btn:hover {
+  background: #1d4ed8;
+}
+
+.exact-login-btn:active {
+  transform: scale(0.99);
+}
+
+/* Separador: Or */
+.exact-divider {
+  display: flex;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.exact-line {
+  flex: 1;
+  height: 1px;
+  background: #e5e7eb;
+}
+
+.exact-or-text {
+  padding: 0 14px;
+  font-size: 0.8rem;
+  color: #9ca3af;
+}
+
+/* Botones Sociales */
+.exact-social-btn {
+  width: 100%;
+  height: 48px;
+  border-radius: 12px;
   background: #ffffff;
-  border: 1.5px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
+  color: #111827;
+  font-size: 0.88rem;
+  font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: #1e293b;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.figma-social-btn:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+.exact-social-btn:hover {
+  background: #f9fafb;
+  border-color: #d1d5db;
 }
 
-.figma-social-icon {
-  font-size: 20px;
-}
-
-.figma-google-icon {
-  color: #ea4335;
-}
-
-.figma-fb-icon {
-  color: #1877f2;
-}
-
-/* 4. Footer y Registro */
-.figma-bottom-signup {
+/* 4. Pie de página */
+.exact-signup-row {
+  margin-top: 26px;
   text-align: center;
-  margin-top: 22px;
-  font-size: 0.85rem;
-  color: #64748b;
-  font-weight: 500;
+  font-size: 0.84rem;
 }
 
-.figma-signup-link {
+.exact-signup-muted {
+  color: #6b7280;
+}
+
+.exact-signup-link {
   color: #2563eb;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   margin-left: 4px;
 }
 
-.figma-signup-link:hover {
+.exact-signup-link:hover {
   text-decoration: underline;
 }
 
-/* Sello Institucional */
-.figma-security-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid #f1f5f9;
-  font-size: 0.74rem;
-  color: #94a3b8;
-  font-weight: 500;
-}
-
-.figma-security-icon {
-  color: #2563eb;
-  font-size: 14px;
-}
-
 /* ========================================================
-   MODO CELULAR (RESPONSIVO EN SMARTPHONES)
-   Exactamente como la pantalla del iPhone en la imagen
+   MODO MÓVIL Y ESCRITORIO
    ======================================================== */
 @media (max-width: 600px) {
-  .figma-login-wrapper {
-    padding: 20px 20px 30px 20px;
+  .exact-login-screen {
+    padding: 24px 20px 32px 20px;
     align-items: flex-start;
-    background: radial-gradient(circle at 50% 0%, #dbeafe 0%, #eff6ff 38%, #ffffff 85%);
   }
 
-  .figma-login-card {
-    border: none;
-    box-shadow: none;
-    background: transparent;
-    padding: 16px 0 20px 0;
-    max-width: 100%;
-    border-radius: 0;
+  .exact-shield-wrapper {
+    margin-top: 10px;
+    margin-bottom: 22px;
   }
+}
 
-  .figma-top-badge-container {
-    margin-bottom: 24px;
-  }
-
-  .figma-shield-badge {
-    width: 50px;
-    height: 50px;
-    border-radius: 14px;
-  }
-
-  .figma-title {
-    font-size: 1.6rem;
-  }
-
-  .figma-subtitle {
-    font-size: 0.85rem;
-  }
-
-  .figma-input-wrapper {
-    height: 50px;
-  }
-
-  .figma-login-btn {
-    height: 50px;
-  }
-
-  .figma-social-btn {
-    height: 48px;
+@media (min-width: 601px) {
+  .exact-login-container {
+    background: #ffffff;
+    border-radius: 24px;
+    padding: 36px 32px;
+    box-shadow: 0 16px 40px rgba(37, 99, 235, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+    border: 1px solid #edf2f7;
   }
 }
