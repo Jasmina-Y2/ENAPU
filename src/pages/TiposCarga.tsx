@@ -17,6 +17,7 @@ import {
   IonSelectOption,
   IonToast,
   IonSpinner,
+  IonPopover,
 } from '@ionic/react';
 import {
   addOutline,
@@ -35,8 +36,13 @@ import {
   saveOutline,
   alertCircleOutline,
   warningOutline,
+  waterOutline,
+  sparklesOutline,
+  ellipsisVertical,
+  eyeOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
+import './TiposCarga.css';
 
 export interface TipoCarga {
   id: number;
@@ -95,9 +101,91 @@ const TiposCarga: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<string>('');
   const [showToast, setShowToast] = useState<boolean>(false);
 
+  // Popover 3 puntitos
+  const [popoverEvent, setPopoverEvent] = useState<any>(null);
+  const [showCargaPopover, setShowCargaPopover] = useState<boolean>(false);
+  const [popoverCarga, setPopoverCarga] = useState<TipoCarga | null>(null);
+
+  const abrirMenuOpciones = (e: React.MouseEvent, carga: TipoCarga) => {
+    e.stopPropagation();
+    setPopoverEvent(e.nativeEvent);
+    setPopoverCarga(carga);
+    setShowCargaPopover(true);
+  };
+
+  const getCargaImage = (codigo: string, esPeligrosa?: boolean) => {
+    const cod = (codigo || '').toUpperCase();
+    if (esPeligrosa || cod === 'PEL') {
+      return 'https://images.unsplash.com/photo-1605371924599-2d0365da1ae0?auto=format&fit=crop&w=800&q=80';
+    }
+    if (cod.includes('CONT')) {
+      return 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=800&q=80';
+    }
+    if (cod.includes('GR-SOL') || cod.includes('SOL')) {
+      return 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=800&q=80';
+    }
+    if (cod.includes('GR-LIQ') || cod.includes('LIQ')) {
+      return 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80';
+    }
+    if (cod.includes('RO-RO') || cod.includes('RO')) {
+      return 'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?auto=format&fit=crop&w=800&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80';
+  };
+
   const notificar = (msg: string) => {
     setToastMessage(msg);
     setShowToast(true);
+  };
+
+  const getCargaVisual = (codigo: string, esPeligrosa?: boolean) => {
+    const cod = (codigo || '').toUpperCase();
+    if (esPeligrosa || cod === 'PEL') {
+      return {
+        icon: warningOutline,
+        themeClass: 'theme-danger',
+        label: 'Carga Peligrosa IMO',
+        badgeClass: 'badge-danger',
+      };
+    }
+    if (cod.includes('CONT')) {
+      return {
+        icon: cubeOutline,
+        themeClass: 'theme-blue',
+        label: 'Contenedores',
+        badgeClass: 'badge-blue',
+      };
+    }
+    if (cod.includes('GR-SOL') || cod.includes('SOL')) {
+      return {
+        icon: layersOutline,
+        themeClass: 'theme-emerald',
+        label: 'Granel Sólido',
+        badgeClass: 'badge-emerald',
+      };
+    }
+    if (cod.includes('GR-LIQ') || cod.includes('LIQ')) {
+      return {
+        icon: waterOutline,
+        themeClass: 'theme-cyan',
+        label: 'Granel Líquido',
+        badgeClass: 'badge-cyan',
+      };
+    }
+    if (cod.includes('RO-RO') || cod.includes('RO')) {
+      return {
+        icon: boatOutline,
+        themeClass: 'theme-indigo',
+        label: 'Rodante (Ro-Ro)',
+        badgeClass: 'badge-indigo',
+      };
+    }
+    return {
+      icon: scaleOutline,
+      themeClass: 'theme-slate',
+      label: 'Carga General / Fracc.',
+      badgeClass: 'badge-slate',
+    };
   };
 
   const mapBackendToTipoCarga = (item: any): TipoCarga => ({
@@ -258,7 +346,7 @@ const TiposCarga: React.FC = () => {
 
   return (
     <IonPage>
-      {/* 1. Header Nativo Minimalista */}
+      {/* 1. Header Nativo con botón "+" a la derecha */}
       <IonHeader className="ion-no-border">
         <IonToolbar>
           <IonButtons slot="start">
@@ -266,198 +354,151 @@ const TiposCarga: React.FC = () => {
           </IonButtons>
           <IonTitle>Tipos de Carga</IonTitle>
           <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
-              SIGEP ENAPU
-            </IonBadge>
+            <button
+              type="button"
+              className="cargas-header-add-btn"
+              onClick={() => setShowCreateModal(true)}
+              title="Registrar nuevo tipo de carga"
+            >
+              <IonIcon icon={addOutline} />
+            </button>
           </IonButtons>
         </IonToolbar>
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
-        <div className="hub-page-header">
-          <div className="hub-title-group">
-            <h1 className="hub-title">Tipos de Carga</h1>
-            <span className="hub-title-count">{tiposCarga.length} Categorías</span>
-          </div>
-
-          <div className="hub-header-actions">
-            <IonSearchbar
-              value={searchTerm}
-              onIonInput={(e) => setSearchTerm(e.detail.value!)}
-              placeholder="Buscar clasificación o unidad..."
-              className="hub-searchbar"
-              debounce={150}
-            />
-
-            <IonButton className="hub-secondary-btn" onClick={() => cargarTiposCarga()}>
-              <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar
-            </IonButton>
-
-            <IonButton className="hub-primary-btn" onClick={() => setShowCreateModal(true)}>
-              <IonIcon slot="start" icon={addOutline} />
-              + Nueva Carga
-            </IonButton>
-          </div>
-        </div>
-
-        {/* 3. Filtros estilo Unity Hub */}
-        <div className="hub-filters-row">
-          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
-            <IonIcon icon={funnelOutline} /> Clasificación:
-          </span>
-          <div
-            className={`hub-filter-chip ${filterCodigo === 'todos' ? 'active' : ''}`}
-            onClick={() => setFilterCodigo('todos')}
-          >
-            Todas ({tiposCarga.length})
-          </div>
-          <div
-            className={`hub-filter-chip ${filterCodigo === 'cont' ? 'active' : ''}`}
-            onClick={() => setFilterCodigo('cont')}
-          >
-            <IonIcon icon={cubeOutline} /> Contenedores
-          </div>
-          <div
-            className={`hub-filter-chip ${filterCodigo === 'gr' ? 'active' : ''}`}
-            onClick={() => setFilterCodigo('gr')}
-          >
-            <IonIcon icon={layersOutline} /> Graneles
-          </div>
-          <div
-            className={`hub-filter-chip ${filterCodigo === 'ro-ro' ? 'active' : ''}`}
-            onClick={() => setFilterCodigo('ro-ro')}
-          >
-            <IonIcon icon={boatOutline} /> Rodante (Ro-Ro)
-          </div>
-          <div
-            className={`hub-filter-chip ${filterCodigo === 'frac' ? 'active' : ''}`}
-            onClick={() => setFilterCodigo('frac')}
-          >
-            <IonIcon icon={scaleOutline} /> Fraccionada
-          </div>
-        </div>
-
-        {/* 4. Métricas Rápidas Operativas (KPIs) */}
-        <div className="min-kpi-grid">
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={cubeOutline} /> Clasificación Oficial
+        <div className="cargas-page-container">
+          {/* Grilla de Cards con Imagen de Fondo y Detalles Estilo iOS */}
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
+              <IonSpinner name="crescent" color="primary" />
+              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Cargando catálogo de carga...</p>
             </div>
-            <div className="min-kpi-value">{tiposCarga.length} Tipos</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Estándar Portuario
+          ) : tiposCarga.length === 0 ? (
+            <div className="cargas-empty-state">
+              <IonIcon icon={cubeOutline} className="cargas-empty-icon" />
+              <h3>No se encontraron tipos de carga</h3>
+              <p>El catálogo se encuentra vacío.</p>
             </div>
-          </div>
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={boatOutline} /> Maniobras SIO
-            </div>
-            <div className="min-kpi-value">100% Homologado</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Factor Estiba
-            </div>
-          </div>
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={shieldCheckmarkOutline} /> Estándar de Manipuleo
-            </div>
-            <div className="min-kpi-value">Norma Portuaria</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Carga General y Granel
-            </div>
-          </div>
-        </div>
+          ) : (
+            <div className="cargas-grid">
+              {tiposCarga.map((c) => {
+                const imgFondo = getCargaImage(c.codigo, c.es_peligrosa);
+                return (
+                  <div
+                    className="carga-ios-card"
+                    key={c.id}
+                    onClick={() => abrirDetalle(c)}
+                    title="Toca para ver ficha técnica detallada"
+                  >
+                    {/* Imagen de fondo / Banner con overlay y 3 puntitos */}
+                    <div
+                      className="carga-card-hero-banner"
+                      style={{ backgroundImage: `url(${imgFondo})` }}
+                    >
+                      <div className="carga-banner-overlay" />
+                      <div className="carga-banner-info">
+                        <h3 className="carga-banner-name">{c.nombre}</h3>
+                      </div>
 
-        {/* 5. Encabezados de Columna estilo Unity Hub */}
-        <div className="hub-list-header">
-          <div className="hub-col-name">Tipo de Carga y Código (Toca para detalles CRUD)</div>
-          <div className="hub-col-meta">Unidad de Medida</div>
-          <div className="hub-col-status">Estado de Catálogo</div>
-          <div className="hub-col-actions"></div>
-        </div>
+                      {/* Botón 3 puntitos para Opciones */}
+                      <button
+                        type="button"
+                        className="carga-card-dots-btn"
+                        onClick={(e) => abrirMenuOpciones(e, c)}
+                        title="Opciones: Ver Ficha, Editar, Eliminar"
+                      >
+                        <IonIcon icon={ellipsisVertical} />
+                      </button>
+                    </div>
 
-        {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
-            <IonSpinner name="crescent" color="primary" />
-            <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Cargando catálogo de carga...</p>
-          </div>
-        ) : filteredCargas.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
-            No se encontraron tipos de carga con el criterio de búsqueda.
-          </div>
-        ) : (
-          <div>
-            {filteredCargas.map((c) => (
-              <div
-                className="hub-item-card"
-                key={c.id}
-                style={{ cursor: 'pointer' }}
-                onClick={() => abrirDetalle(c)}
-                title="Toca para ver ficha o editar tipo de carga"
-              >
-                <div className="hub-item-left">
-                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
-                  <div className="hub-item-icon-box">
-                    <IonIcon icon={cubeOutline} />
-                  </div>
-                  <div className="hub-item-details">
-                    <div className="hub-item-name">{c.nombre}</div>
-                    <div className="hub-item-path">
-                      <IonIcon icon={scaleOutline} style={{ fontSize: '13px' }} />
-                      Código: {c.codigo} &bull; Factor Estiba: {c.factor_estiba} &bull; ID #{c.id}
+                    {/* Tabla de detalles estilo iOS exacto a la imagen */}
+                    <div className="carga-ios-table">
+                      <div className="carga-ios-row">
+                        <span className="carga-ios-label">Tipo de Carga</span>
+                        <span className="carga-ios-value blue">{c.nombre}</span>
+                      </div>
+
+                      <div className="carga-ios-row">
+                        <span className="carga-ios-label">Código / Categoría</span>
+                        <span className="carga-ios-value">{c.codigo}</span>
+                      </div>
+
+                      <div className="carga-ios-row">
+                        <span className="carga-ios-label">Unidad de Medida</span>
+                        <span className="carga-ios-value">{c.unidad_medida}</span>
+                      </div>
+
+                      <div className="carga-ios-row">
+                        <span className="carga-ios-label">Factor de Estiba</span>
+                        <span className="carga-ios-value blue">{c.factor_estiba}</span>
+                      </div>
+
+                      <div className="carga-ios-row">
+                        <span className="carga-ios-label">Estado</span>
+                        <span className={`carga-ios-value ${c.estado === 'Activo' ? 'green' : 'gray'}`}>
+                          {c.estado}
+                        </span>
+                      </div>
+
+                      <div className="carga-ios-row">
+                        <span className="carga-ios-label">Carga Peligrosa (IMO)</span>
+                        <span className={`carga-ios-value ${c.es_peligrosa ? 'danger' : 'blue'}`}>
+                          {c.es_peligrosa ? '⚠️ Sí (IMO Peligrosa)' : 'No (Estándar)'}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
-                <div className="hub-item-right">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    <span className="hub-col-meta">
-                      <span className="min-chip min-chip-blue">
-                        <IonIcon icon={layersOutline} />
-                        {c.unidad_medida}
-                      </span>
-                    </span>
-
-                    <span className="hub-col-status">
-                      <span className={`min-badge ${c.estado === 'Activo' ? 'min-badge-green' : 'min-badge-blue'}`}>
-                        <IonIcon icon={checkmarkCircleOutline} />
-                        {c.estado}
-                      </span>
-                    </span>
-                  </div>
-
-                  <div className="hub-col-actions" style={{ display: 'flex', gap: '4px' }}>
-                    <IonButton
-                      fill="clear"
-                      className="hub-action-btn hub-action-btn-edit"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        abrirEditar(c);
-                      }}
-                      title="Editar tipo de carga"
-                    >
-                      <IonIcon icon={createOutline} />
-                    </IonButton>
-                    <IonButton
-                      fill="clear"
-                      className="hub-action-btn hub-action-btn-delete"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteCarga(c.id);
-                      }}
-                      title="Eliminar tipo de carga"
-                    >
-                      <IonIcon icon={trashOutline} />
-                    </IonButton>
-                  </div>
-                </div>
-              </div>
-            ))}
+        {/* POPOVER 3 PUNTITOS: Eliminar, Editar, Ver Ficha */}
+        <IonPopover
+          isOpen={showCargaPopover}
+          event={popoverEvent}
+          onDidDismiss={() => setShowCargaPopover(false)}
+          arrow={false}
+          className="carga-options-popover"
+        >
+          <div className="carga-popover-menu">
+            <button
+              type="button"
+              className="carga-popover-item"
+              onClick={() => {
+                setShowCargaPopover(false);
+                if (popoverCarga) abrirDetalle(popoverCarga);
+              }}
+            >
+              <IonIcon icon={eyeOutline} />
+              <span>Ver Ficha Técnica</span>
+            </button>
+            <button
+              type="button"
+              className="carga-popover-item"
+              onClick={() => {
+                setShowCargaPopover(false);
+                if (popoverCarga) abrirEditar(popoverCarga);
+              }}
+            >
+              <IonIcon icon={createOutline} />
+              <span>Editar Carga</span>
+            </button>
+            <button
+              type="button"
+              className="carga-popover-item danger"
+              onClick={() => {
+                setShowCargaPopover(false);
+                if (popoverCarga) handleDeleteCarga(popoverCarga.id);
+              }}
+            >
+              <IonIcon icon={trashOutline} />
+              <span>Eliminar</span>
+            </button>
           </div>
-        )}
+        </IonPopover>
 
         {/* 7. MODAL DETALLE DE TIPO DE CARGA */}
         <IonModal

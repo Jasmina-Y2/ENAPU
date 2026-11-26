@@ -18,6 +18,7 @@ import Servicios from './pages/Servicios';
 import Facturas from './pages/Facturas';
 import DetalleFacturas from './pages/DetalleFacturas';
 import Usuarios from './pages/Usuarios';
+import Perfil from './pages/Perfil';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -67,10 +68,13 @@ const AppContent: React.FC = () => {
 
   return (
     <IonSplitPane contentId="main" when={isAuthenticated ? 'lg' : false}>
-      {isAuthenticated && <Menu />}
+      <Menu />
       <IonRouterOutlet id="main">
-        {/* Ruta de Login */}
-        <Route path="/login" element={<Login />} />
+        {/* Ruta de Login: si ya está autenticado redirige automáticamente a /dashboard */}
+        <Route
+          path="/login"
+          element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />}
+        />
 
         {/* Redirección raíz */}
         <Route
@@ -164,6 +168,14 @@ const AppContent: React.FC = () => {
           element={
             <ProtectedRoute path="/usuarios">
               <Usuarios />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/perfil"
+          element={
+            <ProtectedRoute path="/perfil">
+              <Perfil />
             </ProtectedRoute>
           }
         />

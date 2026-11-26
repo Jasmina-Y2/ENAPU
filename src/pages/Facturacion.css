@@ -1,0 +1,327 @@
+/* ==========================================================================
+   FACTURACIÓN Y FINANZAS (SIA) - DISEÑO MINIMALISTA ESTILO WHATSAPP
+   ========================================================================== */
+
+.fact-page-container {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 4px 12px 50px 12px;
+}
+
+/* Cabecera Limpia */
+.fact-clean-header {
+  padding: 10px 0 14px 0;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 16px;
+}
+
+.fact-title-group h1 {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 4px 0;
+  letter-spacing: -0.02em;
+}
+
+.fact-title-group p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #64748b;
+}
+
+/* Toolbar de Filtros con Chips de Estado */
+.fact-toolbar {
+  margin-bottom: 16px;
+}
+
+.fact-chips-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fact-filter-chip {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.fact-filter-chip:hover {
+  border-color: #0c66e4;
+  color: #0c66e4;
+  background: #f8fafc;
+}
+
+.fact-filter-chip.active {
+  background: #0c66e4;
+  border-color: #0c66e4;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(12, 102, 228, 0.22);
+}
+
+.fact-filter-chip.chip-cobrada.active {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+}
+
+.fact-filter-chip.chip-pendiente.active {
+  background: #ea580c;
+  border-color: #ea580c;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.25);
+}
+
+.fact-filter-chip.active .fact-chip-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.fact-chip-count {
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+.fact-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.fact-chip-dot.green {
+  background: #10b981;
+}
+
+.fact-chip-dot.amber {
+  background: #f59e0b;
+}
+
+/* Timeline y Agrupación por Fecha estilo WhatsApp */
+.fact-timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.fact-date-group {
+  margin-bottom: 10px;
+}
+
+.wa-date-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin: 24px 0 14px 0;
+}
+
+.wa-date-divider::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: #e2e8f0;
+  z-index: 1;
+}
+
+.wa-date-badge {
+  position: relative;
+  z-index: 2;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 4px 16px;
+  border-radius: 16px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+/* Stack de Cards Bonitas debajo de la Fecha */
+.fact-cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fact-card-bonito {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: all 0.2s ease;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.fact-card-bonito:hover {
+  border-color: #0c66e4;
+  box-shadow: 0 4px 14px rgba(12, 102, 228, 0.08);
+  transform: translateY(-1px);
+}
+
+/* Lado Izquierdo: Avatar de la Empresa + Cliente y Razón */
+.fact-cb-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+}
+
+.fact-cb-avatar-wrap {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0f172a;
+  border: 1px solid #e2e8f0;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.fact-cb-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fact-cb-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fact-cb-client {
+  font-size: 0.96rem;
+  font-weight: 750;
+  color: #0f172a;
+  margin: 0 0 3px 0;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fact-cb-reason {
+  font-size: 0.81rem;
+  font-weight: 500;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Lado Derecho: Total y Estado */
+.fact-cb-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  gap: 5px;
+}
+
+.fact-cb-total-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.fact-cb-currency {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.fact-cb-amount {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.fact-cb-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 14px;
+  letter-spacing: 0.02em;
+}
+
+.fact-cb-status-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+/* Pagados / Cobrados en color VERDE con check */
+.fact-cb-status.status-cobrada,
+.fact-cb-status.status-pagado,
+.fact-cb-status.status-pagada {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #6ee7b7;
+}
+
+.fact-cb-status.status-cobrada .fact-cb-status-icon,
+.fact-cb-status.status-pagado .fact-cb-status-icon,
+.fact-cb-status.status-pagada .fact-cb-status-icon {
+  color: #10b981;
+}
+
+/* Pendientes en color NARANJA con ícono de espera diferente */
+.fact-cb-status.status-pendiente {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fdba74;
+}
+
+.fact-cb-status.status-pendiente .fact-cb-status-icon {
+  color: #f97316;
+}
+
+@media (max-width: 600px) {
+  .fact-card-bonito {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .fact-cb-right {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 10px;
+  }
+}

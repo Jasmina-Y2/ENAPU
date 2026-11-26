@@ -1,0 +1,366 @@
+/* ========================================================
+   ESTILOS OPERACIONES PORTUARIAS - DISEÑO SOBRIO Y DETALLADO
+   ======================================================== */
+
+.op-page-container {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+/* 1. Cabecera Limpia de Página */
+.op-clean-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 12px 0 18px 0;
+  border-bottom: 1px solid #edf2f7;
+  margin-bottom: 18px;
+}
+
+.op-clean-title-group h1 {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  margin: 0 0 4px 0;
+}
+
+.op-clean-title-group p {
+  font-size: 0.84rem;
+  color: #64748b;
+  margin: 0;
+  font-weight: 500;
+}
+
+.op-clean-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.op-primary-action-btn {
+  background: #0c66e4;
+  color: #ffffff;
+  border: none;
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 1px 3px rgba(12, 102, 228, 0.25);
+  transition: all 0.15s ease;
+}
+
+.op-primary-action-btn:hover {
+  background: #0052cc;
+  box-shadow: 0 4px 10px rgba(12, 102, 228, 0.35);
+}
+
+.op-secondary-action-btn {
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.op-secondary-action-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+/* 2. Barra de Búsqueda */
+.op-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.op-searchbar-wrap {
+  flex: 1;
+  width: 100%;
+}
+
+/* ========================================================
+   3. GRILLA DE CARDS MINIMALISTAS (IDÉNTICO A CONTROL DE NAVES)
+   ======================================================== */
+.op-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.op-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition: all 0.2s ease;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.op-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+/* Cabecera del Card */
+.op-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.op-card-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 4px 0;
+  line-height: 1.3;
+}
+
+.op-card-meta {
+  font-size: 0.76rem;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.op-card-header-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.op-card-muelle {
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.op-card-status {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.op-card-status.status-naranja {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.op-card-status.status-amarillo {
+  background: #fefce8;
+  color: #a16207;
+  border: 1px solid #fde047;
+}
+
+.op-card-status.status-rojo {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+.op-card-status.status-verde {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.op-card-status.status-celeste {
+  background: #f0f9ff;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+/* Cuerpo del Card */
+.op-card-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  padding: 14px 0;
+  margin: 14px 0;
+  border-top: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.op-card-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.op-field-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
+.op-field-value {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.op-field-value.highlight {
+  color: #0c66e4;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.op-field-sub {
+  font-size: 0.76rem;
+  color: #64748b;
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+/* Nota de Muelle Minimalista */
+.op-card-notes {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  color: #475569;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+/* Pie del Card */
+.op-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.op-operator-text {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.op-operator-text strong {
+  color: #334155;
+}
+
+.op-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.op-btn-subtle {
+  background: transparent;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.op-btn-subtle:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.op-btn-subtle.danger:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+/* ==========================================================================
+   FRANJA DE FACTURACIÓN INTEGRADA (OPERACIONES COMPLETADAS)
+   ========================================================================== */
+.op-billing-strip {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.op-billing-strip.is-facturado {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.op-btn-facturar {
+  background: #0c66e4;
+  color: #ffffff;
+  border: 1px solid #0c66e4;
+  padding: 5px 14px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.op-btn-facturar:hover {
+  background: #0052cc;
+}
+
+.op-invoice-status {
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.op-invoice-status.status-cobrada {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.op-invoice-status.status-pendiente {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}

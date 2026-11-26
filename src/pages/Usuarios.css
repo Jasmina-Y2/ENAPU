@@ -1,0 +1,893 @@
+/* ==========================================================================
+   USUARIOS Y ROLES - DISEÑO MINIMALISTA ESTILO POSTMAN / SAAS
+   ========================================================================== */
+
+.users-page-container {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 8px 8px 40px 8px;
+}
+
+/* Botón Agregar (+) en el Header Nativo */
+.users-header-add-btn {
+  background: #0c66e4;
+  border: 1px solid #0c66e4;
+  color: #ffffff;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  margin-right: 8px;
+  transition: all 0.15s ease;
+}
+
+.users-header-add-btn:hover {
+  background: #0055cc;
+  border-color: #0055cc;
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   CARDS MODERNAS ESTILO FIGMA / DRIBBBLE (CON BANNER DEGRADADO Y AVATAR FLOTANTE)
+   ========================================================================== */
+
+.users-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 22px;
+}
+
+.user-modern-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(12, 102, 228, 0.06);
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.user-modern-card:hover {
+  transform: translateY(-3px);
+  border-color: #93c5fd;
+  box-shadow: 0 12px 32px rgba(12, 102, 228, 0.14);
+}
+
+/* 1. Banner Superior con Formas Geométricas Abstractas */
+.user-modern-banner {
+  height: 105px;
+  position: relative;
+  overflow: hidden;
+}
+
+.user-banner-shape {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.user-banner-shape.shape-1 {
+  width: 140px;
+  height: 140px;
+  top: -40px;
+  right: -30px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+}
+
+.user-banner-shape.shape-2 {
+  width: 90px;
+  height: 90px;
+  bottom: -25px;
+  left: 20%;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.user-banner-id-tag {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 12px;
+  letter-spacing: 0.03em;
+}
+
+/* 2. Cuerpo del Card */
+.user-modern-body {
+  padding: 0 20px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+/* Fila Superior con Avatar Flotante y Botón Circular */
+.user-modern-top-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: -36px;
+  margin-bottom: 12px;
+  position: relative;
+  z-index: 2;
+}
+
+.user-modern-avatar-wrap {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  background: #eff6ff;
+  position: relative;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  flex-shrink: 0;
+}
+
+.user-modern-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Punto de Estado Conectado/Inactivo */
+.user-modern-status-dot {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+}
+
+.user-modern-status-dot.status-activo {
+  background: #10b981;
+}
+
+.user-modern-status-dot.status-inactivo {
+  background: #94a3b8;
+}
+
+/* Botón de 3 Puntos Estilo Postman */
+.user-modern-circle-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.user-modern-circle-btn:hover {
+  background: #eff6ff;
+  border-color: #0c66e4;
+  color: #0c66e4;
+  transform: translateY(-1px);
+}
+
+/* Nombres y Rol */
+.user-modern-name-block {
+  margin-bottom: 12px;
+}
+
+.user-modern-name {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 3px 0;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-modern-role-text {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Píldoras de Sedes Asignadas (App Design, Web Design, Figma...) */
+.user-modern-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.user-modern-pill {
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.user-modern-pill.more {
+  background: #eff6ff;
+  color: #0c66e4;
+  font-weight: 700;
+}
+
+/* Bloque de Métricas (3 Columnas con Divisores) */
+.user-modern-metrics {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 12px 6px;
+  border-top: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 16px;
+}
+
+.user-metric-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  flex: 1;
+}
+
+.user-metric-val {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.user-metric-val.status-activo {
+  color: #059669;
+}
+
+.user-metric-val.status-inactivo {
+  color: #64748b;
+}
+
+.user-metric-val.num {
+  color: #0c66e4;
+  font-size: 1rem;
+}
+
+.user-metric-val.alias {
+  font-size: 0.76rem;
+  color: #334155;
+  max-width: 90px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-metric-lbl {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-top: 3px;
+  text-transform: capitalize;
+}
+
+.user-metric-sep {
+  width: 1px;
+  height: 24px;
+  background: #e2e8f0;
+}
+
+/* Botón Principal Estilo Postman Azul */
+.user-modern-bottom-btn {
+  background: #0c66e4;
+  color: #ffffff;
+  border: 1px solid #0c66e4;
+  border-radius: 6px;
+  padding: 9px 16px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 6px rgba(12, 102, 228, 0.25);
+  margin-top: auto;
+}
+
+.user-modern-bottom-btn:hover {
+  background: #0055cc;
+  border-color: #0055cc;
+  box-shadow: 0 4px 12px rgba(12, 102, 228, 0.4);
+  transform: translateY(-1px);
+}
+
+/* Popover de Opciones de Usuario */
+.user-popover-list {
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 190px;
+  background: #ffffff;
+}
+
+.user-popover-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.14s ease;
+  width: 100%;
+}
+
+.user-popover-item ion-icon {
+  font-size: 18px;
+  color: #0c66e4;
+}
+
+.user-popover-item:hover {
+  background: #eff6ff;
+  color: #0c66e4;
+}
+
+.user-popover-item.danger {
+  color: #ef4444;
+}
+
+.user-popover-item.danger ion-icon {
+  color: #ef4444;
+}
+
+.user-popover-item.danger:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.user-card-name {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 2px 0;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-card-email {
+  font-size: 0.78rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.user-badge-role {
+  background: #eff6ff;
+  color: #0c66e4;
+  border: 1px solid #bfdbfe;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.user-badge-status {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+
+.user-badge-status.status-activo {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.user-badge-status.status-inactivo {
+  background: #f8fafc;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+/* Cuerpo del Card */
+.user-card-body {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.user-card-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-field-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 3px;
+}
+
+.user-field-value {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Pie del Card con Acciones */
+.user-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.user-btn-profile-link {
+  background: transparent;
+  border: none;
+  color: #0c66e4;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.user-btn-profile-link:hover {
+  color: #0052cc;
+}
+
+.user-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.user-btn-subtle {
+  background: transparent;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.user-btn-subtle:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.user-btn-subtle.primary:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #0c66e4;
+}
+
+.user-btn-subtle.danger:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+/* ========================================================
+   SEDES CHIPS EN CARD DE USUARIO (MULTI-SEDE)
+   ======================================================== */
+.user-sedes-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.user-sede-chip {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #0c66e4;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: -0.01em;
+}
+
+.user-sede-chip ion-icon {
+  font-size: 13px;
+}
+
+/* ========================================================
+   MODAL DE PERMISOS Y SEDES - POSTMAN AZUL (100% NATIVO)
+   ======================================================== */
+
+/* SECCIÓN 1: SEDES PORTUARIAS ASIGNADAS */
+.sedes-section-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 22px;
+}
+
+.sedes-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.sedes-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sedes-icon-primary {
+  color: #0c66e4;
+  font-size: 20px;
+}
+
+.sedes-title-text {
+  font-weight: 800;
+  font-size: 0.98rem;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.sedes-count-badge {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #0c66e4;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 12px;
+}
+
+.sedes-count-badge.all {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+.sedes-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sedes-action-pill {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0c66e4;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.sedes-action-pill:hover {
+  background: #0c66e4;
+  border-color: #0c66e4;
+  color: #ffffff;
+}
+
+.sedes-action-pill.secondary {
+  color: #64748b;
+  border-color: #e2e8f0;
+}
+
+.sedes-action-pill.secondary:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.sedes-instruction-note {
+  margin: 0 0 14px 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+/* Grilla de Sedes Portuarias */
+.sedes-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.sede-card-item {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  user-select: none;
+}
+
+.sede-card-item:hover {
+  border-color: #93c5fd;
+  background: #f0f7ff;
+  transform: translateY(-1px);
+}
+
+.sede-card-item.selected {
+  background: #eff6ff;
+  border-color: #0c66e4;
+  box-shadow: 0 2px 8px rgba(12, 102, 228, 0.12);
+}
+
+.sede-card-check {
+  font-size: 22px;
+  color: #0c66e4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sede-card-check-empty {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #cbd5e1;
+  border-radius: 5px;
+  background: #ffffff;
+}
+
+.sede-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.sede-card-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.sede-card-item.selected .sede-card-name {
+  color: #0c66e4;
+}
+
+.sede-card-meta {
+  font-size: 0.74rem;
+  color: #64748b;
+}
+
+/* SECCIÓN 2: PRIVILEGIOS POR MÓDULO DE MENÚ */
+.permisos-section-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+
+.permisos-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.permisos-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.permisos-icon-primary {
+  color: #0c66e4;
+  font-size: 20px;
+}
+
+.permisos-title-text {
+  font-weight: 800;
+  font-size: 0.98rem;
+  color: #0f172a;
+}
+
+.permisos-count-pill {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.permisos-bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.permisos-action-pill {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #0c66e4;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.permisos-action-pill:hover {
+  background: #0c66e4;
+  border-color: #0c66e4;
+  color: #ffffff;
+}
+
+.permisos-action-pill.secondary {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #64748b;
+}
+
+.permisos-action-pill.secondary:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+/* Tabla de Permisos con Sticky Header y Scroll Vertical */
+.permisos-table-container {
+  max-height: 380px;
+  overflow-y: auto;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.permisos-table-container::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.permisos-table-container::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+.permisos-table-container::-webkit-scrollbar-thumb:hover {
+  background: #0c66e4;
+}
+
+.permisos-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.permisos-table thead tr th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  padding: 11px 14px;
+  border-bottom: 2px solid #e2e8f0;
+  z-index: 2;
+  box-shadow: 0 1px 0 #e2e8f0;
+}
+
+.permisos-table tbody tr {
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.12s ease;
+}
+
+.permisos-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.permisos-table tbody tr td {
+  padding: 10px 14px;
+}
+
+.permiso-row-title {
+  font-weight: 700;
+  color: #0f172a;
+  font-size: 0.88rem;
+}
+
+.permiso-row-meta {
+  font-size: 0.74rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.permiso-custom-checkbox {
+  width: 17px;
+  height: 17px;
+  accent-color: #0c66e4;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.permiso-custom-checkbox.danger {
+  accent-color: #ef4444;
+}

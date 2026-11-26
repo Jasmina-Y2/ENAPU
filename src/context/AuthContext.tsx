@@ -5,7 +5,9 @@ export type UserRole =
   | 'Administrador'
   | 'Jefe de Terminal'
   | 'Analista de Operaciones y Finanzas'
+  | 'Operador de Muelle'
   | 'Operador'
+  | 'Supervisor'
   | string;
 
 export interface AuthUser {
@@ -15,13 +17,16 @@ export interface AuthUser {
   correo: string;
   rol: UserRole;
   estado: string;
+  id_terminal?: number;
   terminal_nombre?: string;
+  foto_url?: string;
 }
 
 // Mapa de accesos por rol según PostgreSQL
 export const ROLE_PERMISSIONS: Record<string, string[]> = {
   'Administrador': [
     '/dashboard',
+    '/perfil',
     '/terminales',
     '/operaciones',
     '/naves',
@@ -35,6 +40,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   'Jefe de Terminal': [
     '/dashboard',
+    '/perfil',
     '/terminales',
     '/operaciones',
     '/naves',
@@ -44,17 +50,32 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
   ],
   'Analista de Operaciones y Finanzas': [
     '/dashboard',
+    '/perfil',
     '/operaciones',
     '/clientes',
     '/servicios',
     '/facturas',
     '/detalle_factura',
   ],
-  'Operador': [
+  'Operador de Muelle': [
     '/dashboard',
+    '/perfil',
     '/operaciones',
     '/naves',
-    '/tipo_carga',
+    '/estado_operacion',
+  ],
+  'Operador': [
+    '/dashboard',
+    '/perfil',
+    '/operaciones',
+    '/naves',
+    '/estado_operacion',
+  ],
+  'Supervisor': [
+    '/dashboard',
+    '/perfil',
+    '/operaciones',
+    '/naves',
     '/estado_operacion',
   ],
 };
@@ -80,6 +101,7 @@ export const POSTGRES_DEMO_USERS = [
     rol: 'Administrador',
     estado: 'Activo',
     terminal_nombre: 'Gerencia General ENAPU',
+    foto_url: 'https://enapu-deno.llacuagrayce.deno.net/api/upload/file/avatars/user-2-1793938847208.jpg',
   },
   {
     id_usuario: 3,
@@ -121,13 +143,24 @@ export const POSTGRES_DEMO_USERS = [
     estado: 'Activo',
     terminal_nombre: 'Dirección de Finanzas y SIA',
   },
+  {
+    id_usuario: 7,
+    nombre_usuario: 'operador_ilo',
+    clave_hash: 'operador123',
+    nombres_apellidos: 'Marcos R. Quispe Huamán',
+    correo: 'mquispe@enapu.gob.pe',
+    rol: 'Operador de Muelle',
+    estado: 'Activo',
+    terminal_nombre: 'Terminal Portuario de Ilo',
+  },
 ];
 
 interface AuthContextType {
   user: AuthUser | null;
   isAuthenticated: boolean;
-  login: (username: string, password: string) => Promise<{ success: boolean; message: string }>;
+  login: (username: string, password: string) => Promise<{ success: boolean; message: string; user?: AuthUser }>;
   logout: () => void;
+  updateUserPhoto: (foto_url: string) => void;
   hasAccessToRoute: (routePath: string) => boolean;
   allowedRoutes: string[];
 }
@@ -137,6 +170,7 @@ const AuthContext = createContext<AuthContextType>({
   isAuthenticated: false,
   login: async () => ({ success: false, message: '' }),
   logout: () => {},
+  updateUserPhoto: () => {},
   hasAccessToRoute: () => false,
   allowedRoutes: [],
 });
@@ -153,25 +187,76 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
+  const [userMenuPermisos, setUserMenuPermisos] = useState<Record<string, boolean>>({});
+
+  const updateUserPhoto = (foto_url: string) => {
+    setUser((prev) => {
+      if (!prev) return null;
+      const updated = { ...prev, foto_url };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      return updated;
+    });
+  };
+
   useEffect(() => {
     if (user) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+
+      // Sincronizar permisos dinámicos y foto de perfil actualizada desde Neon DB
+      if (user.id_usuario) {
+        fetch(`${ENDPOINTS.MENU}/permisos/${user.id_usuario}`)
+          .then((res) => res.json())
+          .then((json) => {
+            if (json.success && Array.isArray(json.data)) {
+              const map: Record<string, boolean> = {};
+              json.data.forEach((item: any) => {
+                if (item.ruta) {
+                  map[item.ruta] = item.puede_ver !== false;
+                }
+              });
+              setUserMenuPermisos(map);
+            }
+          })
+          .catch(() => {});
+
+        // Refrescar foto_url desde Neon DB para sincronizar entre dispositivos
+        fetch(`${ENDPOINTS.USUARIO}/${user.id_usuario}`)
+          .then((res) => res.json())
+          .then((json) => {
+            if (json.success && json.data?.foto_url && json.data.foto_url !== user.foto_url) {
+              setUser((prev) => {
+                if (!prev) return null;
+                const updated = { ...prev, foto_url: json.data.foto_url };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+                return updated;
+              });
+            }
+          })
+          .catch(() => {});
+      }
     } else {
+      setUserMenuPermisos({});
       localStorage.removeItem(STORAGE_KEY);
     }
-  }, [user]);
+  }, [user?.id_usuario]);
 
   const allowedRoutes = user ? (ROLE_PERMISSIONS[user.rol] || ROLE_PERMISSIONS['Operador']) : [];
 
   const hasAccessToRoute = (routePath: string): boolean => {
     if (!user) return false;
-    // Si la ruta es '/dashboard', todos los usuarios autenticados tienen acceso
-    if (routePath === '/dashboard') return true;
+    // Si la ruta es '/dashboard' o '/perfil', todos los usuarios autenticados tienen acceso
+    if (routePath === '/dashboard' || routePath === '/perfil') return true;
+
+    // Verificar si existen permisos configurados en Neon DB (tabla menu_usuario)
+    if (Object.keys(userMenuPermisos).length > 0 && userMenuPermisos[routePath] !== undefined) {
+      return userMenuPermisos[routePath];
+    }
+
     const permissions = ROLE_PERMISSIONS[user.rol] || ROLE_PERMISSIONS['Operador'];
     return permissions.includes(routePath);
   };
 
-  const login = async (username: string, password: string): Promise<{ success: boolean; message: string }> => {
+  const login = async (username: string, password: string): Promise<{ success: boolean; message: string; user?: AuthUser }> => {
     const cleanUser = username.trim().toLowerCase();
     const cleanPass = password.trim();
 
@@ -190,7 +275,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const json = await response.json();
       if (json.success && json.data) {
         setUser(json.data);
-        return { success: true, message: `Bienvenido(a), ${json.data.nombres_apellidos}` };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(json.data));
+        return { success: true, message: `Bienvenido(a), ${json.data.nombres_apellidos}`, user: json.data };
       }
     } catch {
       // Si la API remota aún no tiene el endpoint /login o falla la red, procedemos con validación local sincronizada
@@ -212,9 +298,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         rol: found.rol,
         estado: found.estado,
         terminal_nombre: found.terminal_nombre,
+        foto_url: (found as any).foto_url || undefined,
       };
       setUser(authData);
-      return { success: true, message: `Bienvenido(a), ${authData.nombres_apellidos}` };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(authData));
+      return { success: true, message: `Bienvenido(a), ${authData.nombres_apellidos}`, user: authData };
     }
 
     return { success: false, message: 'Usuario o contraseña incorrectos. Verifique sus credenciales.' };
@@ -232,6 +320,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!user,
         login,
         logout,
+        updateUserPhoto,
         hasAccessToRoute,
         allowedRoutes,
       }}

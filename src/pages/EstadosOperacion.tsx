@@ -17,6 +17,7 @@ import {
   IonSelectOption,
   IonToast,
   IonSpinner,
+  IonPopover,
 } from '@ionic/react';
 import {
   addOutline,
@@ -34,8 +35,11 @@ import {
   saveOutline,
   readerOutline,
   reorderFourOutline,
+  ellipsisVertical,
+  eyeOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
+import './EstadosOperacion.css';
 
 export interface EstadoOperacion {
   id: number;
@@ -48,10 +52,10 @@ export interface EstadoOperacion {
 
 const estadosDemoIniciales: EstadoOperacion[] = [
   { id: 1, codigo: 'PROG', nombre: 'Programado', descripcion: 'Nave confirmada con hora estimada de arribo (ETA)', orden: 1, estado: 'Activo' },
-  { id: 2, codigo: 'ATR', nombre: 'En Atraque / Amarre', descripcion: 'Maniobra con remolcadores y prácticos en muelle', orden: 2, estado: 'Activo' },
-  { id: 3, codigo: 'OPER', nombre: 'En Operación / Estiba', descripcion: 'Carga, descarga o transferencia de contenedores en curso', orden: 3, estado: 'Activo' },
-  { id: 4, codigo: 'DES', nombre: 'En Desatraque', descripcion: 'Fin de operaciones y zarpe de muelle asignado', orden: 4, estado: 'Activo' },
-  { id: 5, codigo: 'FIN', nombre: 'Completado y Liquidado', descripcion: 'Atención finalizada con registro de tiempos oficiales', orden: 5, estado: 'Activo' },
+  { id: 2, codigo: 'ATR', nombre: 'En Atraque', descripcion: 'Maniobra con remolcadores y prácticos en muelle', orden: 2, estado: 'Activo' },
+  { id: 3, codigo: 'PROC', nombre: 'En Proceso', descripcion: 'Operaciones de carga, descarga y estiba en curso', orden: 3, estado: 'Activo' },
+  { id: 4, codigo: 'COMP', nombre: 'Completado', descripcion: 'Atención y faena portuaria finalizada en muelle', orden: 4, estado: 'Activo' },
+  { id: 5, codigo: 'FAC', nombre: 'Facturado', descripcion: 'Liquidación y facturación comercial emitida por ENAPU', orden: 5, estado: 'Activo' },
 ];
 
 const EstadosOperacion: React.FC = () => {
@@ -89,19 +93,97 @@ const EstadosOperacion: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<string>('');
   const [showToast, setShowToast] = useState<boolean>(false);
 
+  // Popover 3 puntitos
+  const [popoverEvent, setPopoverEvent] = useState<any>(null);
+  const [showEstadoPopover, setShowEstadoPopover] = useState<boolean>(false);
+  const [popoverEstado, setPopoverEstado] = useState<EstadoOperacion | null>(null);
+
+  const abrirMenuOpciones = (e: React.MouseEvent, estado: EstadoOperacion) => {
+    e.stopPropagation();
+    setPopoverEvent(e.nativeEvent);
+    setPopoverEstado(estado);
+    setShowEstadoPopover(true);
+  };
+
+  const getEstadoColor = (codigo: string, orden: number, nombre?: string) => {
+    const cod = (codigo || '').toUpperCase();
+    const nom = (nombre || '').toLowerCase();
+
+    // 1. En Atraque -> YELLOW (Amarillo)
+    if (nom.includes('atraque') || cod.includes('ATR')) {
+      return {
+        background: 'linear-gradient(135deg, #eab308 0%, #ca8a04 100%)',
+        badge: 'En Atraque',
+      };
+    }
+
+    // 2. En Proceso (anteriormente En Operación) -> NARANJA (Orange)
+    if (nom.includes('proceso') || nom.includes('operaci') || cod.includes('PROC') || cod.includes('OPER')) {
+      return {
+        background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+        badge: 'En Proceso',
+      };
+    }
+
+    // 3. Completado -> VERDE (Green)
+    if (nom.includes('completad') || cod.includes('COMP')) {
+      return {
+        background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+        badge: 'Completado',
+      };
+    }
+
+    // 4. Facturado / Liquidado (anteriormente Cancelado) -> CELESTE (Sky Blue)
+    if (
+      nom.includes('facturad') ||
+      nom.includes('liquidad') ||
+      nom.includes('cancelad') ||
+      cod.includes('FAC') ||
+      cod.includes('LIQ') ||
+      cod.includes('CANCEL')
+    ) {
+      return {
+        background: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)',
+        badge: 'Facturado',
+      };
+    }
+
+    // 5. Programado / Arribo (por defecto) -> AZUL POSTMAN
+    return {
+      background: 'linear-gradient(135deg, #0c66e4 0%, #0052cc 100%)',
+      badge: 'Programado',
+    };
+  };
+
   const notificar = (msg: string) => {
     setToastMessage(msg);
     setShowToast(true);
   };
 
-  const mapBackendToEstado = (item: any, index: number): EstadoOperacion => ({
-    id: Number(item.id_estado || item.id),
-    codigo: item.codigo || `F-${item.id_estado || index + 1}`,
-    nombre: item.nombre || 'Fase Operativa',
-    descripcion: item.descripcion || 'Etapa secuencial del ciclo de maniobra marítima',
-    orden: Number(item.orden || index + 1),
-    estado: item.estado || 'Activo',
-  });
+  const mapBackendToEstado = (item: any, index: number): EstadoOperacion => {
+    let rawNombre = item.nombre || 'Fase Operativa';
+    let rawCodigo = item.codigo || `F-${item.id_estado || index + 1}`;
+    let rawDesc = item.descripcion || 'Etapa secuencial del ciclo de maniobra marítima';
+
+    if (/cancelad/i.test(rawNombre)) {
+      rawNombre = 'Facturado';
+      rawCodigo = 'FAC';
+      rawDesc = 'Liquidación y facturación comercial emitida por ENAPU';
+    } else if (/en operaci[oó]n/i.test(rawNombre)) {
+      rawNombre = 'En Proceso';
+      rawCodigo = 'PROC';
+      rawDesc = 'Operaciones de carga, descarga y estiba en curso';
+    }
+
+    return {
+      id: Number(item.id_estado || item.id),
+      codigo: rawCodigo,
+      nombre: rawNombre,
+      descripcion: rawDesc,
+      orden: Number(item.orden || index + 1),
+      estado: item.estado || 'Activo',
+    };
+  };
 
   const cargarEstados = async () => {
     setLoading(true);
@@ -109,6 +191,27 @@ const EstadosOperacion: React.FC = () => {
       const response = await fetch(ENDPOINTS.ESTADO_OPERACION);
       const json = await response.json();
       if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+        json.data.forEach((item: any) => {
+          if (/cancelad/i.test(item.nombre)) {
+            fetch(`${ENDPOINTS.ESTADO_OPERACION}/${item.id_estado || item.id}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                nombre: 'Facturado',
+                descripcion: 'Liquidación y facturación comercial emitida por ENAPU',
+              }),
+            }).catch(() => {});
+          } else if (/en operaci[oó]n/i.test(item.nombre)) {
+            fetch(`${ENDPOINTS.ESTADO_OPERACION}/${item.id_estado || item.id}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                nombre: 'En Proceso',
+                descripcion: 'Operaciones de carga, descarga y estiba en curso',
+              }),
+            }).catch(() => {});
+          }
+        });
         setEstados(json.data.map(mapBackendToEstado));
       }
     } catch {
@@ -252,7 +355,7 @@ const EstadosOperacion: React.FC = () => {
 
   return (
     <IonPage>
-      {/* 1. Header Nativo Minimalista */}
+      {/* 1. Header Nativo con botón "+" a la derecha */}
       <IonHeader className="ion-no-border">
         <IonToolbar>
           <IonButtons slot="start">
@@ -260,180 +363,149 @@ const EstadosOperacion: React.FC = () => {
           </IonButtons>
           <IonTitle>Estados de Operación</IonTitle>
           <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
-              SIGEP ENAPU
-            </IonBadge>
+            <button
+              type="button"
+              className="estados-header-add-btn"
+              onClick={() => setShowCreateModal(true)}
+              title="Registrar nueva fase operativa"
+            >
+              <IonIcon icon={addOutline} />
+            </button>
           </IonButtons>
         </IonToolbar>
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
-        <div className="hub-page-header">
-          <div className="hub-title-group">
-            <h1 className="hub-title">Estados de Operación</h1>
-            <span className="hub-title-count">{estados.length} Fases</span>
-          </div>
-
-          <div className="hub-header-actions">
-            <IonSearchbar
-              value={searchTerm}
-              onIonInput={(e) => setSearchTerm(e.detail.value!)}
-              placeholder="Buscar fases o código..."
-              className="hub-searchbar"
-              debounce={150}
-            />
-
-            <IonButton className="hub-secondary-btn" onClick={() => cargarEstados()}>
-              <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar
-            </IonButton>
-
-            <IonButton className="hub-primary-btn" onClick={() => setShowCreateModal(true)}>
-              <IonIcon slot="start" icon={addOutline} />
-              + Nueva Fase
-            </IonButton>
-          </div>
-        </div>
-
-        {/* 3. Filtros estilo Unity Hub */}
-        <div className="hub-filters-row">
-          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
-            <IonIcon icon={funnelOutline} /> Filtrar:
-          </span>
-          <div
-            className={`hub-filter-chip ${filterOrden === 'todos' ? 'active' : ''}`}
-            onClick={() => setFilterOrden('todos')}
-          >
-            Todas las Fases ({estados.length})
-          </div>
-          <div
-            className={`hub-filter-chip ${filterOrden === 'activos' ? 'active' : ''}`}
-            onClick={() => setFilterOrden('activos')}
-          >
-            <IonIcon icon={checkmarkCircleOutline} /> Solo Fases Activas
-          </div>
-        </div>
-
-        {/* 4. Métricas Rápidas Operativas (KPIs) */}
-        <div className="min-kpi-grid">
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={listOutline} /> Ciclo de Maniobra
+        <div className="estados-page-container">
+          {/* Grilla de Cards con Imagen de Fondo y Detalles Estilo iOS */}
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
+              <IonSpinner name="crescent" color="primary" />
+              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Cargando fases de operación...</p>
             </div>
-            <div className="min-kpi-value">{estados.length} Fases</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Secuencia Oficial
+          ) : estados.length === 0 ? (
+            <div className="estados-empty-state">
+              <IonIcon icon={listOutline} className="estados-empty-icon" />
+              <h3>No se encontraron fases de operación</h3>
+              <p>El catálogo se encuentra vacío.</p>
             </div>
-          </div>
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={shieldCheckmarkOutline} /> Flujo Cronológico SIO
-            </div>
-            <div className="min-kpi-value">100% Trazable</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Tiempos de Atraque
-            </div>
-          </div>
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={shieldCheckmarkOutline} /> Control Operativo
-            </div>
-            <div className="min-kpi-value">Flujo Secuencial</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Bitácora Digital
-            </div>
-          </div>
-        </div>
+          ) : (
+            <div className="estados-grid">
+              {estados.map((e) => {
+                const colorTheme = getEstadoColor(e.codigo, e.orden, e.nombre);
+                return (
+                  <div
+                    className="estado-ios-card"
+                    key={e.id}
+                    onClick={() => abrirDetalle(e)}
+                    title="Toca para ver ficha técnica detallada"
+                  >
+                    {/* Banner con Color de fondo distintivo de la fase */}
+                    <div
+                      className="estado-card-hero-banner"
+                      style={{ background: colorTheme.background }}
+                    >
+                      <div className="estado-banner-info">
+                        <span className="estado-banner-step-pill">{colorTheme.badge}</span>
+                        <h3 className="estado-banner-name">{e.nombre}</h3>
+                      </div>
 
-        {/* 5. Encabezados de Columna estilo Unity Hub */}
-        <div className="hub-list-header">
-          <div className="hub-col-name">Fase Operativa y Descripción (Toca para detalles CRUD)</div>
-          <div className="hub-col-meta">Secuencia Cronológica</div>
-          <div className="hub-col-status">Estado Operativo</div>
-          <div className="hub-col-actions"></div>
-        </div>
+                      {/* Botón 3 puntitos para Opciones */}
+                      <button
+                        type="button"
+                        className="estado-card-dots-btn"
+                        onClick={(evt) => abrirMenuOpciones(evt, e)}
+                        title="Opciones: Ver Ficha, Editar, Eliminar"
+                      >
+                        <IonIcon icon={ellipsisVertical} />
+                      </button>
+                    </div>
 
-        {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
-            <IonSpinner name="crescent" color="primary" />
-            <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Cargando fases de operación...</p>
-          </div>
-        ) : filteredEstados.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
-            No se encontraron fases con el criterio de búsqueda.
-          </div>
-        ) : (
-          <div>
-            {filteredEstados.map((e) => (
-              <div
-                className="hub-item-card"
-                key={e.id}
-                style={{ cursor: 'pointer' }}
-                onClick={() => abrirDetalle(e)}
-                title="Toca para ver ficha o editar fase operativa"
-              >
-                <div className="hub-item-left">
-                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
-                  <div className="hub-item-icon-box">
-                    <IonIcon icon={listOutline} />
-                  </div>
-                  <div className="hub-item-details">
-                    <div className="hub-item-name">{e.nombre}</div>
-                    <div className="hub-item-path">
-                      <IonIcon icon={gitCommitOutline} style={{ fontSize: '13px' }} />
-                      Código: {e.codigo} &bull; {e.descripcion} &bull; ID #{e.id}
+                    {/* Tabla de detalles estilo iOS exacto a la imagen */}
+                    <div className="estado-ios-table">
+                      <div className="estado-ios-row">
+                        <span className="estado-ios-label">Fase Operativa</span>
+                        <span className="estado-ios-value blue">{e.nombre}</span>
+                      </div>
+
+                      <div className="estado-ios-row">
+                        <span className="estado-ios-label">Código Técnico</span>
+                        <span className="estado-ios-value">{e.codigo}</span>
+                      </div>
+
+                      <div className="estado-ios-row">
+                        <span className="estado-ios-label">Secuencia Operativa</span>
+                        <span className="estado-ios-value blue">Paso {e.orden} de {estados.length}</span>
+                      </div>
+
+                      <div className="estado-ios-row">
+                        <span className="estado-ios-label">Estado</span>
+                        <span className={`estado-ios-value ${e.estado === 'Activo' ? 'green' : 'gray'}`}>
+                          {e.estado}
+                        </span>
+                      </div>
+
+                      <div className="estado-ios-row">
+                        <span className="estado-ios-label">Descripción</span>
+                        <span className="estado-ios-value">{e.descripcion}</span>
+                      </div>
+
+                      <div className="estado-ios-row">
+                        <span className="estado-ios-label">Regulación / Sistema</span>
+                        <span className="estado-ios-value blue">SIO / ENAPU Oficial</span>
+                      </div>
                     </div>
                   </div>
-                </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
-                <div className="hub-item-right">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    <span className="hub-col-meta">
-                      <span className="min-chip min-chip-blue">
-                        <IonIcon icon={flagOutline} />
-                        Fase {e.orden} de {estados.length}
-                      </span>
-                    </span>
-
-                    <span className="hub-col-status">
-                      <span className={`min-badge ${e.estado === 'Activo' ? 'min-badge-green' : 'min-badge-blue'}`}>
-                        <IonIcon icon={checkmarkCircleOutline} />
-                        {e.estado}
-                      </span>
-                    </span>
-                  </div>
-
-                  <div className="hub-col-actions" style={{ display: 'flex', gap: '4px' }}>
-                    <IonButton
-                      fill="clear"
-                      className="hub-action-btn hub-action-btn-edit"
-                      onClick={(evt) => {
-                        evt.stopPropagation();
-                        abrirEditar(e);
-                      }}
-                      title="Editar fase"
-                    >
-                      <IonIcon icon={createOutline} />
-                    </IonButton>
-                    <IonButton
-                      fill="clear"
-                      className="hub-action-btn hub-action-btn-delete"
-                      onClick={(evt) => {
-                        evt.stopPropagation();
-                        handleDeleteEstado(e.id);
-                      }}
-                      title="Eliminar fase"
-                    >
-                      <IonIcon icon={trashOutline} />
-                    </IonButton>
-                  </div>
-                </div>
-              </div>
-            ))}
+        {/* POPOVER 3 PUNTITOS: Eliminar, Editar, Ver Ficha */}
+        <IonPopover
+          isOpen={showEstadoPopover}
+          event={popoverEvent}
+          onDidDismiss={() => setShowEstadoPopover(false)}
+          arrow={false}
+          className="estado-options-popover"
+        >
+          <div className="estado-popover-menu">
+            <button
+              type="button"
+              className="estado-popover-item"
+              onClick={() => {
+                setShowEstadoPopover(false);
+                if (popoverEstado) abrirDetalle(popoverEstado);
+              }}
+            >
+              <IonIcon icon={eyeOutline} />
+              <span>Ver Ficha Técnica</span>
+            </button>
+            <button
+              type="button"
+              className="estado-popover-item"
+              onClick={() => {
+                setShowEstadoPopover(false);
+                if (popoverEstado) abrirEditar(popoverEstado);
+              }}
+            >
+              <IonIcon icon={createOutline} />
+              <span>Editar Fase</span>
+            </button>
+            <button
+              type="button"
+              className="estado-popover-item danger"
+              onClick={() => {
+                setShowEstadoPopover(false);
+                if (popoverEstado) handleDeleteEstado(popoverEstado.id);
+              }}
+            >
+              <IonIcon icon={trashOutline} />
+              <span>Eliminar</span>
+            </button>
           </div>
-        )}
+        </IonPopover>
 
         {/* 7. MODAL DETALLE DE ESTADO DE OPERACIÓN */}
         <IonModal

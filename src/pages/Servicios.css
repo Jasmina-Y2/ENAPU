@@ -1,0 +1,474 @@
+/* ========================================================
+   SERVICIOS Y TARIFAS - ESTILO POSTMAN AZUL MINIMALISTA
+   ======================================================== */
+.serv-page-content {
+  --background: #f8fafc;
+}
+
+.serv-page-container {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 18px 20px 40px 20px;
+  box-sizing: border-box;
+}
+
+/* Botón Agregar (+) en el Header */
+.serv-header-add-btn {
+  background: #0c66e4;
+  border: 1px solid #0c66e4;
+  color: #ffffff;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  margin-right: 8px;
+  transition: all 0.15s ease;
+}
+
+.serv-header-add-btn:hover {
+  background: #0055cc;
+  border-color: #0055cc;
+  transform: translateY(-1px);
+}
+
+/* Grilla de Cards Rectangulares de Servicios */
+.serv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+/* Card Individual de Servicio - Formato Rectangular Minimalista */
+.serv-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+
+.serv-card:hover {
+  border-color: #0c66e4;
+  box-shadow: 0 4px 14px rgba(12, 102, 228, 0.1);
+  transform: translateY(-2px);
+}
+
+/* Portada / Imagen Rectangular */
+.serv-card-img-wrap {
+  width: 100%;
+  height: 160px;
+  position: relative;
+  overflow: hidden;
+  background: #0f172a;
+}
+
+.serv-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.serv-card:hover .serv-card-img {
+  transform: scale(1.04);
+}
+
+/* Degradado Scrim sobre la imagen para contraste óptimo */
+.serv-card-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(15, 23, 42, 0.05) 0%,
+    rgba(15, 23, 42, 0.45) 35%,
+    rgba(15, 23, 42, 0.94) 100%
+  );
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+/* Título dentro de la imagen SIN TRUNCATE (completo) */
+.serv-card-title-inside {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+  line-height: 1.35;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  flex: 1;
+  word-break: break-word;
+}
+
+/* Bloque de Precio a la derecha sin background */
+.serv-price-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  flex-shrink: 0;
+  margin-bottom: 2px;
+}
+
+/* Monto en verde brillante sin background */
+.serv-price-monto-green {
+  color: #10b981;
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95);
+  background: none;
+  border: none;
+}
+
+/* Lo que está debajo (unidad/cobro) en color BLANCO sin background */
+.serv-price-unidad-white {
+  color: #ffffff;
+  font-size: 0.73rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin-top: 3px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  background: none;
+  border: none;
+  opacity: 0.95;
+}
+
+/* Barra inferior debajo de la imagen */
+.serv-card-bottom-bar {
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border-top: 1px solid #f1f5f9;
+}
+
+/* Botón Simular Sutil */
+.serv-btn-simular-subtle {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.serv-btn-simular-subtle ion-icon {
+  font-size: 14px;
+  color: #0c66e4;
+}
+
+.serv-btn-simular-subtle:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #0c66e4;
+}
+
+/* Botón Tres Puntos */
+.serv-dots-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #64748b;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.serv-dots-btn:hover {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.serv-btn-ficha:hover {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #94a3b8;
+}
+
+/* ========================================================
+   POPOVER DE ACCIONES (TRES PUNTOS)
+   ======================================================== */
+.serv-popover {
+  --background: #ffffff;
+  --box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  --width: 195px;
+}
+
+.serv-popover-content {
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.serv-popover-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.12s ease;
+}
+
+.serv-popover-item:hover {
+  background: #f1f5f9;
+  color: #0c66e4;
+}
+
+.serv-popover-item.danger {
+  color: #dc2626;
+}
+
+.serv-popover-item.danger:hover {
+  background: #fef2f2;
+}
+
+/* ========================================================
+   MODALES MINIMALISTAS TIPO MUELLE (POSTMAN AZUL)
+   ======================================================== */
+.serv-modal-wrap {
+  padding: 22px 24px;
+  background: #ffffff;
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.serv-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.serv-modal-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.serv-modal-sub {
+  font-size: 0.76rem;
+  color: #64748b;
+  margin: 3px 0 0 0;
+}
+
+.serv-close-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 22px;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.serv-close-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.serv-photo-wrap {
+  width: 100%;
+  height: 160px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  border: 1px solid #e2e8f0;
+}
+
+.serv-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.serv-specs-list {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.serv-spec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  gap: 12px;
+}
+
+.serv-spec-row:last-child {
+  border-bottom: none;
+}
+
+.serv-spec-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.serv-spec-val {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0f172a;
+  text-align: right;
+}
+
+.serv-spec-val.highlight {
+  color: #0c66e4;
+  font-weight: 800;
+}
+
+.serv-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.serv-btn-close {
+  background: #0c66e4;
+  border: 1px solid #0c66e4;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 9px 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  width: 100%;
+}
+
+.serv-btn-close:hover {
+  background: #0055cc;
+  border-color: #0055cc;
+}
+
+/* ========================================================
+   SIMULADOR DE TARIFAS PORTUARIAS
+   ======================================================== */
+.serv-sim-card {
+  background: #f0f7ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 18px;
+}
+
+.serv-sim-input-row {
+  margin-bottom: 14px;
+}
+
+.serv-sim-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0f172a;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.serv-sim-input {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  border: 1px solid #93c5fd;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  box-sizing: border-box;
+}
+
+.serv-sim-chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.serv-sim-chip {
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  color: #0c66e4;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.serv-sim-chip:hover {
+  background: #dbeafe;
+}
+
+.serv-sim-result-box {
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.serv-sim-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.serv-sim-result-row.total {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 8px;
+  margin-top: 4px;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0c66e4;
+}

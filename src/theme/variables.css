@@ -98,7 +98,10 @@ ion-content {
   --color: #0f172a !important;
 }
 
-/* IonSearchbar Minimalista Postman */
+/* IonSearchbar Minimalista Postman - Anulación total de min-height: 60px en modo iOS */
+.sc-ion-searchbar-ios-h,
+ion-searchbar.sc-ion-searchbar-ios-h,
+ion-searchbar.ios,
 ion-searchbar {
   --background: #ffffff !important;
   --color: #0f172a !important;
@@ -107,11 +110,28 @@ ion-searchbar {
   --clear-button-color: #94a3b8 !important;
   --border-radius: 8px !important;
   --box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+  min-height: unset !important;
+  min-height: 0 !important;
+  height: auto;
   padding: 0 !important;
   margin-bottom: 16px !important;
   border: 1px solid #e2e8f0 !important;
   border-radius: 8px !important;
   transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.sc-ion-searchbar-ios-h .searchbar-input-container.sc-ion-searchbar-ios {
+  min-height: unset !important;
+  min-height: 38px !important;
+  height: 38px !important;
+}
+
+.sc-ion-searchbar-ios-h .searchbar-input.sc-ion-searchbar-ios {
+  min-height: unset !important;
+  min-height: 36px !important;
+  height: 36px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
 }
 
 ion-searchbar:focus-within {
@@ -420,7 +440,8 @@ ion-button {
 }
 
 /* Buscador compacto a la derecha estilo Unity Hub Search */
-.hub-searchbar {
+.hub-searchbar,
+.hub-searchbar.sc-ion-searchbar-ios-h {
   --background: #ffffff !important;
   --color: #0f172a !important;
   --placeholder-color: #94a3b8 !important;
@@ -430,6 +451,8 @@ ion-button {
   border: 1px solid #cbd5e1 !important;
   border-radius: 6px !important;
   width: 240px !important;
+  min-height: unset !important;
+  min-height: 0 !important;
   height: 38px !important;
   padding: 0 !important;
   margin: 0 !important;

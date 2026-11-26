@@ -126,7 +126,7 @@ El menú lateral contiene **exactamente los 11 menús** del sistema SIGEP-ENAPU,
 ## Conexión a la API Backend en Producción (Deno Deploy)
 
 La aplicación ya cuenta con el archivo centralizado **[`src/config/api.ts`](src/config/api.ts)** apuntando al servidor desplegado en la nube:
-- **URL Base:** `https://enapu-deno-2gfy4696me2e.llacuagrayce.deno.net/api`
+- **URL Base:** `https://enapu-deno.llacuagrayce.deno.net/api`
 
 ---
 

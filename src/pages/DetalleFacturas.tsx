@@ -35,6 +35,7 @@ import {
   saveOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
+import './Facturacion.css';
 
 export interface DetalleFacturaItem {
   id: number;
@@ -273,187 +274,161 @@ const DetalleFacturas: React.FC = () => {
             <IonMenuButton />
           </IonButtons>
           <IonTitle>Detalle de Facturas</IonTitle>
-          <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
-              SIGEP ENAPU
-            </IonBadge>
-          </IonButtons>
         </IonToolbar>
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
-        <div className="hub-page-header">
-          <div className="hub-title-group">
-            <h1 className="hub-title">Detalle de Facturas</h1>
-            <span className="hub-title-count">{detalles.length} Ítems</span>
-          </div>
-
-          <div className="hub-header-actions">
-            <IonSearchbar
-              value={searchTerm}
-              onIonInput={(e) => setSearchTerm(e.detail.value!)}
-              placeholder="Buscar partida o factura..."
-              className="hub-searchbar"
-              debounce={150}
-            />
-
-            <IonButton className="hub-secondary-btn" onClick={() => cargarDetalles()}>
-              <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar
-            </IonButton>
-
-            <IonButton className="hub-primary-btn" onClick={() => setShowCreateModal(true)}>
-              <IonIcon slot="start" icon={addOutline} />
-              + Agregar Ítem
-            </IonButton>
-          </div>
-        </div>
-
-        {/* 3. Filtros estilo Unity Hub */}
-        <div className="hub-filters-row">
-          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
-            <IonIcon icon={funnelOutline} /> Comprobante:
-          </span>
-          <div
-            className={`hub-filter-chip ${filterFactura === 'todos' ? 'active' : ''}`}
-            onClick={() => setFilterFactura('todos')}
-          >
-            Todos ({detalles.length})
-          </div>
-          <div
-            className={`hub-filter-chip ${filterFactura === 'f001-0004921' ? 'active' : ''}`}
-            onClick={() => setFilterFactura('f001-0004921')}
-          >
-            <IonIcon icon={receiptOutline} /> F001-0004921
-          </div>
-          <div
-            className={`hub-filter-chip ${filterFactura === 'f001-0004922' ? 'active' : ''}`}
-            onClick={() => setFilterFactura('f001-0004922')}
-          >
-            <IonIcon icon={receiptOutline} /> F001-0004922
-          </div>
-        </div>
-
-        {/* 4. Métricas Rápidas Operativas (KPIs) */}
-        <div className="min-kpi-grid">
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={documentTextOutline} /> Ítems Desglosados
+        <div className="fact-page-container">
+          {/* 1. Cabecera Limpia Minimalista */}
+          <div className="fact-clean-header">
+            <div className="fact-title-group">
+              <h1>Detalle de Facturas</h1>
+              <p>Desglose de partidas y liquidación de servicios portuarios ({detalles.length} partidas)</p>
             </div>
-            <div className="min-kpi-value">{detalles.length} Partidas</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Tarificación Auditada
-            </div>
-          </div>
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={receiptOutline} /> Auditoría SIA
-            </div>
-            <div className="min-kpi-value">100% Conciliado</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Comprobantes SUNAT
-            </div>
-          </div>
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={shieldCheckmarkOutline} /> Tarificación
-            </div>
-            <div className="min-kpi-value">Partidas SIA</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Conciliación Oficial
-            </div>
-          </div>
-        </div>
 
-        {/* 5. Encabezados de Columna estilo Unity Hub */}
-        <div className="hub-list-header">
-          <div className="hub-col-name">Servicio Liquidado y Factura (Toca para detalles CRUD)</div>
-          <div className="hub-col-meta">Cantidad / Tarifa</div>
-          <div className="hub-col-status">Subtotal</div>
-          <div className="hub-col-actions"></div>
-        </div>
-
-        {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
-            <IonSpinner name="crescent" color="primary" />
-            <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Cargando partidas de facturas...</p>
-          </div>
-        ) : filteredDetalles.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
-            No se encontraron partidas con el criterio de búsqueda.
-          </div>
-        ) : (
-          <div>
-            {filteredDetalles.map((d) => (
-              <div
-                className="hub-item-card"
-                key={d.id}
-                style={{ cursor: 'pointer' }}
-                onClick={() => abrirDetalle(d)}
-                title="Toca para ver ficha o editar partida"
+            <div className="fact-header-actions">
+              <button
+                type="button"
+                className="fact-secondary-btn"
+                onClick={() => cargarDetalles()}
               >
-                <div className="hub-item-left">
-                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
-                  <div className="hub-item-icon-box">
-                    <IonIcon icon={documentTextOutline} />
+                Actualizar
+              </button>
+              <button
+                type="button"
+                className="fact-primary-btn"
+                onClick={() => setShowCreateModal(true)}
+              >
+                + Agregar Ítem
+              </button>
+            </div>
+          </div>
+
+          {/* 2. Barra de Búsqueda y Filtros Sobrios */}
+          <div className="fact-toolbar">
+            <div className="fact-searchbar-wrap">
+              <IonSearchbar
+                value={searchTerm}
+                onIonInput={(e) => setSearchTerm(e.detail.value!)}
+                placeholder="Buscar partida o comprobante..."
+                style={{ padding: 0 }}
+                debounce={150}
+              />
+            </div>
+
+            <div className="fact-filter-chips">
+              <div
+                className={`fact-filter-chip ${filterFactura === 'todos' ? 'active' : ''}`}
+                onClick={() => setFilterFactura('todos')}
+              >
+                Todos ({detalles.length})
+              </div>
+              <div
+                className={`fact-filter-chip ${filterFactura === 'f001-0004921' ? 'active' : ''}`}
+                onClick={() => setFilterFactura('f001-0004921')}
+              >
+                F001-0004921
+              </div>
+              <div
+                className={`fact-filter-chip ${filterFactura === 'f001-0004922' ? 'active' : ''}`}
+                onClick={() => setFilterFactura('f001-0004922')}
+              >
+                F001-0004922
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Grilla de Cards Minimalistas Unificadas */}
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
+              <IonSpinner name="crescent" color="primary" />
+              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Cargando partidas de facturas...</p>
+            </div>
+          ) : filteredDetalles.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
+              No se encontraron partidas con el criterio de búsqueda.
+            </div>
+          ) : (
+            <div className="fact-grid">
+              {filteredDetalles.map((d) => (
+                <div
+                  className="fact-card"
+                  key={d.id}
+                  onClick={() => abrirDetalle(d)}
+                  title="Toca para ver desglose de partida"
+                >
+                  <div className="fact-card-header">
+                    <div>
+                      <h3 className="fact-card-name">{d.servicio}</h3>
+                      <div className="fact-card-meta">
+                        <span>{d.factura}</span>
+                        <span>&bull;</span>
+                        <span>ID #{d.id}</span>
+                      </div>
+                    </div>
+
+                    <div className="fact-card-status status-auditoria">
+                      Partida SIA
+                    </div>
                   </div>
-                  <div className="hub-item-details">
-                    <div className="hub-item-name">{d.servicio}</div>
-                    <div className="hub-item-path">
-                      <IonIcon icon={receiptOutline} style={{ fontSize: '13px' }} />
-                      Factura: {d.factura} &bull; Cantidad: {d.cantidad} &bull; Unitario: {d.precio_unit} &bull; ID #{d.id}
+
+                  <div className="fact-card-body">
+                    <div className="fact-card-field">
+                      <span className="fact-field-label">Comprobante</span>
+                      <span className="fact-field-value">{d.factura}</span>
+                    </div>
+
+                    <div className="fact-card-field">
+                      <span className="fact-field-label">Cantidad / Base</span>
+                      <span className="fact-field-value">{d.cantidad}</span>
+                    </div>
+
+                    <div className="fact-card-field">
+                      <span className="fact-field-label">Subtotal</span>
+                      <span className="fact-field-value highlight">{d.subtotal}</span>
+                    </div>
+                  </div>
+
+                  <div className="fact-card-footer">
+                    <button
+                      type="button"
+                      className="fact-btn-detail"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        abrirDetalle(d);
+                      }}
+                    >
+                      Ver Detalle &rarr;
+                    </button>
+
+                    <div className="fact-card-actions">
+                      <button
+                        type="button"
+                        className="fact-btn-subtle"
+                        onClick={(evt) => {
+                          evt.stopPropagation();
+                          abrirEditar(d);
+                        }}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="fact-btn-subtle danger"
+                        onClick={(evt) => {
+                          evt.stopPropagation();
+                          handleDeleteDetalle(d.id);
+                        }}
+                      >
+                        Eliminar
+                      </button>
                     </div>
                   </div>
                 </div>
-
-                <div className="hub-item-right">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    <span className="hub-col-meta">
-                      <span className="min-chip min-chip-blue">
-                        <IonIcon icon={layersOutline} />
-                        {d.cantidad}
-                      </span>
-                    </span>
-
-                    <span className="hub-col-status">
-                      <span className="min-badge min-badge-green">
-                        <IonIcon icon={cashOutline} />
-                        {d.subtotal}
-                      </span>
-                    </span>
-                  </div>
-
-                  <div className="hub-col-actions" style={{ display: 'flex', gap: '4px' }}>
-                    <IonButton
-                      fill="clear"
-                      className="hub-action-btn hub-action-btn-edit"
-                      onClick={(evt) => {
-                        evt.stopPropagation();
-                        abrirEditar(d);
-                      }}
-                      title="Editar partida"
-                    >
-                      <IonIcon icon={createOutline} />
-                    </IonButton>
-                    <IonButton
-                      fill="clear"
-                      className="hub-action-btn hub-action-btn-delete"
-                      onClick={(evt) => {
-                        evt.stopPropagation();
-                        handleDeleteDetalle(d.id);
-                      }}
-                      title="Eliminar partida"
-                    >
-                      <IonIcon icon={trashOutline} />
-                    </IonButton>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* 7. MODAL DETALLE DE PARTIDA */}
         <IonModal

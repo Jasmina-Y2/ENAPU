@@ -1,11 +1,20 @@
-/* ==========================================================================
- * Barra Lateral Postman: White & Blue Edition
- * Exactamente 11 menús - Diseño Limpio y Elegante
- * ========================================================================== */
+/* ========================================================
+   MENÚ LATERAL ESTILO CLOUDFLARE EN AZUL ENAPU
+   Fiel a la maqueta: cabecera de cuenta, quick search con Ctrl+K,
+   secciones colapsables con guías de árbol y detalles en azul ENAPU.
+   ======================================================== */
+
+ion-split-pane {
+  --side-width: 295px !important;
+  --side-max-width: 320px !important;
+  --side-min-width: 280px !important;
+}
 
 ion-menu {
   --background: #ffffff;
   border-right: 1px solid #e2e8f0;
+  width: 295px;
+  max-width: 320px;
 }
 
 ion-menu ion-content {
@@ -13,128 +22,360 @@ ion-menu ion-content {
   --color: #0f172a;
 }
 
-/* Encabezado */
-.min-sidebar-header {
-  padding: 24px 20px 20px 20px;
-  border-bottom: 1px solid #e2e8f0;
+.cf-menu-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #ffffff;
+  font-family: inherit;
+}
+
+/* 1. Cabecera Superior: Cuenta de Usuario (Estilo Cloudflare) */
+.cf-account-header {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.cf-account-header:hover {
+  background: #f8fafc;
+}
+
+.cf-account-left {
   display: flex;
   align-items: center;
   gap: 12px;
+  overflow: hidden;
 }
 
-.min-brand-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #0c66e4;
+.cf-account-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
-  box-shadow: 0 2px 6px rgba(12, 102, 228, 0.12);
+  font-weight: 700;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 2px solid #bfdbfe;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.cf-account-avatar img.cf-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cf-avatar-fallback {
+  text-transform: uppercase;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.cf-brand-logo-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
   flex-shrink: 0;
 }
 
-.min-brand-info {
+.cf-account-name-group {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
-.min-brand-title {
-  font-size: 1.05rem;
+.cf-account-name {
+  font-size: 0.88rem;
   font-weight: 700;
   color: #0f172a;
-  margin: 0;
-  letter-spacing: -0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.min-brand-subtitle {
+.cf-account-sub {
   font-size: 0.72rem;
-  color: #64748b;
-  margin: 2px 0 0 0;
-}
-
-/* Contenedor del Menú */
-.min-menu-container {
-  padding: 16px 12px;
-}
-
-.min-menu-caption {
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: #64748b;
-  padding: 0 12px 10px 12px;
-}
-
-.min-nav-list {
-  background: transparent;
-  padding: 0;
-}
-
-/* Ítems del Menú Postman White & Blue */
-.min-nav-item {
-  --background: transparent;
-  --background-hover: #f8fafc;
-  --color: #475569;
-  --border-width: 0;
-  --inner-border-width: 0;
-  --padding-start: 12px;
-  --padding-end: 12px;
-  --min-height: 42px;
-  border-radius: 8px;
-  margin-bottom: 4px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  font-size: 0.88rem;
-  font-weight: 500;
-}
-
-.min-nav-item:hover {
-  --color: #0f172a;
-}
-
-.min-nav-icon {
-  font-size: 19px;
-  color: #64748b;
-  margin-right: 12px;
-  transition: color 0.15s;
-}
-
-.min-nav-label {
-  font-weight: 500;
-}
-
-/* Ítem Seleccionado en Postman Blue */
-.min-nav-item.selected {
-  --background: #eff6ff !important;
-  --color: #0c66e4 !important;
-  border-left: 3px solid #0c66e4 !important;
-  border-radius: 0 8px 8px 0 !important;
-}
-
-.min-nav-item.selected .min-nav-icon {
-  color: #0c66e4 !important;
-}
-
-.min-nav-item.selected .min-nav-label {
+  color: #2563eb;
   font-weight: 600;
 }
 
-/* Footer de la Barra Lateral */
-.min-sidebar-footer {
-  padding: 16px 20px;
-  border-top: 1px solid #e2e8f0;
-  margin-top: 20px;
+.cf-account-arrows {
+  color: #94a3b8;
+  font-size: 14px;
+  flex-shrink: 0;
+  margin-left: 8px;
 }
 
-.min-footer-status {
-  font-size: 0.75rem;
+/* 2. Barra de Búsqueda Rápida con Atajo Ctrl K */
+.cf-search-box-wrapper {
+  padding: 12px 18px 8px 18px;
+}
+
+.cf-quick-search-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  height: 36px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+}
+
+.cf-quick-search-box:focus-within {
+  background: #ffffff;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.cf-search-icon {
+  font-size: 15px;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.cf-quick-search-box:focus-within .cf-search-icon {
+  color: #2563eb;
+}
+
+.cf-search-input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.84rem;
+  color: #0f172a;
+}
+
+.cf-search-input::placeholder {
+  color: #94a3b8;
+}
+
+.cf-kbd-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
   color: #64748b;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  padding: 2px 5px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* 3. Contenedor de Navegación */
+.cf-nav-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 16px 20px 16px;
+}
+
+/* Ítem de Navegación Principal (Account home / Inicio) */
+.cf-nav-item-root {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #334155;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 3px;
+  margin-right: 2px;
+  transition: all 0.15s ease;
+  user-select: none;
+  text-decoration: none;
+}
+
+.cf-nav-item-root:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.cf-nav-item-root.active {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.cf-nav-item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cf-item-icon {
+  font-size: 17px;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.cf-nav-item-root.active .cf-item-icon {
+  color: #1d4ed8;
+}
+
+.cf-nav-item-right {
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-right: 2px;
+}
+
+.cf-chevron-icon {
+  font-size: 14px;
+  color: #94a3b8;
+  transition: transform 0.2s ease;
+}
+
+.cf-chevron-icon.expanded {
+  transform: rotate(90deg);
+}
+
+/* Insignias estilo Cloudflare (New, SIA, SIO) */
+.cf-pill-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 12px;
+}
+
+.cf-badge-blue {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.cf-badge-cyan {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+}
+
+/* Encabezados de Sección (Build, Protect & connect) */
+.cf-section-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #94a3b8;
+  padding: 16px 10px 6px 10px;
+  letter-spacing: -0.01em;
+}
+
+/* 4. Submenús con Línea de Árbol (Tree lines estilo Observability) */
+.cf-tree-sublist {
+  position: relative;
+  margin-left: 18px;
+  margin-right: 8px; /* Margen derecho para no pegarse al borde lateral */
+  padding-left: 12px;
+  border-left: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+  margin-bottom: 6px;
+}
+
+.cf-tree-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  text-decoration: none;
+}
+
+.cf-tree-item:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.cf-tree-item.active {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+/* 5. Pie de Página del Menú (Footer) */
+.cf-sidebar-footer {
+  padding: 12px 18px;
+  border-top: 1px solid #f1f5f9;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cf-footer-btn {
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.cf-footer-btn:hover {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.cf-footer-logout-btn {
+  background: transparent !important;
+  border: none !important;
+  color: #dc2626 !important;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 6px 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+}
+
+.cf-footer-logout-btn ion-icon {
+  font-size: 18px;
+  color: #dc2626 !important;
+}
+
+.cf-footer-logout-btn:hover {
+  background: transparent !important;
+  color: #b91c1c !important;
+  opacity: 0.85;
+}
+
+.cf-footer-logout-btn:hover ion-icon {
+  color: #b91c1c !important;
 }

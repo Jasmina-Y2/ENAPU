@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   IonButtons,
   IonContent,
@@ -35,8 +35,10 @@ import {
   saveOutline,
   calendarOutline,
   documentTextOutline,
+  timeOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
+import './Facturacion.css';
 
 export interface Factura {
   id: number;
@@ -49,14 +51,68 @@ export interface Factura {
   subtotal?: number;
   igv?: number;
   total_num?: number;
+  razon?: string;
 }
 
+// Logotipos y fotos de perfil de empresas navieras y clientes
+const CLIENT_LOGOS: Record<string, string> = {
+  maersk: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=140&q=80',
+  msc: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=140&q=80',
+  mediterranean: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=140&q=80',
+  sudamericana: 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=140&q=80',
+  csav: 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=140&q=80',
+  southern: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=140&q=80',
+  copper: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=140&q=80',
+  chinalco: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=140&q=80',
+  minera: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=140&q=80',
+  cosco: 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=140&q=80',
+  hapag: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=140&q=80',
+};
+
+const getClientLogo = (cliente: string): string => {
+  const c = (cliente || '').toLowerCase();
+  for (const [key, url] of Object.entries(CLIENT_LOGOS)) {
+    if (c.includes(key)) return url;
+  }
+  return 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=140&q=80';
+};
+
+// Formateador de fecha estilo WhatsApp (ej: 12 DE ENERO DE 2026)
+const formatFechaWhatsApp = (dateStr: string): string => {
+  if (!dateStr) return 'FECHA NO REGISTRADA';
+  try {
+    const raw = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
+    const parts = raw.split('-');
+    if (parts.length === 3) {
+      const year = parts[0];
+      const monthIdx = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      const meses = [
+        'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
+        'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
+      ];
+      if (monthIdx >= 0 && monthIdx < 12) {
+        return `${day} DE ${meses[monthIdx]} DE ${year}`;
+      }
+    }
+    const d = new Date(dateStr);
+    if (!isNaN(d.getTime())) {
+      const meses = [
+        'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
+        'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
+      ];
+      return `${d.getDate()} DE ${meses[d.getMonth()]} DE ${d.getFullYear()}`;
+    }
+  } catch {}
+  return dateStr.toUpperCase();
+};
+
 const facturasDemoIniciales: Factura[] = [
-  { id: 1, numero: 'F001-0004921', cliente: 'MAERSK PERU S.A.', fecha_emision: '2026-11-02', total: 'USD 42,500.00', moneda: 'USD', estado: 'Cobrada', subtotal: 36016.95, igv: 6483.05, total_num: 42500 },
-  { id: 2, numero: 'F001-0004922', cliente: 'COMPAÑÍA SUDAMERICANA DE VAPORES S.A.', fecha_emision: '2026-11-03', total: 'USD 38,200.00', moneda: 'USD', estado: 'Pendiente', subtotal: 32372.88, igv: 5827.12, total_num: 38200 },
-  { id: 3, numero: 'F002-0001094', cliente: 'SOUTHERN PERU COPPER CORPORATION', fecha_emision: '2026-11-03', total: 'PEN 95,400.00', moneda: 'PEN', estado: 'Cobrada', subtotal: 80847.46, igv: 14552.54, total_num: 95400 },
-  { id: 4, numero: 'F001-0004923', cliente: 'MEDITERRANEAN SHIPPING COMPANY', fecha_emision: '2026-11-01', total: 'USD 51,800.00', moneda: 'USD', estado: 'Cobrada', subtotal: 43898.31, igv: 7901.69, total_num: 51800 },
-  { id: 5, numero: 'F003-0000854', cliente: 'MINERA CHINALCO PERU S.A.', fecha_emision: '2026-11-03', total: 'USD 27,600.00', moneda: 'USD', estado: 'Pendiente', subtotal: 23389.83, igv: 4210.17, total_num: 27600 },
+  { id: 1, numero: 'F001-0004921', cliente: 'MAERSK PERU S.A.', fecha_emision: '2026-11-04', total: 'USD 42,500.00', moneda: 'USD', estado: 'Cobrada', subtotal: 36016.95, igv: 6483.05, total_num: 42500, razon: 'Servicio de Estiba y Desestiba de Contenedores' },
+  { id: 2, numero: 'F001-0004922', cliente: 'COMPAÑÍA SUDAMERICANA DE VAPORES S.A.', fecha_emision: '2026-11-04', total: 'USD 38,200.00', moneda: 'USD', estado: 'Pendiente', subtotal: 32372.88, igv: 5827.12, total_num: 38200, razon: 'Uso de Muelle y Amarradero Portuario' },
+  { id: 3, numero: 'F002-0001094', cliente: 'SOUTHERN PERU COPPER CORPORATION', fecha_emision: '2026-11-03', total: 'PEN 95,400.00', moneda: 'PEN', estado: 'Cobrada', subtotal: 80847.46, igv: 14552.54, total_num: 95400, razon: 'Embarque y Manipuleo de Concentrado de Cobre' },
+  { id: 4, numero: 'F001-0004923', cliente: 'MEDITERRANEAN SHIPPING COMPANY', fecha_emision: '2026-11-02', total: 'USD 51,800.00', moneda: 'USD', estado: 'Cobrada', subtotal: 43898.31, igv: 7901.69, total_num: 51800, razon: 'Servicio de Remolque y Practicaje de Nave' },
+  { id: 5, numero: 'F003-0000854', cliente: 'MINERA CHINALCO PERU S.A.', fecha_emision: '2026-11-01', total: 'USD 27,600.00', moneda: 'USD', estado: 'Pendiente', subtotal: 23389.83, igv: 4210.17, total_num: 27600, razon: 'Almacenamiento Temporal y Custodia de Carga' },
 ];
 
 const Facturas: React.FC = () => {
@@ -107,6 +163,13 @@ const Facturas: React.FC = () => {
     const igvNum = Number(item.igv || totalNum - subtotalNum);
     const monedaStr = item.moneda || 'USD';
 
+    const razonFactura =
+      item.concepto ||
+      item.razon ||
+      item.descripcion ||
+      item.servicio_descripcion ||
+      (item.id_operacion ? `Operación Portuaria N° ${item.id_operacion}` : 'Servicios Portuarios y Tarifas ENAPU');
+
     return {
       id: Number(item.id_factura || item.id),
       numero: item.serie_numero || item.numero || `F001-${String(item.id_factura).padStart(7, '0')}`,
@@ -118,6 +181,7 @@ const Facturas: React.FC = () => {
       subtotal: subtotalNum,
       igv: igvNum,
       total_num: totalNum,
+      razon: razonFactura,
     };
   };
 
@@ -132,6 +196,19 @@ const Facturas: React.FC = () => {
     } catch {
       // Mantiene datos locales de respaldo
     } finally {
+      const customStr = localStorage.getItem('enapu_facturas_custom');
+      if (customStr) {
+        try {
+          const customList: Factura[] = JSON.parse(customStr);
+          if (Array.isArray(customList) && customList.length > 0) {
+            setFacturas((prev) => {
+              const prevNums = new Set(prev.map((f) => f.numero));
+              const extras = customList.filter((f) => !prevNums.has(f.numero));
+              return [...extras, ...prev];
+            });
+          }
+        } catch {}
+      }
       setLoading(false);
     }
   };
@@ -278,15 +355,61 @@ const Facturas: React.FC = () => {
     }
   };
 
+  const countCobradas = facturas.filter(
+    (f) =>
+      f.estado.toLowerCase() === 'cobrada' ||
+      f.estado.toLowerCase() === 'pagada' ||
+      f.estado.toLowerCase() === 'pagado'
+  ).length;
+  const countPendientes = facturas.filter(
+    (f) => f.estado.toLowerCase() === 'pendiente'
+  ).length;
+
   const filteredFacturas = facturas.filter((f) => {
     const matchesSearch =
-      f.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      f.cliente.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      f.estado.toLowerCase().includes(searchTerm.toLowerCase());
+      (f.cliente && f.cliente.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (f.razon && f.razon.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (f.estado && f.estado.toLowerCase().includes(searchTerm.toLowerCase()));
+
+    const estadoLower = f.estado.toLowerCase();
     const matchesEstado =
-      filterEstado === 'todos' || f.estado.toLowerCase() === filterEstado.toLowerCase();
+      filterEstado === 'todos' ||
+      (filterEstado === 'cobrada' &&
+        (estadoLower === 'cobrada' || estadoLower === 'pagada' || estadoLower === 'pagado')) ||
+      (filterEstado === 'pendiente' && estadoLower === 'pendiente');
+
     return matchesSearch && matchesEstado;
   });
+
+  // Agrupamiento cronológico por fecha estilo WhatsApp
+  const facturasAgrupadasPorFecha = useMemo(() => {
+    const sorted = [...filteredFacturas].sort((a, b) => {
+      const timeA = new Date(a.fecha_emision).getTime() || 0;
+      const timeB = new Date(b.fecha_emision).getTime() || 0;
+      return timeB - timeA;
+    });
+
+    const groups: { fechaKey: string; fechaLabel: string; items: Factura[] }[] = [];
+    const map = new Map<string, Factura[]>();
+
+    for (const f of sorted) {
+      const key = f.fecha_emision ? f.fecha_emision.split('T')[0] : 'sin_fecha';
+      if (!map.has(key)) {
+        map.set(key, []);
+      }
+      map.get(key)!.push(f);
+    }
+
+    for (const [key, items] of map.entries()) {
+      groups.push({
+        fechaKey: key,
+        fechaLabel: formatFechaWhatsApp(key),
+        items,
+      });
+    }
+
+    return groups;
+  }, [filteredFacturas]);
 
   return (
     <IonPage>
@@ -297,187 +420,133 @@ const Facturas: React.FC = () => {
             <IonMenuButton />
           </IonButtons>
           <IonTitle>Facturación Portuaria</IonTitle>
-          <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
-              SIGEP ENAPU
-            </IonBadge>
-          </IonButtons>
         </IonToolbar>
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
-        <div className="hub-page-header">
-          <div className="hub-title-group">
-            <h1 className="hub-title">Facturación Portuaria</h1>
-            <span className="hub-title-count">{facturas.length} Comprobantes</span>
-          </div>
-
-          <div className="hub-header-actions">
-            <IonSearchbar
-              value={searchTerm}
-              onIonInput={(e) => setSearchTerm(e.detail.value!)}
-              placeholder="Buscar factura o cliente..."
-              className="hub-searchbar"
-              debounce={150}
-            />
-
-            <IonButton className="hub-secondary-btn" onClick={() => cargarFacturas()}>
-              <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar
-            </IonButton>
-
-            <IonButton className="hub-primary-btn" onClick={() => setShowCreateModal(true)}>
-              <IonIcon slot="start" icon={addOutline} />
-              + Emitir Factura
-            </IonButton>
-          </div>
-        </div>
-
-        {/* 3. Filtros estilo Unity Hub */}
-        <div className="hub-filters-row">
-          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
-            <IonIcon icon={funnelOutline} /> Estado:
-          </span>
-          <div
-            className={`hub-filter-chip ${filterEstado === 'todos' ? 'active' : ''}`}
-            onClick={() => setFilterEstado('todos')}
-          >
-            Todos ({facturas.length})
-          </div>
-          <div
-            className={`hub-filter-chip ${filterEstado === 'cobrada' ? 'active' : ''}`}
-            onClick={() => setFilterEstado('cobrada')}
-          >
-            <IonIcon icon={checkmarkCircleOutline} /> Cobradas
-          </div>
-          <div
-            className={`hub-filter-chip ${filterEstado === 'pendiente' ? 'active' : ''}`}
-            onClick={() => setFilterEstado('pendiente')}
-          >
-            <IonIcon icon={cashOutline} /> Pendientes
-          </div>
-        </div>
-
-        {/* 4. Métricas Rápidas Operativas (KPIs) */}
-        <div className="min-kpi-grid">
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={receiptOutline} /> Facturación del Mes
-            </div>
-            <div className="min-kpi-value">USD 160,100</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Facturación SIA
+        <div className="fact-page-container">
+          {/* 1. Cabecera Limpia Minimalista sin botones de Actualizar ni Emitir */}
+          <div className="fact-clean-header">
+            <div className="fact-title-group">
+              <h1>Facturación Portuaria</h1>
+              <p>Registro cronológico de liquidaciones de servicios y operaciones portuarias</p>
             </div>
           </div>
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={trendingUpOutline} /> Cobranza Efectiva
-            </div>
-            <div className="min-kpi-value">75% Recaudado</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Conciliado en Banco
-            </div>
-          </div>
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={shieldCheckmarkOutline} /> Control Contable
-            </div>
-            <div className="min-kpi-value">Validez SUNAT</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Liquidaciones SIA
-            </div>
-          </div>
-        </div>
 
-        {/* 5. Encabezados de Columna estilo Unity Hub */}
-        <div className="hub-list-header">
-          <div className="hub-col-name">Comprobante y Cliente Naviero (Toca para detalles CRUD)</div>
-          <div className="hub-col-meta">Importe Total</div>
-          <div className="hub-col-status">Estado de Cobranza</div>
-          <div className="hub-col-actions"></div>
-        </div>
-
-        {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
-            <IonSpinner name="crescent" color="primary" />
-            <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Cargando comprobantes...</p>
-          </div>
-        ) : filteredFacturas.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
-            No se encontraron facturas con el criterio de búsqueda.
-          </div>
-        ) : (
-          <div>
-            {filteredFacturas.map((f) => (
-              <div
-                className="hub-item-card"
-                key={f.id}
-                style={{ cursor: 'pointer' }}
-                onClick={() => abrirDetalle(f)}
-                title="Toca para ver ficha o editar comprobante"
+          {/* 2. Chips de Estado: Todas, Cobradas y Pendientes */}
+          <div className="fact-toolbar">
+            <div className="fact-chips-row">
+              <button
+                type="button"
+                className={`fact-filter-chip ${filterEstado === 'todos' ? 'active' : ''}`}
+                onClick={() => setFilterEstado('todos')}
               >
-                <div className="hub-item-left">
-                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
-                  <div className="hub-item-icon-box">
-                    <IonIcon icon={receiptOutline} />
-                  </div>
-                  <div className="hub-item-details">
-                    <div className="hub-item-name">{f.numero}</div>
-                    <div className="hub-item-path">
-                      <IonIcon icon={businessOutline} style={{ fontSize: '13px' }} />
-                      Cliente: {f.cliente} &bull; Emisión: {f.fecha_emision} &bull; ID #{f.id}
-                    </div>
-                  </div>
-                </div>
+                <span>Todas</span>
+                <span className="fact-chip-count">{facturas.length}</span>
+              </button>
 
-                <div className="hub-item-right">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    <span className="hub-col-meta">
-                      <span className="min-chip min-chip-blue">
-                        <IonIcon icon={cashOutline} />
-                        {f.total}
-                      </span>
-                    </span>
+              <button
+                type="button"
+                className={`fact-filter-chip chip-cobrada ${filterEstado === 'cobrada' ? 'active' : ''}`}
+                onClick={() => setFilterEstado('cobrada')}
+              >
+                <span className="fact-chip-dot green" />
+                <span>Cobradas</span>
+                <span className="fact-chip-count">{countCobradas}</span>
+              </button>
 
-                    <span className="hub-col-status">
-                      <span className={`min-badge ${f.estado === 'Cobrada' ? 'min-badge-green' : 'min-badge-blue'}`}>
-                        <IonIcon icon={checkmarkCircleOutline} />
-                        {f.estado}
-                      </span>
-                    </span>
-                  </div>
-
-                  <div className="hub-col-actions" style={{ display: 'flex', gap: '4px' }}>
-                    <IonButton
-                      fill="clear"
-                      className="hub-action-btn hub-action-btn-edit"
-                      onClick={(evt) => {
-                        evt.stopPropagation();
-                        abrirEditar(f);
-                      }}
-                      title="Editar comprobante"
-                    >
-                      <IonIcon icon={createOutline} />
-                    </IonButton>
-                    <IonButton
-                      fill="clear"
-                      className="hub-action-btn hub-action-btn-delete"
-                      onClick={(evt) => {
-                        evt.stopPropagation();
-                        handleDeleteFactura(f.id);
-                      }}
-                      title="Eliminar comprobante"
-                    >
-                      <IonIcon icon={trashOutline} />
-                    </IonButton>
-                  </div>
-                </div>
-              </div>
-            ))}
+              <button
+                type="button"
+                className={`fact-filter-chip chip-pendiente ${filterEstado === 'pendiente' ? 'active' : ''}`}
+                onClick={() => setFilterEstado('pendiente')}
+              >
+                <span className="fact-chip-dot amber" />
+                <span>Pendientes</span>
+                <span className="fact-chip-count">{countPendientes}</span>
+              </button>
+            </div>
           </div>
-        )}
+
+          {/* 3. Listado Agrupado por Fecha estilo WhatsApp con Cards Bonitas */}
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
+              <IonSpinner name="crescent" color="primary" />
+              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Cargando comprobantes...</p>
+            </div>
+          ) : facturasAgrupadasPorFecha.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
+              No se encontraron comprobantes en esta vista.
+            </div>
+          ) : (
+            <div className="fact-timeline">
+              {facturasAgrupadasPorFecha.map((grupo) => (
+                <div className="fact-date-group" key={grupo.fechaKey}>
+                  {/* Línea divisoria estilo WhatsApp */}
+                  <div className="wa-date-divider">
+                    <span className="wa-date-badge">{grupo.fechaLabel}</span>
+                  </div>
+
+                  {/* Cards Bonitas debajo de la fecha según la base de datos */}
+                  <div className="fact-cards-stack">
+                    {grupo.items.map((f) => {
+                      const logo = getClientLogo(f.cliente);
+                      const isCobrada =
+                        f.estado.toLowerCase() === 'cobrada' ||
+                        f.estado.toLowerCase() === 'pagada' ||
+                        f.estado.toLowerCase() === 'pagado';
+                      const cleanAmount = f.total.replace(/^(USD|PEN)\s*/i, '').trim();
+
+                      return (
+                        <div
+                          className="fact-card-bonito"
+                          key={f.id}
+                          onClick={() => abrirDetalle(f)}
+                          title="Toca para ver comprobante"
+                        >
+                          {/* Lado izquierdo: Foto de perfil de la empresa + Cliente y Razón */}
+                          <div className="fact-cb-left">
+                            <div className="fact-cb-avatar-wrap">
+                              <img
+                                src={logo}
+                                alt={f.cliente}
+                                className="fact-cb-avatar"
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).src =
+                                    'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=140&q=80';
+                                }}
+                              />
+                            </div>
+                            <div className="fact-cb-info">
+                              <h3 className="fact-cb-client">{f.cliente}</h3>
+                              <p className="fact-cb-reason">
+                                {f.razon || 'Servicios Portuarios Integrales ENAPU'}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Lado derecho: Total con Moneda y Estado */}
+                          <div className="fact-cb-right">
+                            <div className="fact-cb-total-wrap">
+                              <span className="fact-cb-currency">{f.moneda}</span>
+                              <span className="fact-cb-amount">{cleanAmount}</span>
+                            </div>
+                            <div className={`fact-cb-status ${isCobrada ? 'status-cobrada' : 'status-pendiente'}`}>
+                              <IonIcon
+                                icon={isCobrada ? checkmarkCircleOutline : timeOutline}
+                                className="fact-cb-status-icon"
+                              />
+                              <span>{f.estado}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* 7. MODAL DETALLE DE FACTURA */}
         <IonModal

@@ -37,6 +37,7 @@ import {
   shieldCheckmarkOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
+import './Naves.css';
 
 interface NaveDemo {
   id: number;
@@ -200,188 +201,149 @@ const Naves: React.FC = () => {
             <IonMenuButton />
           </IonButtons>
           <IonTitle>Control de Naves</IonTitle>
-          <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
-              SIGEP ENAPU
-            </IonBadge>
-          </IonButtons>
         </IonToolbar>
       </IonHeader>
 
       <IonContent fullscreen className="ion-padding">
-        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
-        <div className="hub-page-header">
-          <div className="hub-title-group">
-            <h1 className="hub-title">Control de Naves</h1>
-            <span className="hub-title-count">{naves.length} Buques</span>
-          </div>
-
-          <div className="hub-header-actions">
-            <IonSearchbar
-              value={searchTerm}
-              onIonInput={(e) => setSearchTerm(e.detail.value!)}
-              placeholder="Buscar..."
-              className="hub-searchbar"
-              debounce={150}
-            />
-
-            <IonButton className="hub-secondary-btn" onClick={() => window.location.reload()}>
-              <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar
-            </IonButton>
-
-            <IonButton className="hub-primary-btn" onClick={() => setShowCreateModal(true)}>
-              <IonIcon slot="start" icon={addOutline} />
-              + Nueva Nave
-            </IonButton>
-          </div>
-        </div>
-
-        {/* 3. Filtros estilo Unity Hub ('Editor version v', 'Platform v') */}
-        <div className="hub-filters-row">
-          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
-            <IonIcon icon={funnelOutline} /> Tipo de Buque:
-          </span>
-          <div
-            className={`hub-filter-chip ${filterTipo === 'todos' ? 'active' : ''}`}
-            onClick={() => setFilterTipo('todos')}
-          >
-            Todos ({naves.length})
-          </div>
-          <div
-            className={`hub-filter-chip ${filterTipo === 'portacontenedores' ? 'active' : ''}`}
-            onClick={() => setFilterTipo('portacontenedores')}
-          >
-            <IonIcon icon={boatOutline} /> Portacontenedores
-          </div>
-          <div
-            className={`hub-filter-chip ${filterTipo === 'granelero' ? 'active' : ''}`}
-            onClick={() => setFilterTipo('granelero')}
-          >
-            <IonIcon icon={speedometerOutline} /> Granelero
-          </div>
-          <div
-            className={`hub-filter-chip ${filterTipo === 'fluvial' ? 'active' : ''}`}
-            onClick={() => setFilterTipo('fluvial')}
-          >
-            <IonIcon icon={navigateOutline} /> Fluviales
-          </div>
-        </div>
-
-        {/* 4. Métricas Rápidas Operativas (KPIs) */}
-        <div className="min-kpi-grid">
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={navigateOutline} /> Padrón de Naves
+        <div className="naves-page-container">
+          {/* 1. Cabecera Limpia y Minimalista */}
+          <div className="naves-clean-header">
+            <div className="naves-title-group">
+              <h1>Control de Naves</h1>
+              <p>Padrón de flota marítima y fluvial registrada en ENAPU ({naves.length} buques)</p>
             </div>
-            <div className="min-kpi-value">{naves.length} Buques</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Registro Autorizado
-            </div>
-          </div>
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={speedometerOutline} /> Flota Mayor TRB
-            </div>
-            <div className="min-kpi-value">110,000 TRB</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Tonelaje Registro Bruto
-            </div>
-          </div>
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={shieldCheckmarkOutline} /> Padrón Marítimo
-            </div>
-            <div className="min-kpi-value">Buques IMO</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Certificación Vigente
-            </div>
-          </div>
-        </div>
 
-        {/* 5. Encabezados de Columna estilo Unity Hub */}
-        <div className="hub-list-header">
-          <div className="hub-col-name">Nave / Buque y Matrícula (Toca para opciones CRUD)</div>
-          <div className="hub-col-meta">Bandera / Capacidad</div>
-          <div className="hub-col-status">Estado Operativo</div>
-          <div className="hub-col-actions"></div>
-        </div>
-
-        {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
-        {filteredNaves.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
-            No se encontraron naves con el criterio de búsqueda.
-          </div>
-        ) : (
-          <div>
-            {filteredNaves.map((n) => (
-              <div
-                className="hub-item-card"
-                key={n.id}
-                style={{ cursor: 'pointer' }}
-                onClick={() => abrirDetalle(n)}
-                title="Toca para ver ficha o editar buque"
+            <div className="naves-header-actions">
+              <button
+                type="button"
+                className="naves-secondary-btn"
+                onClick={() => window.location.reload()}
               >
-                <div className="hub-item-left">
-                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
-                  <div className="hub-item-icon-box">
-                    <IonIcon icon={boatOutline} />
-                  </div>
-                  <div className="hub-item-details">
-                    <div className="hub-item-name">{n.nombre}</div>
-                    <div className="hub-item-path">
-                      <IonIcon icon={barcodeOutline} style={{ fontSize: '13px' }} />
-                      {n.imo} &bull; Bandera: {n.bandera} &bull; Capacidad: {n.trb} &bull; ID #{n.id}
+                Actualizar
+              </button>
+              <button
+                type="button"
+                className="naves-primary-btn"
+                onClick={() => setShowCreateModal(true)}
+              >
+                + Nueva Nave
+              </button>
+            </div>
+          </div>
+
+          {/* 2. Barra de Búsqueda y Filtros Sobrios (Sin Iconos) */}
+          <div className="naves-toolbar">
+            <div className="naves-searchbar-wrap">
+              <IonSearchbar
+                value={searchTerm}
+                onIonInput={(e) => setSearchTerm(e.detail.value!)}
+                placeholder="Buscar por nombre, matrícula IMO, tipo o bandera..."
+                style={{ padding: 0 }}
+                debounce={150}
+              />
+            </div>
+
+            <div className="naves-filter-chips">
+              <div
+                className={`naves-filter-chip ${filterTipo === 'todos' ? 'active' : ''}`}
+                onClick={() => setFilterTipo('todos')}
+              >
+                Todos ({naves.length})
+              </div>
+              <div
+                className={`naves-filter-chip ${filterTipo === 'portacontenedores' ? 'active' : ''}`}
+                onClick={() => setFilterTipo('portacontenedores')}
+              >
+                Portacontenedores
+              </div>
+              <div
+                className={`naves-filter-chip ${filterTipo === 'granelero' ? 'active' : ''}`}
+                onClick={() => setFilterTipo('granelero')}
+              >
+                Graneleros
+              </div>
+              <div
+                className={`naves-filter-chip ${filterTipo === 'fluvial' ? 'active' : ''}`}
+                onClick={() => setFilterTipo('fluvial')}
+              >
+                Fluviales
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Grilla de Cards Minimalistas (Sin Iconos y Sin Colores Abrasivos) */}
+          {filteredNaves.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
+              No se encontraron naves con el criterio de búsqueda.
+            </div>
+          ) : (
+            <div className="naves-grid">
+              {filteredNaves.map((n) => (
+                <div
+                  className="nave-card"
+                  key={n.id}
+                  onClick={() => abrirDetalle(n)}
+                  title="Toca para ver ficha técnica"
+                >
+                  <div className="nave-card-header">
+                    <div>
+                      <h3 className="nave-card-name">{n.nombre}</h3>
+                      <div className="nave-card-meta">
+                        <span>{n.imo}</span>
+                        <span>&bull;</span>
+                        <span>ID #{n.id}</span>
+                      </div>
+                    </div>
+
+                    <div className={`nave-card-status ${n.estado === 'Operativo' ? 'status-operativo' : 'status-mantenimiento'}`}>
+                      {n.estado}
                     </div>
                   </div>
-                </div>
 
-                <div className="hub-item-right">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    <span className="hub-col-meta">
-                      <span className="min-chip min-chip-blue">
-                        <IonIcon icon={flagOutline} />
-                        {n.tipo}
-                      </span>
-                    </span>
+                  <div className="nave-card-body">
+                    <div className="nave-card-field">
+                      <span className="nave-field-label">Tipo</span>
+                      <span className="nave-field-value">{n.tipo}</span>
+                    </div>
 
-                    <span className="hub-col-status">
-                      <span className={`min-badge ${n.estado === 'Operativo' ? 'min-badge-green' : 'min-badge-gray'}`}>
-                        <IonIcon icon={checkmarkCircleOutline} />
-                        {n.estado}
-                      </span>
-                    </span>
+                    <div className="nave-card-field">
+                      <span className="nave-field-label">Bandera</span>
+                      <span className="nave-field-value">{n.bandera}</span>
+                    </div>
+
+                    <div className="nave-card-field">
+                      <span className="nave-field-label">Capacidad</span>
+                      <span className="nave-field-value highlight">{n.trb}</span>
+                    </div>
                   </div>
 
-                  <div className="hub-col-actions" style={{ display: 'flex', gap: '4px' }}>
-                    <IonButton
-                      fill="clear"
-                      className="hub-action-btn hub-action-btn-edit"
+                  <div className="nave-card-footer">
+                    <button
+                      type="button"
+                      className="nave-btn-subtle"
                       onClick={(e) => {
                         e.stopPropagation();
                         abrirEditar(n);
                       }}
-                      title="Editar nave"
                     >
-                      <IonIcon icon={createOutline} />
-                    </IonButton>
-                    <IonButton
-                      fill="clear"
-                      className="hub-action-btn hub-action-btn-delete"
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      className="nave-btn-subtle danger"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleDeleteNave(n.id);
                       }}
-                      title="Eliminar nave"
                     >
-                      <IonIcon icon={trashOutline} />
-                    </IonButton>
+                      Eliminar
+                    </button>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* 7. MODAL DETALLE DE NAVE */}
         <IonModal

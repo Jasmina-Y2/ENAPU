@@ -1,209 +1,370 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   IonContent,
   IonIcon,
-  IonItem,
-  IonLabel,
-  IonList,
   IonMenu,
   IonMenuToggle,
 } from '@ionic/react';
 import {
-  speedometerOutline,
-  businessOutline,
+  homeOutline,
   boatOutline,
+  receiptOutline,
+  businessOutline,
   navigateOutline,
   peopleOutline,
   cubeOutline,
   listOutline,
   pricetagsOutline,
-  receiptOutline,
   documentTextOutline,
   personCircleOutline,
-  checkmarkCircleOutline,
+  searchOutline,
+  chevronForwardOutline,
+  chevronDownOutline,
+  swapVerticalOutline,
   logOutOutline,
+  pulseOutline,
+  shieldCheckmarkOutline,
+  settingsOutline,
 } from 'ionicons/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './Menu.css';
 
-interface MenuItem {
-  id: number;
+interface SubMenuItem {
   title: string;
   url: string;
-  icon: string;
+  icon?: string;
+  badge?: string;
 }
-
-// Catálogo maestro de módulos del sistema SIGEP-ENAPU
-const allMenuItems: MenuItem[] = [
-  { id: 1, title: 'Dashboard Gerencial', url: '/dashboard', icon: speedometerOutline },
-  { id: 2, title: 'Terminales Portuarios', url: '/terminales', icon: businessOutline },
-  { id: 3, title: 'Operaciones Portuarias', url: '/operaciones', icon: boatOutline },
-  { id: 4, title: 'Control de Naves', url: '/naves', icon: navigateOutline },
-  { id: 5, title: 'Clientes y Navieras', url: '/clientes', icon: peopleOutline },
-  { id: 6, title: 'Tipos de Carga', url: '/tipo_carga', icon: cubeOutline },
-  { id: 7, title: 'Estados de Operación', url: '/estado_operacion', icon: listOutline },
-  { id: 8, title: 'Servicios y Tarifas', url: '/servicios', icon: pricetagsOutline },
-  { id: 9, title: 'Facturación', url: '/facturas', icon: receiptOutline },
-  { id: 10, title: 'Detalle de Facturas', url: '/detalle_factura', icon: documentTextOutline },
-  { id: 11, title: 'Usuarios y Roles', url: '/usuarios', icon: personCircleOutline },
-];
 
 const Menu: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, logout, hasAccessToRoute } = useAuth();
 
-  // Filtrado de módulos según el rol en PostgreSQL
-  const visibleMenuItems = allMenuItems.filter((item) => hasAccessToRoute(item.url));
+  const [searchTerm, setSearchTerm] = useState('');
+  const [expandOperaciones, setExpandOperaciones] = useState(true);
+  const [expandFinanzas, setExpandFinanzas] = useState(true);
+  const [expandSeguridad, setExpandSeguridad] = useState(true);
+  const [expandConfiguracion, setExpandConfiguracion] = useState(true);
+
+  const isHidden = !isAuthenticated || location.pathname === '/login';
 
   const handleLogout = () => {
     logout();
     navigate('/login', { replace: true });
   };
 
-  // Si no está autenticado o está en la pantalla de login, no mostrar contenido del menú
-  if (!isAuthenticated || location.pathname === '/login') {
-    return null;
-  }
+  // Módulos organizados por áreas funcionales
+  const operacionesItems: SubMenuItem[] = [
+    { title: 'Operaciones Portuarias', url: '/operaciones' },
+  ].filter((i) => hasAccessToRoute(i.url));
+
+  const configuracionItems: SubMenuItem[] = [
+    { title: 'Tipos de Carga', url: '/tipo_carga' },
+    { title: 'Estados de Operación', url: '/estado_operacion' },
+  ].filter((i) => hasAccessToRoute(i.url));
+
+  const finanzasItems: SubMenuItem[] = [
+    { title: 'Servicios y Tarifas', url: '/servicios', badge: 'SIA' },
+    { title: 'Facturación Portuaria', url: '/facturas' },
+  ].filter((i) => hasAccessToRoute(i.url));
+
+  const seguridadItems: SubMenuItem[] = [
+    { title: 'Clientes y Navieras', url: '/clientes' },
+    { title: 'Usuarios y Roles', url: '/usuarios' },
+  ].filter((i) => hasAccessToRoute(i.url));
+
+  const filterItem = (item: SubMenuItem) =>
+    !searchTerm.trim() || item.title.toLowerCase().includes(searchTerm.toLowerCase());
+
+  const filteredOperaciones = operacionesItems.filter(filterItem);
+  const filteredConfiguracion = configuracionItems.filter(
+    (i) =>
+      filterItem(i) ||
+      'configuración'.includes(searchTerm.toLowerCase()) ||
+      'configuracion'.includes(searchTerm.toLowerCase())
+  );
+  const filteredFinanzas = finanzasItems.filter(filterItem);
+  const filteredSeguridad = seguridadItems.filter(filterItem);
 
   return (
-    <IonMenu contentId="main" type="overlay">
+    <IonMenu 
+      contentId="main" 
+      type="overlay" 
+      disabled={isHidden}
+      style={isHidden ? { display: 'none' } : undefined}
+    >
       <IonContent>
-        {/* Encabezado Minimalista de la Barra Lateral */}
-        <div className="min-sidebar-header">
-          <div className="min-brand-avatar">
-            <IonIcon icon={boatOutline} style={{ fontSize: '20px' }} />
-          </div>
-          <div className="min-brand-info">
-            <h2 className="min-brand-title">SIGEP - ENAPU</h2>
-            <p className="min-brand-subtitle">Empresa Nacional de Puertos S.A.</p>
-          </div>
-        </div>
-
-        {/* Tarjeta de Perfil del Usuario Autenticado con Rol de Postgres */}
-        {user && (
-          <div
-            style={{
-              padding: '12px 14px',
-              margin: '0 12px 14px 12px',
-              background: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              borderRadius: '12px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '8px',
-                  background: '#0c66e4',
-                  color: '#ffffff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: '0.9rem',
-                  flexShrink: 0,
-                }}
-              >
-                {user.nombres_apellidos.charAt(0)}
+        {!isHidden && (
+          <div className="cf-menu-wrapper">
+          
+          {/* 1. Cabecera Superior: Usuario y Rol con Avatar (Acceso directo a Perfil) */}
+          <div className="cf-account-header" onClick={() => navigate('/perfil')}>
+            <div className="cf-account-left">
+              <div className="cf-account-avatar">
+                {user?.foto_url ? (
+                  <img src={user.foto_url} alt={user?.nombres_apellidos || 'Avatar'} className="cf-avatar-img" />
+                ) : (
+                  <span className="cf-avatar-fallback">
+                    {user?.nombres_apellidos?.charAt(0)?.toUpperCase() || 'U'}
+                  </span>
+                )}
               </div>
-              <div style={{ overflow: 'hidden' }}>
-                <div
-                  style={{
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    color: '#0f172a',
-                    whiteSpace: 'nowrap',
-                    textOverflow: 'ellipsis',
-                    overflow: 'hidden',
-                  }}
-                  title={user.nombres_apellidos}
-                >
-                  {user.nombres_apellidos}
-                </div>
-                <div style={{ fontSize: '0.74rem', color: '#0c66e4', fontWeight: 600 }}>
-                  {user.rol}
-                </div>
+              <div className="cf-account-name-group">
+                <span className="cf-account-name" title={user?.nombres_apellidos}>
+                  {user?.nombres_apellidos || 'ENAPU S.A.'}
+                </span>
+                <span className="cf-account-sub">
+                  {user?.rol || 'Administrador'} &bull; {user?.terminal_nombre || 'Sede'}
+                </span>
               </div>
             </div>
-            {user.terminal_nombre && (
+            <IonIcon icon={swapVerticalOutline} className="cf-account-arrows" />
+          </div>
+
+          {/* 2. Barra de Búsqueda Rápida (Quick Search con Ctrl K) */}
+          <div className="cf-search-box-wrapper">
+            <div className="cf-quick-search-box">
+              <IonIcon icon={searchOutline} className="cf-search-icon" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Quick search..."
+                className="cf-search-input"
+              />
+              <span className="cf-kbd-badge">Ctrl K</span>
+            </div>
+          </div>
+
+          {/* 3. Cuerpo de Navegación Principal */}
+          <div className="cf-nav-body">
+            
+            {/* Dashboard Principal */}
+            <IonMenuToggle autoHide={false}>
               <div
-                style={{
-                  marginTop: '8px',
-                  fontSize: '0.72rem',
-                  color: '#64748b',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
+                className={`cf-nav-item-root ${location.pathname === '/dashboard' ? 'active' : ''}`}
+                onClick={() => navigate('/dashboard')}
               >
-                <IonIcon icon={businessOutline} />
-                {user.terminal_nombre}
+                <div className="cf-nav-item-left">
+                  <IonIcon icon={homeOutline} className="cf-item-icon" />
+                  <span>Dashboard</span>
+                </div>
               </div>
+            </IonMenuToggle>
+
+            {/* Mi Perfil (Accesible para todos los usuarios) */}
+            <IonMenuToggle autoHide={false}>
+              <div
+                className={`cf-nav-item-root ${location.pathname === '/perfil' ? 'active' : ''}`}
+                onClick={() => navigate('/perfil')}
+              >
+                <div className="cf-nav-item-left">
+                  <IonIcon icon={personCircleOutline} className="cf-item-icon" />
+                  <span>Mi Perfil</span>
+                </div>
+              </div>
+            </IonMenuToggle>
+
+            {/* Terminales Portuarios (Ubicado directamente debajo de Mi Perfil) */}
+            {hasAccessToRoute('/terminales') && (!searchTerm.trim() || 'terminales portuarios'.includes(searchTerm.toLowerCase())) && (
+              <IonMenuToggle autoHide={false}>
+                <div
+                  className={`cf-nav-item-root ${location.pathname === '/terminales' ? 'active' : ''}`}
+                  onClick={() => navigate('/terminales')}
+                >
+                  <div className="cf-nav-item-left">
+                    <IonIcon icon={businessOutline} className="cf-item-icon" />
+                    <span>Terminales Portuarios</span>
+                  </div>
+                </div>
+              </IonMenuToggle>
             )}
+
+            {/* SECCIÓN 1: OPERACIONES PORTUARIAS (SIO) con sub-lista de árbol */}
+            {filteredOperaciones.length > 0 && (
+              <>
+                <div
+                  className="cf-nav-item-root"
+                  onClick={() => setExpandOperaciones(!expandOperaciones)}
+                  style={{ marginTop: '4px' }}
+                >
+                  <div className="cf-nav-item-left">
+                    <IonIcon icon={pulseOutline} className="cf-item-icon" />
+                    <span>Operaciones (SIO)</span>
+                  </div>
+                  <div className="cf-nav-item-right">
+                    <IonIcon
+                      icon={chevronDownOutline}
+                      className={`cf-chevron-icon ${expandOperaciones ? 'expanded' : ''}`}
+                    />
+                  </div>
+                </div>
+
+                {expandOperaciones && (
+                  <div className="cf-tree-sublist">
+                    {filteredOperaciones.map((sub) => {
+                      const isSel = location.pathname === sub.url;
+                      return (
+                        <IonMenuToggle key={sub.url} autoHide={false}>
+                          <div
+                            className={`cf-tree-item ${isSel ? 'active' : ''}`}
+                            onClick={() => navigate(sub.url)}
+                          >
+                            <span>{sub.title}</span>
+                            <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
+                          </div>
+                        </IonMenuToggle>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* SECCIÓN 2: FINANZAS Y TARIFAS (SIA) */}
+            {filteredFinanzas.length > 0 && (
+              <>
+                <div className="cf-section-label">Finanzas y Facturación</div>
+
+                <div
+                  className="cf-nav-item-root"
+                  onClick={() => setExpandFinanzas(!expandFinanzas)}
+                >
+                  <div className="cf-nav-item-left">
+                    <IonIcon icon={receiptOutline} className="cf-item-icon" />
+                    <span>Facturación (SIA)</span>
+                  </div>
+                  <div className="cf-nav-item-right">
+                    <IonIcon
+                      icon={chevronDownOutline}
+                      className={`cf-chevron-icon ${expandFinanzas ? 'expanded' : ''}`}
+                    />
+                  </div>
+                </div>
+
+                {expandFinanzas && (
+                  <div className="cf-tree-sublist">
+                    {filteredFinanzas.map((sub) => {
+                      const isSel = location.pathname === sub.url;
+                      return (
+                        <IonMenuToggle key={sub.url} autoHide={false}>
+                          <div
+                            className={`cf-tree-item ${isSel ? 'active' : ''}`}
+                            onClick={() => navigate(sub.url)}
+                          >
+                            <span>{sub.title}</span>
+                            <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
+                          </div>
+                        </IonMenuToggle>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* SECCIÓN 3: COMERCIAL Y SEGURIDAD */}
+            {filteredSeguridad.length > 0 && (
+              <>
+                <div className="cf-section-label">Comercial y Seguridad</div>
+
+                <div
+                  className="cf-nav-item-root"
+                  onClick={() => setExpandSeguridad(!expandSeguridad)}
+                >
+                  <div className="cf-nav-item-left">
+                    <IonIcon icon={shieldCheckmarkOutline} className="cf-item-icon" />
+                    <span>Seguridad y Roles</span>
+                  </div>
+                  <div className="cf-nav-item-right">
+                    <IonIcon
+                      icon={chevronDownOutline}
+                      className={`cf-chevron-icon ${expandSeguridad ? 'expanded' : ''}`}
+                    />
+                  </div>
+                </div>
+
+                {expandSeguridad && (
+                  <div className="cf-tree-sublist">
+                    {filteredSeguridad.map((sub) => {
+                      const isSel = location.pathname === sub.url;
+                      return (
+                        <IonMenuToggle key={sub.url} autoHide={false}>
+                          <div
+                            className={`cf-tree-item ${isSel ? 'active' : ''}`}
+                            onClick={() => navigate(sub.url)}
+                          >
+                            <span>{sub.title}</span>
+                            <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
+                          </div>
+                        </IonMenuToggle>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* SECCIÓN 4: CONFIGURACIÓN (PADRE CON TIPOS DE CARGA Y ESTADOS DE OPERACIÓN) */}
+            {filteredConfiguracion.length > 0 && (
+              <>
+                <div className="cf-section-label">Configuración</div>
+
+                <div
+                  className="cf-nav-item-root"
+                  onClick={() => setExpandConfiguracion(!expandConfiguracion)}
+                >
+                  <div className="cf-nav-item-left">
+                    <IonIcon icon={settingsOutline} className="cf-item-icon" />
+                    <span>Configuración</span>
+                  </div>
+                  <div className="cf-nav-item-right">
+                    <IonIcon
+                      icon={chevronDownOutline}
+                      className={`cf-chevron-icon ${expandConfiguracion ? 'expanded' : ''}`}
+                    />
+                  </div>
+                </div>
+
+                {expandConfiguracion && (
+                  <div className="cf-tree-sublist">
+                    {filteredConfiguracion.map((sub) => {
+                      const isSel = location.pathname === sub.url;
+                      return (
+                        <IonMenuToggle key={sub.url} autoHide={false}>
+                          <div
+                            className={`cf-tree-item ${isSel ? 'active' : ''}`}
+                            onClick={() => navigate(sub.url)}
+                          >
+                            <span>{sub.title}</span>
+                            <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
+                          </div>
+                        </IonMenuToggle>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
           </div>
+
+          {/* 4. Footer Minimalista con Cierre de Sesión en Rojo */}
+          <div className="cf-sidebar-footer">
+            <button
+              type="button"
+              className="cf-footer-btn cf-footer-logout-btn"
+              onClick={handleLogout}
+            >
+              <IonIcon icon={logOutOutline} />
+              <span>Cerrar Sesión</span>
+            </button>
+          </div>
+
+        </div>
         )}
-
-        {/* LISTA DE MÓDULOS PERMITIDOS SEGÚN EL ROL DE POSTGRES */}
-        <div className="min-menu-container">
-          <div className="min-menu-caption">
-            MÓDULOS HABILITADOS ({visibleMenuItems.length} DE {allMenuItems.length})
-          </div>
-          <IonList className="min-nav-list">
-            {visibleMenuItems.map((item) => {
-              const isSelected = location.pathname === item.url;
-              return (
-                <IonMenuToggle key={item.id} autoHide={false}>
-                  <IonItem
-                    className={`min-nav-item ${isSelected ? 'selected' : ''}`}
-                    routerLink={item.url}
-                    routerDirection="none"
-                    lines="none"
-                    detail={false}
-                  >
-                    <IonIcon aria-hidden="true" slot="start" icon={item.icon} className="min-nav-icon" />
-                    <IonLabel className="min-nav-label">{item.title}</IonLabel>
-                  </IonItem>
-                </IonMenuToggle>
-              );
-            })}
-          </IonList>
-        </div>
-
-        {/* Footer Minimalista con Cierre de Sesión */}
-        <div className="min-sidebar-footer">
-          <button
-            type="button"
-            onClick={handleLogout}
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              padding: '9px 14px',
-              background: '#fef2f2',
-              border: '1px solid #fecaca',
-              borderRadius: '8px',
-              color: '#ef4444',
-              fontWeight: 600,
-              fontSize: '0.84rem',
-              cursor: 'pointer',
-              marginBottom: '10px',
-            }}
-          >
-            <IonIcon icon={logOutOutline} style={{ fontSize: '16px' }} />
-            Cerrar Sesión
-          </button>
-
-          <div className="min-footer-status">
-            <IonIcon icon={checkmarkCircleOutline} style={{ color: '#10b981', fontSize: '14px', marginRight: '4px' }} />
-            Rol: {user?.rol || 'Sesión Segura'}
-          </div>
-        </div>
       </IonContent>
     </IonMenu>
   );

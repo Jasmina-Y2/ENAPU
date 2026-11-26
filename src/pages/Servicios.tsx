@@ -1,3 +1,7 @@
+// ========================================================
+// PÁGINA: SERVICIOS Y TARIFAS PORTUARIAS (src/pages/Servicios.tsx)
+// Rediseño Minimalista Postman Azul con Cards Representativas, Ficha y Simulador
+// ========================================================
 import React, { useEffect, useState } from 'react';
 import {
   IonButtons,
@@ -7,9 +11,6 @@ import {
   IonPage,
   IonTitle,
   IonToolbar,
-  IonBadge,
-  IonSearchbar,
-  IonButton,
   IonIcon,
   IonModal,
   IonInput,
@@ -17,25 +18,23 @@ import {
   IonSelectOption,
   IonToast,
   IonSpinner,
+  IonPopover,
 } from '@ionic/react';
 import {
   addOutline,
-  refreshOutline,
-  checkmarkCircleOutline,
-  pricetagsOutline,
-  shieldCheckmarkOutline,
-  chevronForwardOutline,
-  funnelOutline,
-  cashOutline,
-  optionsOutline,
   closeOutline,
   createOutline,
   trashOutline,
   saveOutline,
-  businessOutline,
-  boatOutline,
+  eyeOutline,
+  calculatorOutline,
+  ellipsisVerticalOutline,
+  chevronForwardOutline,
+  cashOutline,
+  pricetagsOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
+import './Servicios.css';
 
 export interface Servicio {
   id: number;
@@ -48,27 +47,81 @@ export interface Servicio {
   unidad_cobro?: string;
   categoria?: string;
   descripcion?: string;
+  imagen_url?: string;
 }
 
+// Catálogo fotográfico representativo de alta calidad para cada labor portuaria
+const SERVICIO_IMAGES: Record<string, string> = {
+  remolcaje: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80',
+  muelle: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=600&q=80',
+  practicaje: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80',
+  practico: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80',
+  estiba: 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=600&q=80',
+  desestiba: 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=600&q=80',
+  almacenamiento: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
+  teu: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
+  amarre: 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=600&q=80',
+  desamarre: 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=600&q=80',
+  agua: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=600&q=80',
+};
+
+const getServicioImage = (s: Servicio): string => {
+  if (s.imagen_url && s.imagen_url.trim()) return s.imagen_url;
+  const text = `${s.nombre} ${s.codigo} ${s.aplicacion} ${s.descripcion || ''}`.toLowerCase();
+  for (const [key, url] of Object.entries(SERVICIO_IMAGES)) {
+    if (text.includes(key)) return url;
+  }
+  return 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=600&q=80';
+};
+
+// Separador de Tarifa para mostrar Monto en Verde y Unidad en Blanco debajo sin backgrounds
+const parseTarifa = (s: Servicio) => {
+  const tarifaStr = s.tarifa || '';
+  const slashIdx = tarifaStr.indexOf('/');
+  if (slashIdx !== -1) {
+    return {
+      monto: tarifaStr.slice(0, slashIdx).trim(),
+      unidad: tarifaStr.slice(slashIdx + 1).trim(),
+    };
+  }
+  return {
+    monto: tarifaStr,
+    unidad: s.unidad_cobro || s.aplicacion || '',
+  };
+};
+
 const serviciosDemoIniciales: Servicio[] = [
-  { id: 1, codigo: 'SERV-01', nombre: 'Uso de Muelle por Eslora', tarifa: 'USD 0.85 / metro / hora', aplicacion: 'Por Nave', estado: 'Vigente' },
-  { id: 2, codigo: 'SERV-02', nombre: 'Servicio de Remolcaje Portuario', tarifa: 'USD 450.00 / maniobra', aplicacion: 'Por Maniobra', estado: 'Vigente' },
-  { id: 3, codigo: 'SERV-03', nombre: 'Servicio de Prácticos de Puerto', tarifa: 'USD 280.00 / maniobra', aplicacion: 'Por Maniobra', estado: 'Vigente' },
-  { id: 4, codigo: 'SERV-04', nombre: 'Estiba y Desestiba de Granel', tarifa: 'USD 4.20 / TM', aplicacion: 'Por Carga', estado: 'Vigente' },
-  { id: 5, codigo: 'SERV-05', nombre: 'Almacenamiento Temporal de TEUs', tarifa: 'USD 12.00 / día', aplicacion: 'Por Contenedor', estado: 'Vigente' },
+  { id: 1, codigo: 'SERV-01', nombre: 'Uso de Muelle por Eslora', tarifa: 'USD 0.85 / metro / hora', aplicacion: 'Por Nave', estado: 'Vigente', tarifa_base: 0.85 },
+  { id: 2, codigo: 'SERV-02', nombre: 'Servicio de Remolcaje Portuario', tarifa: 'USD 450.00 / maniobra', aplicacion: 'Por Maniobra', estado: 'Vigente', tarifa_base: 450 },
+  { id: 3, codigo: 'SERV-03', nombre: 'Servicio de Prácticos de Puerto', tarifa: 'USD 280.00 / maniobra', aplicacion: 'Por Maniobra', estado: 'Vigente', tarifa_base: 280 },
+  { id: 4, codigo: 'SERV-04', nombre: 'Estiba y Desestiba de Granel', tarifa: 'USD 4.20 / TM', aplicacion: 'Por Carga', estado: 'Vigente', tarifa_base: 4.2 },
+  { id: 5, codigo: 'SERV-05', nombre: 'Almacenamiento Temporal de TEUs', tarifa: 'USD 12.00 / día', aplicacion: 'Por Contenedor', estado: 'Vigente', tarifa_base: 12 },
 ];
 
 const Servicios: React.FC = () => {
   const [servicios, setServicios] = useState<Servicio[]>(serviciosDemoIniciales);
   const [loading, setLoading] = useState<boolean>(false);
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [filterAplicacion, setFilterAplicacion] = useState<string>('todos');
 
-  // Estados de Modales
+  // Estados de Modales y Popover
   const [selectedServicio, setSelectedServicio] = useState<Servicio | null>(null);
   const [showDetailModal, setShowDetailModal] = useState<boolean>(false);
   const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
   const [showEditModal, setShowEditModal] = useState<boolean>(false);
+  const [showSimuladorModal, setShowSimuladorModal] = useState<boolean>(false);
+
+  // Estado del Popover de 3 puntos
+  const [popoverState, setPopoverState] = useState<{
+    show: boolean;
+    event?: any;
+    servicio: Servicio | null;
+  }>({
+    show: false,
+    event: undefined,
+    servicio: null,
+  });
+
+  // Estado del Simulador
+  const [simCantidad, setSimCantidad] = useState<number>(2);
 
   // Formulario Crear
   const [formData, setFormData] = useState({
@@ -121,7 +174,7 @@ const Servicios: React.FC = () => {
         setServicios(json.data.map(mapBackendToServicio));
       }
     } catch {
-      // Mantiene datos locales de respaldo
+      // Mantiene datos locales
     } finally {
       setLoading(false);
     }
@@ -140,6 +193,12 @@ const Servicios: React.FC = () => {
     setEditFormData({ ...servicio });
     setShowDetailModal(false);
     setShowEditModal(true);
+  };
+
+  const abrirSimulador = (servicio: Servicio) => {
+    setSelectedServicio(servicio);
+    setSimCantidad(2);
+    setShowSimuladorModal(true);
   };
 
   // 1. CREAR SERVICIO (POST)
@@ -175,6 +234,7 @@ const Servicios: React.FC = () => {
             tarifa: `USD ${tarifaNum.toFixed(2)} / ${formData.aplicacion}`,
             aplicacion: formData.aplicacion,
             estado: formData.estado,
+            tarifa_base: tarifaNum,
           };
 
       setServicios([nuevoServicio, ...servicios]);
@@ -196,6 +256,7 @@ const Servicios: React.FC = () => {
         tarifa: `USD ${(parseFloat(formData.tarifa_num) || 50).toFixed(2)} / ${formData.aplicacion}`,
         aplicacion: formData.aplicacion,
         estado: formData.estado,
+        tarifa_base: parseFloat(formData.tarifa_num) || 50,
       };
       setServicios([nuevoServicioLocal, ...servicios]);
       notificar(`Servicio "${nuevoServicioLocal.nombre}" guardado localmente`);
@@ -240,6 +301,9 @@ const Servicios: React.FC = () => {
 
   // 3. ELIMINAR SERVICIO (DELETE)
   const handleDeleteServicio = async (id: number) => {
+    if (!window.confirm('¿Confirma que desea eliminar este servicio portuario?')) {
+      return;
+    }
     try {
       await fetch(`${ENDPOINTS.SERVICIO}/${id}`, {
         method: 'DELETE',
@@ -254,19 +318,16 @@ const Servicios: React.FC = () => {
     }
   };
 
-  const filteredServicios = servicios.filter((s) => {
-    const matchesSearch =
-      s.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.codigo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.aplicacion.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesAplicacion =
-      filterAplicacion === 'todos' || s.aplicacion.toLowerCase().includes(filterAplicacion.toLowerCase());
-    return matchesSearch && matchesAplicacion;
-  });
+  // Cálculo del Simulador
+  const baseTarifa = selectedServicio?.tarifa_base ||
+    parseFloat(selectedServicio?.tarifa?.match(/\d+(\.\d+)?/)?.[0] || '100');
+  const subtotalSimulado = Number((baseTarifa * simCantidad).toFixed(2));
+  const igvSimulado = Number((subtotalSimulado * 0.18).toFixed(2));
+  const totalSimulado = Number((subtotalSimulado + igvSimulado).toFixed(2));
 
   return (
     <IonPage>
-      {/* 1. Header Nativo Minimalista */}
+      {/* 1. Header Nativo con Botón Agregar (+) estilo Postman */}
       <IonHeader className="ion-no-border">
         <IonToolbar>
           <IonButtons slot="start">
@@ -274,290 +335,363 @@ const Servicios: React.FC = () => {
           </IonButtons>
           <IonTitle>Servicios y Tarifas</IonTitle>
           <IonButtons slot="end">
-            <IonBadge color="primary" style={{ marginRight: '16px', padding: '6px 12px', borderRadius: '6px' }}>
-              SIGEP ENAPU
-            </IonBadge>
+            <button
+              type="button"
+              className="serv-header-add-btn"
+              onClick={() => setShowCreateModal(true)}
+              title="Nuevo Servicio"
+            >
+              <IonIcon icon={addOutline} />
+            </button>
           </IonButtons>
         </IonToolbar>
       </IonHeader>
 
-      <IonContent fullscreen className="ion-padding">
-        {/* 2. Encabezado de Página estilo Unity Hub (Projects Header) */}
-        <div className="hub-page-header">
-          <div className="hub-title-group">
-            <h1 className="hub-title">Servicios y Tarifas</h1>
-            <span className="hub-title-count">{servicios.length} Servicios</span>
-          </div>
+      <IonContent fullscreen className="serv-page-content">
+        <div className="serv-page-container">
 
-          <div className="hub-header-actions">
-            <IonSearchbar
-              value={searchTerm}
-              onIonInput={(e) => setSearchTerm(e.detail.value!)}
-              placeholder="Buscar servicio o código..."
-              className="hub-searchbar"
-              debounce={150}
-            />
-
-            <IonButton className="hub-secondary-btn" onClick={() => cargarServicios()}>
-              <IonIcon slot="start" icon={refreshOutline} />
-              Actualizar
-            </IonButton>
-
-            <IonButton className="hub-primary-btn" onClick={() => setShowCreateModal(true)}>
-              <IonIcon slot="start" icon={addOutline} />
-              + Nuevo Servicio
-            </IonButton>
-          </div>
-        </div>
-
-        {/* 3. Filtros estilo Unity Hub */}
-        <div className="hub-filters-row">
-          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginRight: '4px' }}>
-            <IonIcon icon={funnelOutline} /> Aplicación:
-          </span>
-          <div
-            className={`hub-filter-chip ${filterAplicacion === 'todos' ? 'active' : ''}`}
-            onClick={() => setFilterAplicacion('todos')}
-          >
-            Todos ({servicios.length})
-          </div>
-          <div
-            className={`hub-filter-chip ${filterAplicacion === 'nave' ? 'active' : ''}`}
-            onClick={() => setFilterAplicacion('nave')}
-          >
-            <IonIcon icon={boatOutline} /> Por Nave
-          </div>
-          <div
-            className={`hub-filter-chip ${filterAplicacion === 'maniobra' ? 'active' : ''}`}
-            onClick={() => setFilterAplicacion('maniobra')}
-          >
-            <IonIcon icon={optionsOutline} /> Por Maniobra
-          </div>
-          <div
-            className={`hub-filter-chip ${filterAplicacion === 'carga' ? 'active' : ''}`}
-            onClick={() => setFilterAplicacion('carga')}
-          >
-            <IonIcon icon={pricetagsOutline} /> Por Carga
-          </div>
-        </div>
-
-        {/* 4. Métricas Rápidas Operativas (KPIs) */}
-        <div className="min-kpi-grid">
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={pricetagsOutline} /> Tarifario Oficial SIA
+          {/* Spinner de Carga */}
+          {loading && (
+            <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
+              <IonSpinner name="crescent" color="primary" />
+              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Sincronizando servicios y tarifas ENAPU...</p>
             </div>
-            <div className="min-kpi-value">{servicios.length} Servicios</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Tarifas Vigentes
-            </div>
-          </div>
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={shieldCheckmarkOutline} /> Homologación
-            </div>
-            <div className="min-kpi-value">Moneda USD</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Tarifa Base Portuaria
-            </div>
-          </div>
-          <div className="min-kpi-card">
-            <div className="min-kpi-label">
-              <IonIcon icon={shieldCheckmarkOutline} /> Regulación Portuaria
-            </div>
-            <div className="min-kpi-value">Tarifas Aprobadas</div>
-            <div className="min-kpi-sub">
-              <IonIcon icon={checkmarkCircleOutline} /> Normativa Vigente
-            </div>
-          </div>
-        </div>
+          )}
 
-        {/* 5. Encabezados de Columna estilo Unity Hub */}
-        <div className="hub-list-header">
-          <div className="hub-col-name">Servicio Portuario y Código (Toca para detalles CRUD)</div>
-          <div className="hub-col-meta">Tarifa Oficial</div>
-          <div className="hub-col-status">Estado Regulatorio</div>
-          <div className="hub-col-actions"></div>
-        </div>
+          {/* Grilla de Cards Rectangulares de Servicios */}
+          {!loading && (
+            <div className="serv-grid">
+              {servicios.map((s) => {
+                const fotoServicio = getServicioImage(s);
+                const { monto, unidad } = parseTarifa(s);
 
-        {/* 6. Filas Horizontales estilo Unity Hub Project Rows */}
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
-            <IonSpinner name="crescent" color="primary" />
-            <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Cargando catálogo tarifario...</p>
-          </div>
-        ) : filteredServicios.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
-            No se encontraron servicios con el criterio de búsqueda.
-          </div>
-        ) : (
-          <div>
-            {filteredServicios.map((s) => (
-              <div
-                className="hub-item-card"
-                key={s.id}
-                style={{ cursor: 'pointer' }}
-                onClick={() => abrirDetalle(s)}
-                title="Toca para ver ficha o editar servicio"
-              >
-                <div className="hub-item-left">
-                  <IonIcon icon={chevronForwardOutline} className="hub-chevron" />
-                  <div className="hub-item-icon-box">
-                    <IonIcon icon={pricetagsOutline} />
-                  </div>
-                  <div className="hub-item-details">
-                    <div className="hub-item-name">{s.nombre}</div>
-                    <div className="hub-item-path">
-                      <IonIcon icon={optionsOutline} style={{ fontSize: '13px' }} />
-                      Código: {s.codigo} &bull; Aplicación: {s.aplicacion} &bull; ID #{s.id}
+                return (
+                  <div
+                    className="serv-card"
+                    key={s.id}
+                    onClick={() => abrirDetalle(s)}
+                  >
+                    {/* Portada Rectangular: Imagen con Título y Precio en Verdecito adentro */}
+                    <div className="serv-card-img-wrap">
+                      <img
+                        src={fotoServicio}
+                        alt={s.nombre}
+                        className="serv-card-img"
+                        loading="lazy"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src =
+                            'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=600&q=80';
+                        }}
+                      />
+                      {/* Degradado y Textos dentro de la imagen sin truncate ni backgrounds */}
+                      <div className="serv-card-hero-overlay">
+                        <h3 className="serv-card-title-inside" title={s.nombre}>
+                          {s.nombre}
+                        </h3>
+                        <div className="serv-price-block" title="Tarifa oficial">
+                          <span className="serv-price-monto-green">{monto}</span>
+                          {unidad && <span className="serv-price-unidad-white">{unidad}</span>}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Fila Inferior: Botón Simular Sutil y Tres Puntos */}
+                    <div className="serv-card-bottom-bar">
+                      <button
+                        type="button"
+                        className="serv-btn-simular-subtle"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          abrirSimulador(s);
+                        }}
+                        title="Simular cálculo de tarifa"
+                      >
+                        <IonIcon icon={calculatorOutline} />
+                        <span>Simular</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="serv-dots-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPopoverState({
+                            show: true,
+                            event: e.nativeEvent,
+                            servicio: s,
+                          });
+                        }}
+                        title="Opciones del servicio"
+                      >
+                        <IonIcon icon={ellipsisVerticalOutline} />
+                      </button>
                     </div>
                   </div>
-                </div>
+                );
+              })}
+            </div>
+          )}
 
-                <div className="hub-item-right">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    <span className="hub-col-meta">
-                      <span className="min-chip min-chip-blue">
-                        <IonIcon icon={cashOutline} />
-                        {s.tarifa}
-                      </span>
-                    </span>
+        </div>
 
-                    <span className="hub-col-status">
-                      <span className={`min-badge ${s.estado === 'Vigente' ? 'min-badge-green' : 'min-badge-blue'}`}>
-                        <IonIcon icon={checkmarkCircleOutline} />
-                        {s.estado}
-                      </span>
-                    </span>
-                  </div>
+        {/* ========================================================
+            POPOVER DE ACCIONES (TRES PUNTOS DEL SERVICIO)
+            ======================================================== */}
+        <IonPopover
+          isOpen={popoverState.show}
+          event={popoverState.event}
+          onDidDismiss={() => setPopoverState({ show: false, event: undefined, servicio: null })}
+          dismissOnSelect={true}
+          className="serv-popover"
+        >
+          <div className="serv-popover-content">
+            <button
+              type="button"
+              className="serv-popover-item"
+              onClick={() => {
+                if (popoverState.servicio) abrirDetalle(popoverState.servicio);
+              }}
+            >
+              <IonIcon icon={eyeOutline} style={{ color: '#0c66e4' }} />
+              <span>Ver Ficha Técnica</span>
+            </button>
 
-                  <div className="hub-col-actions" style={{ display: 'flex', gap: '4px' }}>
-                    <IonButton
-                      fill="clear"
-                      className="hub-action-btn hub-action-btn-edit"
-                      onClick={(evt) => {
-                        evt.stopPropagation();
-                        abrirEditar(s);
-                      }}
-                      title="Editar servicio"
-                    >
-                      <IonIcon icon={createOutline} />
-                    </IonButton>
-                    <IonButton
-                      fill="clear"
-                      className="hub-action-btn hub-action-btn-delete"
-                      onClick={(evt) => {
-                        evt.stopPropagation();
-                        handleDeleteServicio(s.id);
-                      }}
-                      title="Eliminar servicio"
-                    >
-                      <IonIcon icon={trashOutline} />
-                    </IonButton>
-                  </div>
-                </div>
-              </div>
-            ))}
+            <button
+              type="button"
+              className="serv-popover-item"
+              onClick={() => {
+                if (popoverState.servicio) abrirSimulador(popoverState.servicio);
+              }}
+            >
+              <IonIcon icon={calculatorOutline} style={{ color: '#0c66e4' }} />
+              <span>Simular Precio</span>
+            </button>
+
+            <button
+              type="button"
+              className="serv-popover-item"
+              onClick={() => {
+                if (popoverState.servicio) abrirEditar(popoverState.servicio);
+              }}
+            >
+              <IonIcon icon={createOutline} style={{ color: '#64748b' }} />
+              <span>Editar Servicio</span>
+            </button>
+
+            <button
+              type="button"
+              className="serv-popover-item danger"
+              onClick={() => {
+                if (popoverState.servicio) handleDeleteServicio(popoverState.servicio.id);
+              }}
+            >
+              <IonIcon icon={trashOutline} />
+              <span>Eliminar Servicio</span>
+            </button>
           </div>
-        )}
+        </IonPopover>
 
-        {/* 7. MODAL DETALLE DE SERVICIO */}
+        {/* ========================================================
+            MODAL 1: FICHA TÉCNICA DEL SERVICIO (ESTILO POSTMAN AZUL)
+            ======================================================== */}
         <IonModal
           isOpen={showDetailModal}
           onDidDismiss={() => setShowDetailModal(false)}
-          initialBreakpoint={0.75}
-          breakpoints={[0, 0.5, 0.75, 1]}
-          style={{ '--border-radius': '18px' }}
+          className="pm-term-sheet-modal"
         >
-          <div style={{ padding: '24px', background: '#ffffff', height: '100%', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '16px', borderBottom: '1px solid #e2e8f0', marginBottom: '20px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                <div style={{ width: '46px', height: '46px', borderRadius: '12px', background: '#eff6ff', border: '1px solid #bfdbfe', color: '#0c66e4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', flexShrink: 0 }}>
-                  <IonIcon icon={pricetagsOutline} />
-                </div>
+          {selectedServicio && (
+            <div className="serv-modal-wrap">
+              {/* Header Minimalista */}
+              <div className="serv-modal-header">
                 <div>
-                  <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>Ficha de Tarifa SIA</div>
-                  <h2 style={{ margin: '2px 0 0 0', fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>{selectedServicio?.nombre}</h2>
+                  <h3 className="serv-modal-title">{selectedServicio.nombre}</h3>
+                  <p className="serv-modal-sub">
+                    Código: {selectedServicio.codigo} &bull; Sede Central ENAPU S.A.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="serv-close-btn"
+                  onClick={() => setShowDetailModal(false)}
+                  title="Cerrar"
+                >
+                  <IonIcon icon={closeOutline} />
+                </button>
+              </div>
+
+              {/* Foto Representativa */}
+              <div className="serv-photo-wrap">
+                <img
+                  src={getServicioImage(selectedServicio)}
+                  alt={selectedServicio.nombre}
+                  className="serv-photo-img"
+                />
+              </div>
+
+              {/* Lista Clave-Valor Minimalista Tipo Muelle */}
+              <div className="serv-specs-list">
+                <div className="serv-spec-row">
+                  <span className="serv-spec-label">Estado de Vigencia</span>
+                  <span style={{ color: '#059669', fontWeight: 700, fontSize: '0.84rem' }}>
+                    &bull; {selectedServicio.estado}
+                  </span>
+                </div>
+
+                <div className="serv-spec-row">
+                  <span className="serv-spec-label">Tarifa Base Aprobada</span>
+                  <span className="serv-spec-val highlight">{selectedServicio.tarifa}</span>
+                </div>
+
+                <div className="serv-spec-row">
+                  <span className="serv-spec-label">Unidad de Cobro</span>
+                  <span className="serv-spec-val">{selectedServicio.aplicacion}</span>
+                </div>
+
+                <div className="serv-spec-row">
+                  <span className="serv-spec-label">Categoría Tarifaria</span>
+                  <span className="serv-spec-val">{selectedServicio.codigo}</span>
+                </div>
+
+                <div className="serv-spec-row">
+                  <span className="serv-spec-label">Moneda Regulatoria</span>
+                  <span className="serv-spec-val">USD (Dólares Americanos)</span>
                 </div>
               </div>
-              <IonButton fill="clear" color="medium" onClick={() => setShowDetailModal(false)}>
-                <IonIcon icon={closeOutline} style={{ fontSize: '26px' }} />
-              </IonButton>
+
+              {/* Botón Cerrar */}
+              <div className="serv-modal-footer">
+                <button
+                  type="button"
+                  className="serv-btn-close"
+                  onClick={() => setShowDetailModal(false)}
+                >
+                  Cerrar Ficha
+                </button>
+              </div>
             </div>
-
-            {selectedServicio && (
-              <div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '20px' }}>
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Código SIA</div>
-                    <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0c66e4' }}>{selectedServicio.codigo}</div>
-                  </div>
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Aplicación</div>
-                    <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>{selectedServicio.aplicacion}</div>
-                  </div>
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Tarifa Aprobada</div>
-                    <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0c66e4' }}>{selectedServicio.tarifa}</div>
-                  </div>
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Estado</div>
-                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#059669' }}>{selectedServicio.estado}</div>
-                  </div>
-                </div>
-
-                <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '24px' }}>
-                  <IonIcon icon={shieldCheckmarkOutline} style={{ fontSize: '24px', color: '#0c66e4' }} />
-                  <div>
-                    <div style={{ fontSize: '0.72rem', color: '#0c66e4', fontWeight: 700, textTransform: 'uppercase' }}>Tarifario Portuario Oficial ENAPU</div>
-                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Sistema Integrado de Administración Portuaria &bull; ID #{selectedServicio.id}</div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                  <IonButton fill="outline" color="danger" onClick={() => handleDeleteServicio(selectedServicio.id)} style={{ '--border-radius': '8px' }}>
-                    <IonIcon slot="start" icon={trashOutline} /> Eliminar
-                  </IonButton>
-                  <IonButton fill="outline" color="primary" onClick={() => abrirEditar(selectedServicio)} style={{ '--border-radius': '8px' }}>
-                    <IonIcon slot="start" icon={createOutline} /> Editar
-                  </IonButton>
-                  <IonButton color="primary" style={{ '--border-radius': '8px' }} onClick={() => setShowDetailModal(false)}>
-                    Cerrar
-                  </IonButton>
-                </div>
-              </div>
-            )}
-          </div>
+          )}
         </IonModal>
 
-        {/* 8. MODAL CREAR NUEVO SERVICIO (+ Nuevo Servicio) */}
+        {/* ========================================================
+            MODAL 2: SIMULADOR DE PRECIO / COTIZADOR RÁPIDO
+            ======================================================== */}
+        <IonModal
+          isOpen={showSimuladorModal}
+          onDidDismiss={() => setShowSimuladorModal(false)}
+          className="pm-term-sheet-modal"
+        >
+          {selectedServicio && (
+            <div className="serv-modal-wrap">
+              <div className="serv-modal-header">
+                <div>
+                  <h3 className="serv-modal-title">Simulador de Precio Portuario</h3>
+                  <p className="serv-modal-sub">
+                    {selectedServicio.nombre} &bull; Tarifa: {selectedServicio.tarifa}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="serv-close-btn"
+                  onClick={() => setShowSimuladorModal(false)}
+                  title="Cerrar"
+                >
+                  <IonIcon icon={closeOutline} />
+                </button>
+              </div>
+
+              {/* Tarjeta de Cálculo */}
+              <div className="serv-sim-card">
+                <div className="serv-sim-input-row">
+                  <label className="serv-sim-label">
+                    Cantidad a Contratar ({selectedServicio.aplicacion.replace('Por ', '')})
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={simCantidad}
+                    onChange={(e) => setSimCantidad(Math.max(1, Number(e.target.value) || 1))}
+                    className="serv-sim-input"
+                  />
+
+                  {/* Botones de Selección Rápida */}
+                  <div className="serv-sim-chips">
+                    {[1, 2, 4, 8, 12, 24].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        className="serv-sim-chip"
+                        onClick={() => setSimCantidad(n)}
+                      >
+                        {n} {selectedServicio.aplicacion.replace('Por ', '').toLowerCase()}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Desglose de Liquidación */}
+                <div className="serv-sim-result-box">
+                  <div className="serv-sim-result-row">
+                    <span>Tarifa Unitaria:</span>
+                    <span style={{ fontWeight: 600 }}>USD {baseTarifa.toFixed(2)}</span>
+                  </div>
+                  <div className="serv-sim-result-row">
+                    <span>Subtotal ({simCantidad} unid.):</span>
+                    <span style={{ fontWeight: 600 }}>USD {subtotalSimulado.toFixed(2)}</span>
+                  </div>
+                  <div className="serv-sim-result-row">
+                    <span>I.G.V. (18%):</span>
+                    <span style={{ fontWeight: 600 }}>USD {igvSimulado.toFixed(2)}</span>
+                  </div>
+                  <div className="serv-sim-result-row total">
+                    <span>Total Estimado a Facturar:</span>
+                    <span>USD {totalSimulado.toFixed(2)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="serv-modal-footer">
+                <button
+                  type="button"
+                  className="serv-btn-close"
+                  onClick={() => setShowSimuladorModal(false)}
+                >
+                  Cerrar Simulador
+                </button>
+              </div>
+            </div>
+          )}
+        </IonModal>
+
+        {/* ========================================================
+            MODAL 3: CREAR NUEVO SERVICIO (+ EN EL HEADER)
+            ======================================================== */}
         <IonModal
           isOpen={showCreateModal}
           onDidDismiss={() => setShowCreateModal(false)}
-          initialBreakpoint={0.85}
-          breakpoints={[0, 0.6, 0.85, 1]}
-          style={{ '--border-radius': '18px' }}
+          className="pm-term-sheet-modal"
         >
-          <div style={{ padding: '24px', background: '#ffffff', height: '100%', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '14px', borderBottom: '1px solid #e2e8f0', marginBottom: '18px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#eff6ff', color: '#0c66e4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>
-                  <IonIcon icon={addOutline} />
-                </div>
-                <div>
-                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>Nuevo Servicio Portuario</h2>
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Agregar partida al tarifario oficial SIA</span>
-                </div>
+          <div className="serv-modal-wrap">
+            <div className="serv-modal-header">
+              <div>
+                <h3 className="serv-modal-title">Nuevo Servicio Portuario</h3>
+                <p className="serv-modal-sub">Agregar partida al tarifario oficial ENAPU S.A.</p>
               </div>
-              <IonButton fill="clear" color="medium" onClick={() => setShowCreateModal(false)}>
-                <IonIcon icon={closeOutline} style={{ fontSize: '26px' }} />
-              </IonButton>
+              <button
+                type="button"
+                className="serv-close-btn"
+                onClick={() => setShowCreateModal(false)}
+              >
+                <IonIcon icon={closeOutline} />
+              </button>
             </div>
 
             <form onSubmit={handleCreateServicio}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '20px' }}>
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Nombre / Descripción del Servicio</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                    Descripción del Servicio
+                  </label>
                   <IonInput
                     value={formData.nombre}
                     placeholder="Ej. Amarre y Desamarre Nocturno"
@@ -569,7 +703,9 @@ const Servicios: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Código SIA</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                      Código Regulatorio
+                    </label>
                     <IonInput
                       value={formData.codigo}
                       placeholder="Ej. SERV-06"
@@ -580,7 +716,9 @@ const Servicios: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Aplicación</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                      Unidad de Cobro
+                    </label>
                     <IonSelect
                       value={formData.aplicacion}
                       onIonChange={(e) => setFormData({ ...formData, aplicacion: e.detail.value })}
@@ -597,7 +735,9 @@ const Servicios: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Tarifa Base (USD)</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                      Tarifa Base (USD)
+                    </label>
                     <IonInput
                       type="number"
                       step="0.01"
@@ -610,7 +750,9 @@ const Servicios: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Estado Regulatorio</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                      Estado
+                    </label>
                     <IonSelect
                       value={formData.estado}
                       onIonChange={(e) => setFormData({ ...formData, estado: e.detail.value })}
@@ -622,48 +764,57 @@ const Servicios: React.FC = () => {
                     </IonSelect>
                   </div>
                 </div>
+              </div>
 
-                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
-                  <IonButton fill="outline" color="medium" onClick={() => setShowCreateModal(false)} style={{ '--border-radius': '8px' }}>
-                    Cancelar
-                  </IonButton>
-                  <IonButton type="submit" color="primary" style={{ '--border-radius': '8px', fontWeight: 600 }}>
-                    <IonIcon slot="start" icon={saveOutline} /> Guardar Servicio
-                  </IonButton>
-                </div>
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  style={{ background: '#ffffff', border: '1px solid #cbd5e1', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                  onClick={() => setShowCreateModal(false)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{ background: '#0c66e4', border: '1px solid #0c66e4', color: '#ffffff', padding: '8px 20px', borderRadius: '6px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <IonIcon icon={saveOutline} />
+                  <span>Guardar Servicio</span>
+                </button>
               </div>
             </form>
           </div>
         </IonModal>
 
-        {/* 9. MODAL EDITAR SERVICIO (CRUD) */}
+        {/* ========================================================
+            MODAL 4: EDITAR SERVICIO (CRUD)
+            ======================================================== */}
         <IonModal
           isOpen={showEditModal}
           onDidDismiss={() => setShowEditModal(false)}
-          initialBreakpoint={0.85}
-          breakpoints={[0, 0.6, 0.85, 1]}
-          style={{ '--border-radius': '18px' }}
+          className="pm-term-sheet-modal"
         >
-          <div style={{ padding: '24px', background: '#ffffff', height: '100%', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '14px', borderBottom: '1px solid #e2e8f0', marginBottom: '18px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#eff6ff', color: '#0c66e4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>
-                  <IonIcon icon={createOutline} />
-                </div>
-                <div>
-                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>Editar Servicio</h2>
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Modificar tarifa o condiciones #{editFormData.id}</span>
-                </div>
+          <div className="serv-modal-wrap">
+            <div className="serv-modal-header">
+              <div>
+                <h3 className="serv-modal-title">Editar Servicio</h3>
+                <p className="serv-modal-sub">Modificar partida tarifaria #{editFormData.id}</p>
               </div>
-              <IonButton fill="clear" color="medium" onClick={() => setShowEditModal(false)}>
-                <IonIcon icon={closeOutline} style={{ fontSize: '26px' }} />
-              </IonButton>
+              <button
+                type="button"
+                className="serv-close-btn"
+                onClick={() => setShowEditModal(false)}
+              >
+                <IonIcon icon={closeOutline} />
+              </button>
             </div>
 
             <form onSubmit={handleUpdateServicio}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '20px' }}>
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Nombre / Descripción</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                    Nombre / Descripción
+                  </label>
                   <IonInput
                     value={editFormData.nombre}
                     onIonInput={(e) => setEditFormData({ ...editFormData, nombre: e.detail.value! })}
@@ -674,7 +825,9 @@ const Servicios: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Código SIA</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                      Código Regulatorio
+                    </label>
                     <IonInput
                       value={editFormData.codigo}
                       onIonInput={(e) => setEditFormData({ ...editFormData, codigo: e.detail.value!.toUpperCase() })}
@@ -684,7 +837,9 @@ const Servicios: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Aplicación</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                      Aplicación
+                    </label>
                     <IonSelect
                       value={editFormData.aplicacion}
                       onIonChange={(e) => setEditFormData({ ...editFormData, aplicacion: e.detail.value })}
@@ -701,7 +856,9 @@ const Servicios: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Tarifa Expresada</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                      Tarifa Expresada
+                    </label>
                     <IonInput
                       value={editFormData.tarifa}
                       onIonInput={(e) => setEditFormData({ ...editFormData, tarifa: e.detail.value! })}
@@ -711,7 +868,9 @@ const Servicios: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Estado</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                      Estado
+                    </label>
                     <IonSelect
                       value={editFormData.estado}
                       onIonChange={(e) => setEditFormData({ ...editFormData, estado: e.detail.value })}
@@ -723,28 +882,36 @@ const Servicios: React.FC = () => {
                     </IonSelect>
                   </div>
                 </div>
+              </div>
 
-                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
-                  <IonButton fill="outline" color="medium" onClick={() => setShowEditModal(false)} style={{ '--border-radius': '8px' }}>
-                    Cancelar
-                  </IonButton>
-                  <IonButton type="submit" color="primary" style={{ '--border-radius': '8px', fontWeight: 600 }}>
-                    <IonIcon slot="start" icon={saveOutline} /> Guardar Cambios
-                  </IonButton>
-                </div>
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  style={{ background: '#ffffff', border: '1px solid #cbd5e1', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+                  onClick={() => setShowEditModal(false)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{ background: '#0c66e4', border: '1px solid #0c66e4', color: '#ffffff', padding: '8px 20px', borderRadius: '6px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <IonIcon icon={saveOutline} />
+                  <span>Guardar Cambios</span>
+                </button>
               </div>
             </form>
           </div>
         </IonModal>
 
-        {/* 10. TOAST NOTIFICACIÓN */}
+        {/* TOAST */}
         <IonToast
           isOpen={showToast}
           onDidDismiss={() => setShowToast(false)}
           message={toastMessage}
           duration={2500}
           position="bottom"
-          color="primary"
+          color="dark"
         />
       </IonContent>
     </IonPage>

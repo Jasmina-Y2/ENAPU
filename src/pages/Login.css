@@ -14,7 +14,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   overflow-x: hidden;
   box-sizing: border-box;
 }
@@ -25,7 +25,7 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 48%;
+  height: 50%;
   background-color: #1e60eb;
   background-image: 
     linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
@@ -37,7 +37,7 @@
 /* Mitad Inferior: Blanco Puro */
 .split-bg-bottom {
   position: absolute;
-  top: 48%;
+  top: 50%;
   left: 0;
   right: 0;
   bottom: 0;
@@ -51,10 +51,12 @@
   z-index: 2;
   width: 100%;
   max-width: 400px;
-  padding: 38px 18px 28px 18px;
+  padding: 0px 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  margin: auto 0;
   box-sizing: border-box;
 }
 
@@ -62,50 +64,32 @@
 .split-header {
   text-align: center;
   margin-bottom: 22px;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-
-/* Badge con Logo Oficial de ENAPU S.A. */
-.split-logo-badge {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 6px 16px;
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
-  margin-bottom: 16px;
-  transition: transform 0.2s ease;
-}
-
-.split-logo-badge:hover {
-  transform: scale(1.02);
-}
-
-.split-enapu-logo {
-  max-width: 165px;
-  height: auto;
-  object-fit: contain;
-  display: block;
 }
 
 .split-title {
   color: #ffffff;
-  font-size: 1.7rem;
+  font-size: 1.75rem;
   font-weight: 800;
   letter-spacing: -0.025em;
   line-height: 1.25;
-  margin: 0 0 6px 0;
+  margin: 0 auto 6px auto;
+  text-align: center;
+  width: 100%;
 }
 
 .split-subtitle {
   color: rgba(255, 255, 255, 0.85);
-  font-size: 0.88rem;
-  margin: 0;
+  font-size: 0.9rem;
+  margin: 0 auto;
   line-height: 1.4;
   font-weight: 400;
+  text-align: center;
+  width: 100%;
 }
 
 /* 2. Tarjeta Blanca Flotante (Cruza la Línea Azul/Blanco) */
@@ -113,11 +97,36 @@
   width: 100%;
   background: #ffffff;
   border-radius: 10px;
-  padding: 24px 20px 22px 20px;
+  padding: 26px 22px 24px 22px;
   box-shadow: 0 16px 45px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.04);
   border: 1px solid rgba(0, 0, 0, 0.04);
   box-sizing: border-box;
   animation: splitCardFade 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Logo Oficial de ENAPU S.A. dentro de la Tarjeta */
+.split-card-logo-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 4px 0 2px 0;
+}
+
+.split-card-logo {
+  max-width: 195px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.2s ease;
+}
+
+.split-card-logo:hover {
+  transform: scale(1.02);
 }
 
 @keyframes splitCardFade {
@@ -275,18 +284,19 @@
 /* Botón Log In */
 .split-login-btn {
   width: 100%;
-  height: 48px;
-  border-radius: 12px;
+  height: 50px;
+  border-radius: 10px;
   background: #1e60eb;
   color: #ffffff;
   border: none;
-  font-size: 0.96rem;
-  font-weight: 600;
+  font-size: 0.98rem;
+  font-weight: 700;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 4px;
+  text-align: center;
+  margin: 6px auto 0 auto;
   box-shadow: 0 4px 14px rgba(30, 96, 235, 0.3);
   transition: background-color 0.15s ease;
 }
@@ -322,6 +332,237 @@
 }
 
 /* ========================================================
+   ESTILOS DE ACCESO BIOMÉTRICO (ESTILO YAPE)
+   ======================================================== */
+
+.biometric-login-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  animation: fadeInBiometric 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fadeInBiometric {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Tarjeta del Usuario */
+.biometric-user-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.biometric-avatar-wrap {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  margin-bottom: 12px;
+  padding: 3px;
+  background: linear-gradient(135deg, #1e60eb, #60a5fa);
+  box-shadow: 0 6px 18px rgba(30, 96, 235, 0.25);
+}
+
+.biometric-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #ffffff;
+  display: block;
+  border: 2px solid #ffffff;
+}
+
+.biometric-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #1e60eb;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  font-weight: 800;
+  border: 2px solid #ffffff;
+}
+
+.biometric-check-badge {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #10b981;
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.biometric-user-name {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 4px 0;
+  letter-spacing: -0.015em;
+}
+
+.biometric-user-role {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #64748b;
+  margin: 0;
+}
+
+/* Sección del Sensor de Huella Digital */
+.biometric-sensor-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 10px 0 16px 0;
+}
+
+.biometric-fingerprint-btn {
+  position: relative;
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border: 2px solid #bfdbfe;
+  color: #1e60eb;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 8px 24px rgba(30, 96, 235, 0.16);
+  margin-bottom: 14px;
+}
+
+.biometric-fingerprint-btn:hover {
+  transform: scale(1.05);
+  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+  border-color: #93c5fd;
+}
+
+.biometric-fingerprint-btn:active,
+.biometric-fingerprint-btn.scanning {
+  transform: scale(0.96);
+  background: #1e60eb;
+  color: #ffffff;
+  box-shadow: 0 0 0 8px rgba(30, 96, 235, 0.2);
+}
+
+.biometric-fingerprint-icon {
+  width: 44px;
+  height: 44px;
+  z-index: 2;
+  transition: color 0.2s ease;
+}
+
+/* Anillos de pulso animados estilo sensor biométrico */
+.biometric-pulse-ring,
+.biometric-pulse-ring-2 {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  border: 2px solid #3b82f6;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.biometric-fingerprint-btn:hover .biometric-pulse-ring,
+.biometric-fingerprint-btn.scanning .biometric-pulse-ring {
+  animation: pulseBiometric 1.8s infinite cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.biometric-fingerprint-btn:hover .biometric-pulse-ring-2,
+.biometric-fingerprint-btn.scanning .biometric-pulse-ring-2 {
+  animation: pulseBiometric 1.8s infinite 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@keyframes pulseBiometric {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+.biometric-sensor-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #475569;
+  text-align: center;
+  margin-bottom: 16px;
+  line-height: 1.35;
+}
+
+.biometric-switch-btn {
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  color: #1e60eb;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.biometric-switch-btn:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+/* Enlace a otra cuenta */
+.biometric-other-account {
+  margin-top: 18px;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 14px;
+  width: 100%;
+  text-align: center;
+}
+
+.biometric-link-btn {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+  transition: color 0.15s ease;
+}
+
+.biometric-link-btn:hover {
+  color: #1e60eb;
+  text-decoration: underline;
+}
+
+/* ========================================================
    MODO ESCRITORIO
    ======================================================== */
 @media (min-width: 601px) {
@@ -330,6 +571,6 @@
   }
 
   .split-main-content {
-    padding: 40px 16px;
+    padding: 0px 18px;
   }
 }

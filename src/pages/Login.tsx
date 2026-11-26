@@ -6,46 +6,235 @@ import {
   IonToast,
 } from '@ionic/react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
+import { NativeBiometric } from '@capgo/capacitor-native-biometric';
 import './Login.css';
+
+interface SavedAccount {
+  username: string;
+  password?: string;
+  nombres_apellidos: string;
+  nombre: string;
+  foto_url?: string;
+  rol?: string;
+  terminal_nombre?: string;
+  biometricActive?: boolean;
+}
+
+const SAVED_ACCOUNT_KEY = 'enapu_saved_account';
 
 const Login: React.FC = () => {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  const [username, setUsername] = useState<string>('Loisbecket@gmail.com');
-  const [password, setPassword] = useState<string>('admin123');
+  // Si ya está autenticado, redirigir inmediatamente a Dashboard sin renderizar la UI de login
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  // Cuenta guardada de sesiones previas
+  const [savedAccount, setSavedAccount] = useState<SavedAccount | null>(() => {
+    try {
+      const data = localStorage.getItem(SAVED_ACCOUNT_KEY);
+      return data ? JSON.parse(data) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  // Estado de soporte biométrico del dispositivo
+  const [isBiometricSupported, setIsBiometricSupported] = useState<boolean>(false);
+  const [mode, setMode] = useState<'biometric' | 'form'>('form');
+
+  // Estado del formulario (inicialmente vacío)
+  const [username, setUsername] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [rememberMe, setRememberMe] = useState<boolean>(false);
+  const [rememberMe, setRememberMe] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(false);
+  const [biometricScanning, setBiometricScanning] = useState<boolean>(false);
 
   // Toast
   const [toastMessage, setToastMessage] = useState<string>('');
   const [showToast, setShowToast] = useState<boolean>(false);
 
+  // 1. Redirección si ya está autenticado
   useEffect(() => {
     if (isAuthenticated) {
       navigate('/dashboard', { replace: true });
     }
   }, [isAuthenticated, navigate]);
 
+  // 2. Verificar primero si el dispositivo es nativo y apto para biometría
+  useEffect(() => {
+    const checkDeviceBiometric = async () => {
+      // Si estamos en navegador Web (no es app nativa de Android/iOS):
+      if (!Capacitor.isNativePlatform()) {
+        setIsBiometricSupported(false);
+        setMode('form');
+        if (savedAccount?.username) {
+          setUsername(savedAccount.username);
+        }
+        setPassword('');
+        return;
+      }
+
+      // Si es dispositivo móvil nativo:
+      try {
+        const check = await NativeBiometric.isAvailable();
+        const available = !!(check && check.isAvailable);
+        setIsBiometricSupported(available);
+
+        // Si el dispositivo es apto, hay cuenta recordada y no está desactivada en ajustes
+        if (available && savedAccount && savedAccount.biometricActive !== false) {
+          setMode('biometric');
+        } else {
+          // No es apto para biometría: devuelve el formulario con su email ya escrito pero contraseña vacía
+          setMode('form');
+          if (savedAccount?.username) {
+            setUsername(savedAccount.username);
+          }
+          setPassword('');
+        }
+      } catch {
+        setIsBiometricSupported(false);
+        setMode('form');
+        if (savedAccount?.username) {
+          setUsername(savedAccount.username);
+        }
+        setPassword('');
+      }
+    };
+
+    checkDeviceBiometric();
+  }, [savedAccount]);
+
+  // Autenticación estándar con usuario y contraseña
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const userToLogin = (!username || username === 'Loisbecket@gmail.com') ? 'admin' : username.trim();
-    const pwdToLogin = (!password || password === '•••••••') ? 'admin123' : password.trim();
+    const cleanUser = username.trim();
+    const cleanPass = password.trim();
+
+    if (!cleanUser || !cleanPass) {
+      setToastMessage('Por favor ingresa tu usuario y contraseña');
+      setShowToast(true);
+      return;
+    }
 
     setLoading(true);
-    const result = await login(userToLogin, pwdToLogin);
+    const result = await login(cleanUser, cleanPass);
     setLoading(false);
 
     setToastMessage(result.message);
     setShowToast(true);
 
     if (result.success) {
-      setTimeout(() => {
-        navigate('/dashboard', { replace: true });
-      }, 350);
+      // Guardar cuenta recordada
+      if (rememberMe) {
+        const userObj = result.user;
+        const fullName = userObj?.nombres_apellidos || cleanUser;
+        const firstName = fullName.split(' ')[0] || cleanUser;
+        const accountToSave: SavedAccount = {
+          username: cleanUser,
+          password: cleanPass,
+          nombres_apellidos: fullName,
+          nombre: firstName,
+          foto_url: userObj?.foto_url,
+          rol: userObj?.rol,
+          terminal_nombre: userObj?.terminal_nombre,
+          biometricActive: savedAccount?.biometricActive !== false,
+        };
+        localStorage.setItem(SAVED_ACCOUNT_KEY, JSON.stringify(accountToSave));
+      }
+      navigate('/dashboard', { replace: true });
     }
+  };
+
+  // Autenticación Biométrica Nativa en Android
+  const handleBiometricLogin = async () => {
+    if (!savedAccount) return;
+    setBiometricScanning(true);
+    setLoading(true);
+
+    // Validación: en navegador Web no existe el sensor de huella nativo de Android
+    if (!Capacitor.isNativePlatform()) {
+      setLoading(false);
+      setBiometricScanning(false);
+      setToastMessage('El sensor biométrico no es compatible con el navegador web. Ingrese con su contraseña.');
+      setShowToast(true);
+      setMode('form');
+      if (savedAccount.username) {
+        setUsername(savedAccount.username);
+      }
+      setPassword('');
+      return;
+    }
+
+    try {
+      const check = await NativeBiometric.isAvailable().catch(() => ({ isAvailable: false }));
+      if (!check || !check.isAvailable) {
+        setLoading(false);
+        setBiometricScanning(false);
+        setToastMessage('Este dispositivo no cuenta con sensor de huella digital disponible. Ingrese con su contraseña.');
+        setShowToast(true);
+        setMode('form');
+        setUsername(savedAccount.username);
+        setPassword('');
+        return;
+      }
+
+      await NativeBiometric.verifyIdentity({
+        reason: 'Acceso a SIGEP ENAPU',
+        title: 'Iniciar sesión con huella',
+        subtitle: `Hola, ${savedAccount.nombre}`,
+        description: 'Toca el sensor biométrico de tu teléfono',
+        negativeButtonText: 'Usar contraseña',
+      });
+    } catch {
+      // Si el usuario cancela o no coincide la huella
+      setLoading(false);
+      setBiometricScanning(false);
+      setToastMessage('Huella cancelada o no reconocida. Ingresa tu contraseña.');
+      setShowToast(true);
+      setMode('form');
+      setUsername(savedAccount.username);
+      setPassword('');
+      return;
+    }
+
+    // Autenticar con las credenciales de la cuenta guardada
+    const result = await login(savedAccount.username, savedAccount.password || '');
+    setLoading(false);
+    setBiometricScanning(false);
+
+    if (result.success) {
+      setToastMessage(`¡Bienvenido(a), ${savedAccount.nombre}!`);
+      setShowToast(true);
+      navigate('/dashboard', { replace: true });
+    } else {
+      setToastMessage('Credenciales inválidas. Ingresa tu contraseña.');
+      setShowToast(true);
+      setMode('form');
+      setUsername(savedAccount.username);
+      setPassword('');
+    }
+  };
+
+  // Cambiar a otra cuenta (limpiar ambos campos)
+  const handleSwitchAccount = () => {
+    setMode('form');
+    setUsername('');
+    setPassword('');
+  };
+
+  // Pasar al formulario con la cuenta actual (email ya escrito, contraseña vacía)
+  const handleUsePassword = () => {
+    setMode('form');
+    if (savedAccount?.username) {
+      setUsername(savedAccount.username);
+    }
+    setPassword('');
   };
 
   return (
@@ -53,155 +242,248 @@ const Login: React.FC = () => {
       <IonContent fullscreen className="ion-no-padding">
         <div className="split-screen-wrapper">
           
-          {/* Fondo Dividido: Mitad Superior Azul con Cuadrícula y Mitad Inferior Blanca */}
+          {/* Fondo Dividido */}
           <div className="split-bg-top"></div>
           <div className="split-bg-bottom"></div>
 
           {/* Contenido Principal Flotante */}
           <div className="split-main-content">
             
-            {/* 1. Cabecera Azul: Logo Oficial de ENAPU + Título + Subtítulo */}
+            {/* 1. Cabecera */}
             <div className="split-header">
-              {/* Logo Oficial de ENAPU S.A. Arriba */}
-              <div className="split-logo-badge">
+              {mode === 'biometric' && savedAccount && isBiometricSupported ? (
+                <>
+                  <h1 className="split-title">¡Hola, {savedAccount.nombre}!</h1>
+                  <p className="split-subtitle">Ingresa con tu huella dactilar</p>
+                </>
+              ) : (
+                <>
+                  <h1 className="split-title">Inicia sesión en tu<br />cuenta</h1>
+                  <p className="split-subtitle">Ingresa tu usuario y contraseña para acceder</p>
+                </>
+              )}
+            </div>
+
+            {/* 2. Tarjeta Blanca Flotante */}
+            <div className="split-white-card">
+              
+              {/* Logo Oficial de ENAPU S.A. */}
+              <div className="split-card-logo-wrap">
                 <img
                   src="/logo-enapu.png"
                   alt="ENAPU S.A."
-                  className="split-enapu-logo"
+                  className="split-card-logo"
                 />
               </div>
 
-              <h1 className="split-title">Sign in to your<br />Account</h1>
-              <p className="split-subtitle">Enter your email and password to log in</p>
-            </div>
+              {/* MODO A: BIOMÉTRICO (ÚNICAMENTE SI EL DISPOSITIVO ES APTO Y TIENE HUELLA ACTIVA) */}
+              {mode === 'biometric' && savedAccount && isBiometricSupported ? (
+                <div className="biometric-login-box">
+                  
+                  {/* Tarjeta del Usuario con Foto y Rol */}
+                  <div className="biometric-user-card">
+                    <div className="biometric-avatar-wrap">
+                      {savedAccount.foto_url ? (
+                        <img
+                          src={savedAccount.foto_url}
+                          alt={savedAccount.nombres_apellidos}
+                          className="biometric-avatar-img"
+                        />
+                      ) : (
+                        <div className="biometric-avatar-fallback">
+                          {savedAccount.nombre.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="biometric-check-badge">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                      </div>
+                    </div>
+                    <h3 className="biometric-user-name">{savedAccount.nombres_apellidos}</h3>
+                    <p className="biometric-user-role">
+                      {savedAccount.rol || 'Administrador'} &bull; {savedAccount.terminal_nombre || 'ENAPU'}
+                    </p>
+                  </div>
 
-            {/* 2. Tarjeta Blanca Flotante que Cruza Ambas Mitades */}
-            <div className="split-white-card">
-              
-              {/* Botón: Continue with Google */}
-              <button
-                type="button"
-                className="split-google-btn"
-                onClick={() => {
-                  setUsername('admin');
-                  setPassword('admin123');
-                  handleSubmit();
-                }}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
-                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
-                </svg>
-                <span>Continue with Google</span>
-              </button>
+                  {/* Botón Principal: Activar Lector de Huella Nativo de Android */}
+                  <div className="biometric-sensor-section">
+                    <button
+                      type="button"
+                      className="split-login-btn"
+                      onClick={handleBiometricLogin}
+                      disabled={loading || biometricScanning}
+                      style={{ gap: '10px' }}
+                    >
+                      {biometricScanning ? (
+                        <IonSpinner name="crescent" color="light" />
+                      ) : (
+                        <>
+                          <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M12 11c0-1.66-1.34-3-3-3s-3 1.34-3 3c0 2.76 2.24 5 5 5"></path>
+                            <path d="M12 7c-2.76 0-5 2.24-5 5 0 1.93 1.1 3.6 2.71 4.42"></path>
+                            <path d="M12 3c-4.97 0-9 4.03-9 9 0 3.03 1.52 5.71 3.86 7.33"></path>
+                            <path d="M16 11c0-2.21-1.79-4-4-4"></path>
+                            <path d="M19 11c0-3.87-3.13-7-7-7"></path>
+                            <path d="M22 12c0-5.52-4.48-10-10-10"></path>
+                            <path d="M12 15c1.66 0 3-1.34 3-3 0-.7-.24-1.35-.65-1.87"></path>
+                            <path d="M15.5 17.5c.95-.73 1.5-1.87 1.5-3.5 0-2.21-1.79-4-4-4"></path>
+                            <path d="M18.8 20.2c1.37-1.35 2.2-3.23 2.2-5.2 0-4.42-3.58-8-8-8"></path>
+                          </svg>
+                          <span>Ingresar con Huella Dactilar</span>
+                        </>
+                      )}
+                    </button>
 
-              {/* Separador: Or */}
-              <div className="split-divider">
-                <span className="split-line"></span>
-                <span className="split-or-text">Or</span>
-                <span className="split-line"></span>
-              </div>
+                    {/* Botón alternativo: Ingresar con contraseña */}
+                    <button
+                      type="button"
+                      className="biometric-switch-btn"
+                      onClick={handleUsePassword}
+                      style={{ marginTop: '12px' }}
+                    >
+                      Ingresar con contraseña
+                    </button>
+                  </div>
 
-              {/* Formulario */}
-              <form onSubmit={handleSubmit} className="split-form">
-                
-                {/* Campo Email */}
-                <div className="split-input-box">
-                  <input
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Loisbecket@gmail.com"
-                    className="split-input-field"
-                    required
-                  />
+                  {/* Cambiar de cuenta */}
+                  <div className="biometric-other-account">
+                    <button
+                      type="button"
+                      className="biometric-link-btn"
+                      onClick={handleSwitchAccount}
+                    >
+                      ¿No eres tú? Ingresar con otra cuenta
+                    </button>
+                  </div>
+
                 </div>
+              ) : (
+                /* MODO B: FORMULARIO ESTÁNDAR (SI NO ES APTO, CON EMAIL YA ESCRITO PERO CONTRASEÑA VACÍA) */
+                <form onSubmit={handleSubmit} className="split-form">
+                  
+                  {/* Campo Correo / Usuario (pre-llenado si hay cuenta recordada) */}
+                  <div className="split-input-box">
+                    <input
+                      type="text"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="usuario@enapu.gob.pe o usuario"
+                      className="split-input-field"
+                      required
+                    />
+                  </div>
 
-                {/* Campo Password */}
-                <div className="split-input-box split-pass-box">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="•••••••"
-                    className="split-input-field"
-                    required
-                  />
+                  {/* Campo Contraseña (siempre vacío para escribir) */}
+                  <div className="split-input-box split-pass-box">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Contraseña"
+                      className="split-input-field"
+                      autoFocus={!!username}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="split-eye-btn"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label="Mostrar u ocultar contraseña"
+                    >
+                      {showPassword ? (
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                          <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                      ) : (
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                          <line x1="1" y1="1" x2="23" y2="23"></line>
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Fila: Recordar */}
+                  <div className="split-options-row">
+                    <label className="split-remember">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="split-checkbox"
+                      />
+                      <span>Recordar</span>
+                    </label>
+                  </div>
+
+                  {/* Botón Principal: Iniciar Sesión */}
                   <button
-                    type="button"
-                    className="split-eye-btn"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label="Toggle password"
+                    type="submit"
+                    disabled={loading}
+                    className="split-login-btn"
                   >
-                    {showPassword ? (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                      </svg>
+                    {loading ? (
+                      <IonSpinner name="crescent" color="light" />
                     ) : (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                        <line x1="1" y1="1" x2="23" y2="23"></line>
-                      </svg>
+                      'Iniciar Sesión'
                     )}
                   </button>
-                </div>
 
-                {/* Fila: Remember me & Forgot Password ? */}
-                <div className="split-options-row">
-                  <label className="split-remember">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      className="split-checkbox"
-                    />
-                    <span>Remember me</span>
-                  </label>
-                  <a
-                    href="#forgot"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setToastMessage('Contact administrator to reset password.');
-                      setShowToast(true);
-                    }}
-                    className="split-forgot"
-                  >
-                    Forgot Password ?
-                  </a>
-                </div>
-
-                {/* Botón Principal: Log In */}
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="split-login-btn"
-                >
-                  {loading ? (
-                    <IonSpinner name="crescent" color="light" />
-                  ) : (
-                    'Log In'
+                  {/* Si el teléfono sí es apto y tiene cuenta guardada, botón para volver a huella */}
+                  {isBiometricSupported && savedAccount && savedAccount.biometricActive !== false && (
+                    <div style={{ textAlign: 'center', marginTop: '12px' }}>
+                      <button
+                        type="button"
+                        className="biometric-link-btn"
+                        onClick={() => setMode('biometric')}
+                      >
+                        &larr; Volver al acceso con huella
+                      </button>
+                    </div>
                   )}
-                </button>
-              </form>
 
-              {/* Pie de Página: Don't have an account? Sign Up */}
-              <div className="split-footer">
-                <span className="split-footer-muted">Don't have an account?</span>{' '}
-                <a
-                  href="#signup"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setToastMessage('Account registration is managed by Administration.');
-                    setShowToast(true);
-                  }}
-                  className="split-signup-link"
-                >
-                  Sign Up
-                </a>
-              </div>
+                  {/* Si hay un usuario prellenado, opción para ingresar con otra cuenta */}
+                  {username && (
+                    <div style={{ textAlign: 'center', marginTop: '8px' }}>
+                      <button
+                        type="button"
+                        className="biometric-link-btn"
+                        onClick={handleSwitchAccount}
+                      >
+                        Ingresar con otra cuenta
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Pie de Página: Solicitar acceso */}
+                  <div className="split-footer">
+                    <span className="split-footer-muted">¿No tienes una cuenta?</span>{' '}
+                    <a
+                      href="#signup"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setToastMessage('El registro de cuentas es gestionado por la Administración de ENAPU S.A.');
+                        setShowToast(true);
+                      }}
+                      className="split-signup-link"
+                    >
+                      Solicitar acceso
+                    </a>
+                  </div>
+
+                </form>
+              )}
 
             </div>
 
