@@ -7,6 +7,12 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
+  /* Safe areas compatibles con Capacitor SystemBars (Android/iOS) */
+  --ion-safe-area-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --ion-safe-area-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --ion-safe-area-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --ion-safe-area-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+
   /* ========================================================
    * PALETA OFICIAL POSTMAN WHITE & BLUE
    * ======================================================== */
@@ -81,8 +87,16 @@ ion-toolbar {
   --color: #0f172a !important;
   --border-width: 0 0 1px 0 !important;
   --border-color: #e2e8f0 !important;
-  padding: 0 8px;
+  padding-inline: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+ion-header > ion-toolbar:first-of-type {
+  padding-top: var(--ion-safe-area-top, 0px);
+}
+
+ion-footer > ion-toolbar:last-of-type {
+  padding-bottom: var(--ion-safe-area-bottom, 0px);
 }
 
 ion-title {
@@ -96,6 +110,11 @@ ion-title {
 ion-content {
   --background: #f8fafc !important;
   --color: #0f172a !important;
+  --padding-bottom: calc(16px + var(--ion-safe-area-bottom, 0px));
+}
+
+ion-content.ion-padding {
+  --padding-bottom: calc(22px + var(--ion-safe-area-bottom, 0px));
 }
 
 /* IonSearchbar Minimalista Postman - Anulación total de min-height: 60px en modo iOS */
@@ -763,5 +782,69 @@ ion-button {
     margin-left: auto;
     flex-shrink: 0;
   }
+}
+
+/* ==========================================================================
+ * NOTIFICACIONES FLOTANTES (IonToast) - ESTILO MODERNO POSTMAN WHITE & BLUE
+ * ========================================================================== */
+ion-toast {
+  --background: #ffffff !important;
+  --color: #0f172a !important;
+  --border-radius: 12px !important;
+  --border-width: 1px !important;
+  --border-style: solid !important;
+  --border-color: #cbd5e1 !important;
+  --box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(12, 102, 228, 0.08) !important;
+  --max-width: 440px !important;
+  --button-color: #0c66e4 !important;
+  margin-bottom: var(--ion-safe-area-bottom, 0px);
+}
+
+ion-toast::part(container) {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #0c66e4;
+  border-radius: 12px;
+  padding: 4px 6px;
+}
+
+ion-toast[color="danger"]::part(container) {
+  border-left-color: #dc2626;
+}
+
+ion-toast[color="success"]::part(container) {
+  border-left-color: #059669;
+}
+
+ion-toast[color="warning"]::part(container) {
+  border-left-color: #d97706;
+}
+
+ion-toast::part(icon) {
+  color: #0c66e4;
+  font-size: 20px;
+}
+
+ion-toast[color="danger"]::part(icon) {
+  color: #dc2626;
+}
+
+ion-toast[color="success"]::part(icon) {
+  color: #059669;
+}
+
+ion-toast::part(message) {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #0f172a;
+}
+
+ion-toast::part(button) {
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #0c66e4;
+  text-transform: none;
 }
 

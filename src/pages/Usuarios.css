@@ -891,3 +891,21 @@
 .permiso-custom-checkbox.danger {
   accent-color: #ef4444;
 }
+
+/* Modal centrado minimalista para Perfil de Usuario */
+ion-modal.user-detail-center-modal {
+  --width: 94%;
+  --max-width: 620px;
+  --height: auto;
+  --max-height: 88vh;
+  --border-radius: 16px;
+  --box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+  align-items: center;
+  justify-content: center;
+}
+
+ion-modal.user-detail-center-modal::part(content) {
+  border-radius: 16px;
+  overflow: hidden;
+  max-height: 88vh;
+}

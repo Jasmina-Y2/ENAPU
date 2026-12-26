@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   IonButtons,
   IonContent,
@@ -30,6 +31,7 @@ import {
   alertCircleOutline,
 } from 'ionicons/icons';
 import { useAuth } from '../context/AuthContext';
+import { useFleet } from '../context/FleetContext';
 import { ENDPOINTS } from '../config/api';
 import { Capacitor } from '@capacitor/core';
 import { NativeBiometric } from '@capgo/capacitor-native-biometric';
@@ -60,19 +62,100 @@ const SEDES_ENAPU = [
   'Gerencia General ENAPU',
 ];
 
+// Comprime y redimensiona imágenes grandes para que quepan sin problemas en localStorage y en el servidor
+const compressImageToDataUrl = (file: File, maxSize = 360, quality = 0.82): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Error al leer la imagen'));
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      const img = new Image();
+      img.onerror = () => resolve(dataUrl);
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+};
+
 const Perfil: React.FC = () => {
-  const { user, updateUserPhoto } = useAuth();
+  const navigate = useNavigate();
+  const {
+    user,
+    updateUserPhoto,
+    activateFlotaAccountByEmpresa,
+    refreshCurrentUser,
+  } = useAuth();
+
+  useEffect(() => {
+    refreshCurrentUser();
+  }, [user?.id_usuario]);
+  const { getSolicitudesEnviadas } = useFleet();
 
   const isAdmin =
     user?.rol === 'ADMIN' ||
     user?.rol === 'Administrador' ||
     user?.rol === 'SuperAdmin';
 
+  const isExternalAccount =
+    user?.tipo_cuenta === 'empresa' ||
+    user?.tipo_cuenta === 'persona' ||
+    user?.rol === 'Empresa' ||
+    user?.rol === 'Flota' ||
+    user?.rol === 'Armador';
+
+  const isEmpresa = user?.tipo_cuenta === 'empresa' || user?.rol === 'Empresa';
+  const acceptedFlotaSol = !isEmpresa && isExternalAccount
+    ? getSolicitudesEnviadas(user).find((s) => s.estado === 'Aceptada')
+    : undefined;
+
+  const isAccountActivated = isExternalAccount
+    ? (user?.estado === 'Activo' && user?.activado_por_enapu === true) || Boolean(acceptedFlotaSol)
+    : user?.estado !== 'Inactivo' && user?.estado !== 'Desactivado';
+
+  useEffect(() => {
+    if (
+      user &&
+      acceptedFlotaSol &&
+      (user.estado !== 'Activo' || user.activado_por_enapu !== true)
+    ) {
+      activateFlotaAccountByEmpresa({
+        username: user.nombre_usuario,
+        userId: user.id_usuario,
+        empresaId: acceptedFlotaSol.empresaId,
+        empresaNombre: acceptedFlotaSol.empresaNombre,
+        activated: true,
+      });
+    }
+  }, [
+    user?.id_usuario,
+    user?.estado,
+    user?.activado_por_enapu,
+    acceptedFlotaSol?.id,
+  ]);
+
   // Avatar State
-  const avatarKey = user ? `sigep_avatar_${user.id_usuario}` : 'sigep_avatar_default';
-  const [avatarUrl, setAvatarUrl] = useState<string>(() => {
-    return user?.foto_url || localStorage.getItem(avatarKey) || '';
-  });
+  const [avatarUrl, setAvatarUrl] = useState<string>(() => user?.foto_url || '');
+
+  useEffect(() => {
+    if (user?.foto_url) {
+      setAvatarUrl(user.foto_url);
+    }
+  }, [user?.foto_url]);
 
   // Modales
   const [showAvatarModal, setShowAvatarModal] = useState<boolean>(false);
@@ -80,6 +163,15 @@ const Perfil: React.FC = () => {
 
   // Lista de sedes desde el backend
   const [sedesList, setSedesList] = useState<string[]>(SEDES_ENAPU);
+  const [assignedSedesNames, setAssignedSedesNames] = useState<string[]>(() => {
+    if (user?.terminales_nombres && user.terminales_nombres.length > 0) {
+      return user.terminales_nombres;
+    }
+    return user?.terminal_nombre ? [user.terminal_nombre] : [];
+  });
+  const [accesoSedesMode, setAccesoSedesMode] = useState<string>(
+    () => user?.acceso_sedes || (isAdmin ? 'TODAS_SEDES' : 'SOLO_UNA_SEDE')
+  );
 
   // Formulario Cambio de Clave
   const [currentPass, setCurrentPass] = useState('');
@@ -94,11 +186,7 @@ const Perfil: React.FC = () => {
   const [subiendoFoto, setSubiendoFoto] = useState(false);
 
   // Seguridad Biométrica / Huella Dactilar
-  const biometricKey = user ? `sigep_biometric_${user.id_usuario}` : 'sigep_biometric_default';
-  const [biometricActive, setBiometricActive] = useState<boolean>(() => {
-    const saved = localStorage.getItem(biometricKey);
-    return saved !== null ? saved === 'true' : true;
-  });
+  const [biometricActive, setBiometricActive] = useState<boolean>(true);
 
   const handleToggleBiometric = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.checked;
@@ -133,17 +221,6 @@ const Perfil: React.FC = () => {
     }
 
     setBiometricActive(val);
-    localStorage.setItem(biometricKey, val ? 'true' : 'false');
-
-    try {
-      const savedAcc = localStorage.getItem('enapu_saved_account');
-      if (savedAcc) {
-        const parsed = JSON.parse(savedAcc);
-        parsed.biometricActive = val;
-        localStorage.setItem('enapu_saved_account', JSON.stringify(parsed));
-      }
-    } catch {}
-
     notificar(val ? 'Seguridad biométrica activada en tu teléfono' : 'Seguridad biométrica desactivada');
   };
 
@@ -157,36 +234,68 @@ const Perfil: React.FC = () => {
   };
 
   useEffect(() => {
-    // Sincronizar foto desde el backend
+    // Sincronizar foto desde el backend PostgreSQL
     if (user?.id_usuario) {
       fetch(`${ENDPOINTS.USUARIO}/${user.id_usuario}`)
         .then((res) => res.json())
         .then((json) => {
           if (json.success && json.data?.foto_url) {
             setAvatarUrl(json.data.foto_url);
-            localStorage.setItem(avatarKey, json.data.foto_url);
             updateUserPhoto(json.data.foto_url);
           }
         })
         .catch(() => {});
     }
 
-    // Cargar nombres de terminales desde la base de datos
-    fetch(ENDPOINTS.TERMINAL)
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-          const names = json.data.map((t: any) => t.nombre);
-          setSedesList(names);
-        }
-      })
-      .catch(() => {});
+    // Cargar sedes asignadas reales para personal interno de ENAPU
+    if (!isExternalAccount && user?.id_usuario) {
+      fetch(`${ENDPOINTS.MENU}/sedes/${user.id_usuario}`)
+        .then((res) => res.json())
+        .then((json) => {
+          if (json.success && json.data) {
+            const disponibles: Array<{ id_terminal: number; nombre: string }> =
+              Array.isArray(json.data.terminalesDisponibles) && json.data.terminalesDisponibles.length > 0
+                ? json.data.terminalesDisponibles
+                : [];
+            if (disponibles.length > 0) {
+              setSedesList(disponibles.map((t) => t.nombre));
+            }
+            const sedesIds: number[] = Array.isArray(json.data.sedesAsignadas)
+              ? json.data.sedesAsignadas.map((id: unknown) => Number(id))
+              : [];
+            const modo = json.data.usuario?.acceso_sedes || (isAdmin ? 'TODAS_SEDES' : 'SOLO_UNA_SEDE');
+            setAccesoSedesMode(modo);
+            if (modo === 'TODAS_SEDES') {
+              setAssignedSedesNames(disponibles.length > 0 ? disponibles.map((t) => t.nombre) : SEDES_ENAPU);
+            } else if (sedesIds.length > 0 && disponibles.length > 0) {
+              const matched = disponibles
+                .filter((t) => sedesIds.includes(Number(t.id_terminal)))
+                .map((t) => t.nombre);
+              if (matched.length > 0) {
+                setAssignedSedesNames(matched);
+              }
+            } else if (json.data.usuario?.terminal_nombre) {
+              setAssignedSedesNames([json.data.usuario.terminal_nombre]);
+            }
+          }
+        })
+        .catch(() => {});
+    } else if (!isExternalAccount) {
+      fetch(ENDPOINTS.TERMINAL)
+        .then((res) => res.json())
+        .then((json) => {
+          if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+            const names = json.data.map((t: any) => t.nombre);
+            setSedesList(names);
+          }
+        })
+        .catch(() => {});
+    }
   }, [user?.id_usuario]);
 
-  // Guardar avatar seleccionado
+  // Guardar avatar seleccionado en base de datos
   const handleSelectAvatar = async (url: string) => {
     setAvatarUrl(url);
-    localStorage.setItem(avatarKey, url);
     updateUserPhoto(url);
     setShowAvatarModal(false);
     notificar('Foto de perfil actualizada');
@@ -199,58 +308,55 @@ const Perfil: React.FC = () => {
           body: JSON.stringify({ foto_url: url }),
         });
       } catch {
-        // Guardado local
+        // Guardado reactivo
       }
     }
   };
 
-  // Subir foto a Neon S3
+  // Subir foto comprimida al servidor / base de datos
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      notificar('La imagen debe ser menor a 5MB');
+    if (file.size > 10 * 1024 * 1024) {
+      notificar('La imagen debe ser menor a 10MB');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = async () => {
-      const base64 = reader.result as string;
-      setAvatarUrl(base64);
-      setSubiendoFoto(true);
+    setSubiendoFoto(true);
+    try {
+      const compressedDataUrl = await compressImageToDataUrl(file);
+      setAvatarUrl(compressedDataUrl);
+      updateUserPhoto(compressedDataUrl);
 
-      try {
-        if (user?.id_usuario) {
+      if (user?.id_usuario) {
+        try {
           const res = await fetch(`${ENDPOINTS.UPLOAD}/avatar/${user.id_usuario}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ base64, filename: file.name }),
+            body: JSON.stringify({ base64: compressedDataUrl, filename: file.name }),
           });
           const json = await res.json();
-          if (json.success && json.url) {
+          if (res.ok && json.success && json.url) {
             setAvatarUrl(json.url);
-            localStorage.setItem(avatarKey, json.url);
             updateUserPhoto(json.url);
-            notificar('Foto subida a Neon S3');
+            notificar('Foto subida y guardada en base de datos');
             setShowAvatarModal(false);
             return;
           }
+        } catch {
+          // Respaldo reactivo ya aplicado
         }
-        localStorage.setItem(avatarKey, base64);
-        updateUserPhoto(base64);
-        notificar('Foto guardada localmente');
-        setShowAvatarModal(false);
-      } catch {
-        localStorage.setItem(avatarKey, base64);
-        updateUserPhoto(base64);
-        notificar('Foto guardada localmente');
-        setShowAvatarModal(false);
-      } finally {
-        setSubiendoFoto(false);
       }
-    };
-    reader.readAsDataURL(file);
+
+      notificar('Foto guardada en tu perfil');
+      setShowAvatarModal(false);
+    } catch {
+      notificar('No se pudo procesar la imagen seleccionada');
+    } finally {
+      setSubiendoFoto(false);
+    }
   };
 
   // Cambiar contraseña
@@ -272,11 +378,19 @@ const Perfil: React.FC = () => {
     setCambiandoClave(true);
     try {
       if (user?.id_usuario) {
-        await fetch(`${ENDPOINTS.USUARIO}/${user.id_usuario}`, {
+        const res = await fetch(`${ENDPOINTS.USUARIO}/${user.id_usuario}/password`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ clave_hash: newPass }),
+          body: JSON.stringify({
+            currentPassword: currentPass,
+            newPassword: newPass,
+          }),
         });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.success) {
+          notificar(json?.message || 'No se pudo cambiar la contraseña');
+          return;
+        }
       }
       setCurrentPass('');
       setNewPass('');
@@ -357,6 +471,62 @@ const Perfil: React.FC = () => {
             </div>
           </div>
 
+          {/* Alerta de Validación / Rechazo para Empresa */}
+          {isEmpresa && !isAccountActivated && (
+            <div
+              className="pm-card"
+              style={{
+                border: user?.verificacion_estado === 'Rechazada' ? '1px solid #fecaca' : '1px solid #bfdbfe',
+                background: user?.verificacion_estado === 'Rechazada' ? '#fef2f2' : '#ffffff',
+                marginBottom: '16px',
+              }}
+            >
+              <div
+                style={{
+                  padding: '14px 18px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '14px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', flex: 1, minWidth: '220px' }}>
+                  <IonIcon
+                    icon={user?.verificacion_estado === 'Rechazada' ? alertCircleOutline : shieldCheckmarkOutline}
+                    style={{ color: user?.verificacion_estado === 'Rechazada' ? '#dc2626' : '#0c66e4', fontSize: '22px', flexShrink: 0, marginTop: '2px' }}
+                  />
+                  <div>
+                    <div style={{ fontSize: '0.92rem', fontWeight: 700, color: user?.verificacion_estado === 'Rechazada' ? '#dc2626' : '#0f172a' }}>
+                      {user?.verificacion_estado === 'Rechazada'
+                        ? 'Validación de Empresa Rechazada'
+                        : user?.verificacion_estado === 'Enviado' || user?.verificacion_estado === 'Revisado'
+                          ? `Solicitud de Empresa: ${user.verificacion_estado}`
+                          : 'Empresa pendiente de validación'}
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: user?.verificacion_estado === 'Rechazada' ? '#991b1b' : '#475569', marginTop: '2px' }}>
+                      {user?.verificacion_estado === 'Rechazada'
+                        ? (
+                          <>
+                            <strong>Motivo:</strong>{' '}
+                            {user?.verificacion_motivo || 'Documentación observada por el Administrador.'}
+                          </>
+                        )
+                        : 'Consulta o envía tus documentos oficiales en Validación de Empresa.'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="pm-btn-primary"
+                  onClick={() => navigate('/validacion-empresa')}
+                >
+                  {user?.verificacion_estado === 'Rechazada' ? 'Corregir y reenviar' : 'Ir a Validación'}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* 2. Tarjeta: Datos del Usuario */}
           <div className="pm-card">
             <div className="pm-card-header">
@@ -390,51 +560,102 @@ const Perfil: React.FC = () => {
               <div className="pm-item">
                 <div className="pm-label">Estado</div>
                 <div className="pm-value">
-                  <span className="pm-status-text">Activado</span>
+                  {isAccountActivated ? (
+                    <span className="pm-status-text">Activado</span>
+                  ) : (
+                    <span className="pm-status-text inactive">Desactivado</span>
+                  )}
                 </div>
               </div>
+
+              {isEmpresa && (
+                <>
+                  {user?.ruc && (
+                    <div className="pm-item">
+                      <div className="pm-label">RUC</div>
+                      <div className="pm-value">{user.ruc}</div>
+                    </div>
+                  )}
+                  {user?.representante_legal && (
+                    <div className="pm-item">
+                      <div className="pm-label">Representante Legal</div>
+                      <div className="pm-value">{user.representante_legal}</div>
+                    </div>
+                  )}
+                  {user?.telefono && (
+                    <div className="pm-item">
+                      <div className="pm-label">Teléfono Corporativo</div>
+                      <div className="pm-value">{user.telefono}</div>
+                    </div>
+                  )}
+                  {user?.direccion_fiscal && (
+                    <div className="pm-item">
+                      <div className="pm-label">Dirección Fiscal</div>
+                      <div className="pm-value">{user.direccion_fiscal}</div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {!isEmpresa && isExternalAccount && (
+                <>
+                  {user?.dni && (
+                    <div className="pm-item">
+                      <div className="pm-label">DNI / Documento</div>
+                      <div className="pm-value">{user.dni}</div>
+                    </div>
+                  )}
+                  {user?.telefono && (
+                    <div className="pm-item">
+                      <div className="pm-label">Teléfono</div>
+                      <div className="pm-value">{user.telefono}</div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           </div>
 
-          {/* 3. Tarjeta: Sedes Disponibles */}
-          <div className="pm-card">
-            <div className="pm-card-header">
-              <IonIcon icon={businessOutline} />
-              <span>Sedes Disponibles</span>
-            </div>
+          {/* 3. Tarjeta: Sedes Disponibles (Exclusivo para personal interno de la organización) */}
+          {!isExternalAccount && (() => {
+            const sedesVisibles =
+              accesoSedesMode === 'TODAS_SEDES'
+                ? sedesList
+                : assignedSedesNames.length > 0
+                  ? assignedSedesNames
+                  : [user?.terminal_nombre || 'Sede Asignada'];
 
-            <div className="pm-list">
-              <div className="pm-item">
-                <div className="pm-label">Acceso</div>
-                <div className="pm-value" style={{ fontWeight: 600 }}>
-                  {isAdmin ? 'Todas las Sedes' : 'Sede Asignada'}
+            return (
+              <div className="pm-card">
+                <div className="pm-card-header">
+                  <IonIcon icon={businessOutline} />
+                  <span>Sedes Disponibles</span>
                 </div>
-              </div>
-            </div>
 
-            {/* Listado de sedes con sus nombres */}
-            {isAdmin ? (
-              <div className="pm-sedes-grid">
-                {sedesList.map((sede, idx) => (
-                  <div key={idx} className="pm-sede-tag">
-                    <IonIcon icon={checkmarkOutline} className="pm-sede-check" />
-                    <span>{sede}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="pm-list">
-                <div className="pm-item">
-                  <div className="pm-label">Terminal Asignado</div>
-                  <div className="pm-value">
-                    <span style={{ fontWeight: 600, color: '#0c66e4' }}>
-                      {user?.terminal_nombre || 'Sede Asignada'}
-                    </span>
+                <div className="pm-list">
+                  <div className="pm-item">
+                    <div className="pm-label">Acceso</div>
+                    <div className="pm-value" style={{ fontWeight: 600 }}>
+                      {accesoSedesMode === 'TODAS_SEDES'
+                        ? 'Todas las Sedes'
+                        : sedesVisibles.length > 1
+                          ? `${sedesVisibles.length} Sedes Asignadas`
+                          : 'Sede Asignada'}
+                    </div>
                   </div>
                 </div>
+
+                <div className="pm-sedes-grid">
+                  {sedesVisibles.map((sede, idx) => (
+                    <div key={idx} className="pm-sede-tag">
+                      <IonIcon icon={checkmarkOutline} className="pm-sede-check" />
+                      <span>{sede}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            )}
-          </div>
+            );
+          })()}
 
           {/* 4. Tarjeta: Activar Seguridad */}
           <div className="pm-card">

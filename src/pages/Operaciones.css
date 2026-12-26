@@ -105,11 +105,13 @@
 }
 
 .op-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+  background: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
   padding: 18px 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
   transition: all 0.2s ease;
   cursor: pointer;
   display: flex;
@@ -117,9 +119,35 @@
   justify-content: space-between;
 }
 
+.op-card-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  z-index: 0;
+}
+
+.op-card-bg-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(15, 23, 42, 0.48) 0%, rgba(15, 23, 42, 0.86) 100%);
+  z-index: 1;
+}
+
+.op-card-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+}
+
 .op-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  border-color: #93c5fd;
+  box-shadow: 0 6px 18px rgba(12, 102, 228, 0.14);
 }
 
 /* Cabecera del Card */
@@ -174,33 +202,33 @@
 }
 
 .op-card-status.status-naranja {
-  background: #fff7ed;
-  color: #c2410c;
-  border: 1px solid #fed7aa;
+  background: #ffedd5;
+  color: #ea580c;
+  border: 1px solid #fb923c;
 }
 
 .op-card-status.status-amarillo {
-  background: #fefce8;
-  color: #a16207;
-  border: 1px solid #fde047;
+  background: #fef9c3;
+  color: #ca8a04;
+  border: 1px solid #facc15;
 }
 
 .op-card-status.status-rojo {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #f87171;
 }
 
 .op-card-status.status-verde {
-  background: #f0fdf4;
-  color: #166534;
-  border: 1px solid #bbf7d0;
+  background: #dcfce7;
+  color: #16a34a;
+  border: 1px solid #4ade80;
 }
 
 .op-card-status.status-celeste {
-  background: #f0f9ff;
-  color: #0369a1;
-  border: 1px solid #bae6fd;
+  background: #e0f2fe;
+  color: #0284c7;
+  border: 1px solid #38bdf8;
 }
 
 /* Cuerpo del Card */
@@ -363,4 +391,163 @@
   background: #fffbeb;
   color: #b45309;
   border: 1px solid #fde68a;
+}
+
+/* ==========================================================================
+   CARDS LIMPIOS DE OPERACIONES PORTUARIAS
+   ========================================================================== */
+.op-card-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.op-fleet-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #0c66e4;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  padding: 2px 9px;
+  margin-bottom: 6px;
+}
+
+.op-client-title {
+  font-size: 1.04rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  margin: 0;
+  line-height: 1.3;
+}
+
+.op-published-pill {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+.op-card-top-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.op-card-bottom-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.op-detail-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #0c66e4;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.op-detail-btn:hover {
+  background: #ffffff;
+  border-color: #93c5fd;
+}
+
+.op-times-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.op-time-box.is-full {
+  grid-column: 1 / -1;
+}
+
+.op-time-box {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.op-time-box.is-atraque {
+  background: rgba(239, 246, 255, 0.95);
+  border-color: #93c5fd;
+}
+
+.op-time-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.op-time-box.is-atraque .op-time-label {
+  color: #0c66e4;
+}
+
+.op-time-val {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.op-time-val.is-pending {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.op-status-text-only {
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.op-status-text-only.status-naranja {
+  color: #f97316;
+}
+
+.op-status-text-only.status-amarillo {
+  color: #eab308;
+}
+
+.op-status-text-only.status-rojo {
+  color: #ef4444;
+}
+
+.op-status-text-only.status-verde {
+  color: #16a34a;
+}
+
+.op-status-text-only.status-celeste {
+  color: #0ea5e9;
 }

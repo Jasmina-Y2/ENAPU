@@ -176,12 +176,30 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .fact-card-bonito:hover {
   border-color: #0c66e4;
   box-shadow: 0 4px 14px rgba(12, 102, 228, 0.08);
   transform: translateY(-1px);
+}
+
+.fact-card-bonito.is-liquidado {
+  border-color: #bbf7d0;
+  background: linear-gradient(120deg, #ecfdf5 0%, #f7fef9 48%, #ffffff 100%);
+}
+
+.fact-card-bonito.is-facturado {
+  border-color: #fed7aa;
+  background: linear-gradient(120deg, #fff7ed 0%, #fffbf6 48%, #ffffff 100%);
+}
+
+.fact-card-bonito.is-por-facturar {
+  border-color: #bfdbfe;
+  background: linear-gradient(120deg, #eff6ff 0%, #f7faff 48%, #ffffff 100%);
 }
 
 /* Lado Izquierdo: Avatar de la Empresa + Cliente y Razón */
@@ -213,7 +231,9 @@
 .fact-cb-info {
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-width: 0;
+  max-width: 100%;
 }
 
 .fact-cb-client {
@@ -222,9 +242,9 @@
   color: #0f172a;
   margin: 0 0 3px 0;
   line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .fact-cb-reason {
@@ -233,9 +253,9 @@
   color: #64748b;
   margin: 0;
   line-height: 1.35;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Lado Derecho: Total y Estado */
@@ -312,8 +332,14 @@
 @media (max-width: 600px) {
   .fact-card-bonito {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 12px;
+  }
+
+  .fact-cb-left {
+    width: 100%;
+    flex: none;
+    align-items: flex-start;
   }
 
   .fact-cb-right {
@@ -324,4 +350,281 @@
     border-top: 1px solid #f1f5f9;
     padding-top: 10px;
   }
+}
+
+/* Modal Detalle de Factura - Minimalista por Secciones */
+.fact-detail-sheet {
+  background: #f1f5f9;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.fact-detail-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(14px + var(--ion-safe-area-top, 0px)) 18px 14px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.fact-detail-sections {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 16px 16px calc(44px + var(--ion-safe-area-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fact-detail-section {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.fact-detail-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fact-detail-section-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.fact-pdf-mini-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fact-pdf-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.fact-pdf-mini-btn.primary {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #0c66e4;
+}
+
+.fact-detail-btn-liquidar {
+  width: 100%;
+  background: #16a34a;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.22);
+}
+
+.fact-detail-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fact-detail-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid #e2e8f0;
+  flex-shrink: 0;
+  background: #0f172a;
+}
+
+.fact-detail-sub {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.fact-detail-num {
+  margin: 2px 0 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.fact-detail-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.fact-detail-hero {
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fact-detail-hero.is-liquidado {
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  border: 1px solid #bbf7d0;
+}
+
+.fact-detail-hero.is-facturado {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 60%);
+  border: 1px solid #fed7aa;
+}
+
+.fact-detail-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fact-detail-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.fact-detail-amount-label {
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.fact-detail-amount {
+  font-size: 1.65rem;
+  font-weight: 850;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fact-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fact-detail-cell {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.fact-detail-cell-label {
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 4px;
+}
+
+.fact-detail-cell-val {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.fact-detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.fact-detail-secondary-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fact-detail-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.fact-detail-btn:active {
+  transform: scale(0.99);
+}
+
+.fact-detail-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fact-detail-btn-primary {
+  width: 100%;
+  background: #0c66e4;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(12, 102, 228, 0.22);
+}
+
+.fact-detail-btn-edit {
+  background: #eff6ff;
+  color: #0c66e4;
+  border-color: #bfdbfe;
+}
+
+.fact-detail-btn-delete {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
 }

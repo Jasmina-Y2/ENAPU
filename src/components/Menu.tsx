@@ -4,9 +4,10 @@ import {
   IonIcon,
   IonMenu,
   IonMenuToggle,
+  useIonRouter,
 } from '@ionic/react';
+import { menuController } from '@ionic/core/components';
 import {
-  homeOutline,
   boatOutline,
   receiptOutline,
   businessOutline,
@@ -16,7 +17,6 @@ import {
   listOutline,
   pricetagsOutline,
   documentTextOutline,
-  personCircleOutline,
   searchOutline,
   chevronForwardOutline,
   chevronDownOutline,
@@ -25,9 +25,13 @@ import {
   pulseOutline,
   shieldCheckmarkOutline,
   settingsOutline,
+  storefrontOutline,
+  qrCodeOutline,
 } from 'ionicons/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { useFleet } from '../context/FleetContext';
 import './Menu.css';
 
 interface SubMenuItem {
@@ -40,44 +44,106 @@ interface SubMenuItem {
 const Menu: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const ionRouter = useIonRouter();
   const { user, isAuthenticated, logout, hasAccessToRoute } = useAuth();
+  const { totalItems } = useCart();
+  const { getPendingCountForUser } = useFleet();
+  const pendingFleetCount = getPendingCountForUser(user);
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [expandEnapu, setExpandEnapu] = useState(true);
+  const [expandNaviera, setExpandNaviera] = useState(true);
   const [expandOperaciones, setExpandOperaciones] = useState(true);
   const [expandFinanzas, setExpandFinanzas] = useState(true);
+  const [expandEcommerce, setExpandEcommerce] = useState(true);
   const [expandSeguridad, setExpandSeguridad] = useState(true);
   const [expandConfiguracion, setExpandConfiguracion] = useState(true);
 
-  const isHidden = !isAuthenticated || location.pathname === '/login';
+  const isHidden =
+    !isAuthenticated ||
+    location.pathname === '/login' ||
+    location.pathname === '/registro';
 
   const handleLogout = () => {
+    void menuController.close();
     logout();
     navigate('/login', { replace: true });
   };
 
+  const goToRoute = (url: string) => {
+    const currentFull = `${location.pathname}${location.search}`;
+    void menuController.close();
+    if (currentFull === url) return;
+    try {
+      ionRouter.push(url, 'root', 'replace');
+    } catch {
+      navigate(url, { replace: true });
+    }
+  };
+
   // Módulos organizados por áreas funcionales
+  const hasOperacionesAccess = hasAccessToRoute('/operaciones');
+
+  const enapuItems: SubMenuItem[] = [
+    { title: 'Dashboard', url: '/dashboard' },
+    { title: 'NAPI', url: '/ia', badge: 'IA' },
+    { title: 'Mi Perfil', url: '/perfil' },
+    {
+      title: 'Notificaciones',
+      url: '/solicitudes-flota',
+      badge: pendingFleetCount > 0 ? String(pendingFleetCount) : undefined,
+    },
+  ].filter((i) => hasAccessToRoute(i.url));
+
+  const navieraItems: SubMenuItem[] = [
+    { title: 'Terminales Portuarios', url: '/terminales' },
+    { title: 'Clientes y Flotas', url: '/clientes' },
+  ].filter((i) => hasAccessToRoute(i.url));
+
   const operacionesItems: SubMenuItem[] = [
     { title: 'Operaciones Portuarias', url: '/operaciones' },
   ].filter((i) => hasAccessToRoute(i.url));
 
   const configuracionItems: SubMenuItem[] = [
+    { title: 'Servicios y Tarifas', url: '/servicios' },
     { title: 'Tipos de Carga', url: '/tipo_carga' },
     { title: 'Estados de Operación', url: '/estado_operacion' },
   ].filter((i) => hasAccessToRoute(i.url));
 
   const finanzasItems: SubMenuItem[] = [
-    { title: 'Servicios y Tarifas', url: '/servicios', badge: 'SIA' },
     { title: 'Facturación Portuaria', url: '/facturas' },
   ].filter((i) => hasAccessToRoute(i.url));
 
-  const seguridadItems: SubMenuItem[] = [
-    { title: 'Clientes y Navieras', url: '/clientes' },
-    { title: 'Usuarios y Roles', url: '/usuarios' },
+  const ecommerceItems: SubMenuItem[] = [
+    { title: 'Catálogo de Servicios', url: '/tienda' },
+    {
+      title: 'Carrito de Compras',
+      url: '/carrito',
+      badge: totalItems > 0 ? String(totalItems) : undefined,
+    },
+    { title: 'Mis Pedidos', url: '/pedidos' },
   ].filter((i) => hasAccessToRoute(i.url));
+
+  const hasUsuariosAccess = hasAccessToRoute('/usuarios');
+  const currentSearchTipo = new URLSearchParams(location.search).get('tipo');
+
+  const seguridadItems: SubMenuItem[] = hasUsuariosAccess
+    ? [
+        { title: 'Usuarios de ENAPU', url: '/usuarios?tipo=enapu' },
+        { title: 'Empresas', url: '/usuarios?tipo=empresas' },
+        { title: 'Flotas', url: '/usuarios?tipo=flotas' },
+      ]
+    : [];
 
   const filterItem = (item: SubMenuItem) =>
     !searchTerm.trim() || item.title.toLowerCase().includes(searchTerm.toLowerCase());
 
+  const filteredEnapu = enapuItems.filter(
+    (i) => filterItem(i) || 'enapu'.includes(searchTerm.toLowerCase())
+  );
+  const filteredNaviera = navieraItems.filter(
+    (i) => filterItem(i) || 'naviera'.includes(searchTerm.toLowerCase())
+  );
   const filteredOperaciones = operacionesItems.filter(filterItem);
   const filteredConfiguracion = configuracionItems.filter(
     (i) =>
@@ -86,6 +152,12 @@ const Menu: React.FC = () => {
       'configuracion'.includes(searchTerm.toLowerCase())
   );
   const filteredFinanzas = finanzasItems.filter(filterItem);
+  const filteredEcommerce = ecommerceItems.filter(
+    (i) =>
+      filterItem(i) ||
+      'ecommerce'.includes(searchTerm.toLowerCase()) ||
+      'e-commerce'.includes(searchTerm.toLowerCase())
+  );
   const filteredSeguridad = seguridadItems.filter(filterItem);
 
   return (
@@ -100,7 +172,7 @@ const Menu: React.FC = () => {
           <div className="cf-menu-wrapper">
           
           {/* 1. Cabecera Superior: Usuario y Rol con Avatar (Acceso directo a Perfil) */}
-          <div className="cf-account-header" onClick={() => navigate('/perfil')}>
+          <div className="cf-account-header" onClick={() => goToRoute('/perfil')}>
             <div className="cf-account-left">
               <div className="cf-account-avatar">
                 {user?.foto_url ? (
@@ -116,7 +188,29 @@ const Menu: React.FC = () => {
                   {user?.nombres_apellidos || 'ENAPU S.A.'}
                 </span>
                 <span className="cf-account-sub">
-                  {user?.rol || 'Administrador'} &bull; {user?.terminal_nombre || 'Sede'}
+                  {user?.tipo_cuenta === 'empresa' || user?.rol === 'Empresa'
+                    ? user?.ruc
+                      ? `Empresa • RUC ${user.ruc}`
+                      : 'Empresa'
+                    : user?.tipo_cuenta === 'persona' || user?.rol === 'Flota' || user?.rol === 'Armador'
+                      ? user?.rol || 'Flota'
+                      : (() => {
+                          const nombres =
+                            user?.terminales_nombres && user.terminales_nombres.length > 0
+                              ? user.terminales_nombres.map((n) =>
+                                  n.replace(/^Terminal Portuario (de |del )?/i, '').trim()
+                                )
+                              : user?.terminal_nombre
+                                ? [user.terminal_nombre.replace(/^Terminal Portuario (de |del )?/i, '').trim()]
+                                : [];
+                          const sedeTxt =
+                            user?.acceso_sedes === 'TODAS_SEDES' && nombres.length > 1
+                              ? 'Todas las Sedes'
+                              : nombres.length > 0
+                                ? nombres.join(', ')
+                                : 'Sede';
+                          return `${user?.rol || 'Administrador'} • ${sedeTxt}`;
+                        })()}
                 </span>
               </div>
             </div>
@@ -140,50 +234,185 @@ const Menu: React.FC = () => {
 
           {/* 3. Cuerpo de Navegación Principal */}
           <div className="cf-nav-body">
-            
-            {/* Dashboard Principal */}
-            <IonMenuToggle autoHide={false}>
-              <div
-                className={`cf-nav-item-root ${location.pathname === '/dashboard' ? 'active' : ''}`}
-                onClick={() => navigate('/dashboard')}
-              >
-                <div className="cf-nav-item-left">
-                  <IonIcon icon={homeOutline} className="cf-item-icon" />
-                  <span>Dashboard</span>
-                </div>
-              </div>
-            </IonMenuToggle>
 
-            {/* Mi Perfil (Accesible para todos los usuarios) */}
-            <IonMenuToggle autoHide={false}>
-              <div
-                className={`cf-nav-item-root ${location.pathname === '/perfil' ? 'active' : ''}`}
-                onClick={() => navigate('/perfil')}
-              >
-                <div className="cf-nav-item-left">
-                  <IonIcon icon={personCircleOutline} className="cf-item-icon" />
-                  <span>Mi Perfil</span>
-                </div>
-              </div>
-            </IonMenuToggle>
-
-            {/* Terminales Portuarios (Ubicado directamente debajo de Mi Perfil) */}
-            {hasAccessToRoute('/terminales') && (!searchTerm.trim() || 'terminales portuarios'.includes(searchTerm.toLowerCase())) && (
-              <IonMenuToggle autoHide={false}>
+            {/* SECCIÓN ENAPU */}
+            {filteredEnapu.length > 0 && (
+              <>
                 <div
-                  className={`cf-nav-item-root ${location.pathname === '/terminales' ? 'active' : ''}`}
-                  onClick={() => navigate('/terminales')}
+                  className="cf-nav-item-root"
+                  onClick={() => setExpandEnapu(!expandEnapu)}
                 >
                   <div className="cf-nav-item-left">
                     <IonIcon icon={businessOutline} className="cf-item-icon" />
-                    <span>Terminales Portuarios</span>
+                    <span>ENAPU</span>
+                  </div>
+                  <div className="cf-nav-item-right">
+                    <IonIcon
+                      icon={chevronDownOutline}
+                      className={`cf-chevron-icon ${expandEnapu ? 'expanded' : ''}`}
+                    />
+                  </div>
+                </div>
+
+                {expandEnapu && (
+                  <div className="cf-tree-sublist">
+                    {filteredEnapu.map((sub) => {
+                      const isSel = location.pathname === sub.url;
+                      return (
+                        <IonMenuToggle key={sub.url} autoHide={false}>
+                          <div
+                            className={`cf-tree-item ${isSel ? 'active' : ''}`}
+                            onClick={() => goToRoute(sub.url)}
+                          >
+                            <span>{sub.title}</span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              {sub.badge && (
+                                <span
+                                  className="cf-pill-badge"
+                                  style={{ background: '#eff6ff', color: '#0c66e4', border: '1px solid #bfdbfe' }}
+                                >
+                                  {sub.badge}
+                                </span>
+                              )}
+                              <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
+                            </div>
+                          </div>
+                        </IonMenuToggle>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Mis Flotas (Visible para Empresas) */}
+            {hasAccessToRoute('/mis-flotas') && (!searchTerm.trim() || 'mis flotas'.includes(searchTerm.toLowerCase())) && (
+              <IonMenuToggle autoHide={false}>
+                <div
+                  className={`cf-nav-item-root ${location.pathname === '/mis-flotas' ? 'active' : ''}`}
+                  onClick={() => goToRoute('/mis-flotas')}
+                  style={{ marginTop: '4px' }}
+                >
+                  <div className="cf-nav-item-left">
+                    <IonIcon icon={boatOutline} className="cf-item-icon" />
+                    <span>Mis Flotas</span>
+                  </div>
+                  {pendingFleetCount > 0 && (
+                    <span
+                      className="cf-pill-badge"
+                      style={{ background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}
+                    >
+                      {pendingFleetCount}
+                    </span>
+                  )}
+                </div>
+              </IonMenuToggle>
+            )}
+
+            {/* Documento de Flota (Pestaña para Flota/Armador) */}
+            {hasAccessToRoute('/documento-flota') && (!searchTerm.trim() || 'documento de flota'.includes(searchTerm.toLowerCase())) && (
+              <IonMenuToggle autoHide={false}>
+                <div
+                  className={`cf-nav-item-root ${location.pathname === '/documento-flota' ? 'active' : ''}`}
+                  onClick={() => goToRoute('/documento-flota')}
+                >
+                  <div className="cf-nav-item-left">
+                    <IonIcon icon={documentTextOutline} className="cf-item-icon" />
+                    <span>Documento de Flota</span>
                   </div>
                 </div>
               </IonMenuToggle>
             )}
 
-            {/* SECCIÓN 1: OPERACIONES PORTUARIAS (SIO) con sub-lista de árbol */}
-            {filteredOperaciones.length > 0 && (
+            {/* QR de Flota (Pestaña directamente debajo de Documento de Flota para Flota/Armador) */}
+            {hasAccessToRoute('/qr-flota') && (!searchTerm.trim() || 'qr codigo qr flota'.includes(searchTerm.toLowerCase())) && (
+              <IonMenuToggle autoHide={false}>
+                <div
+                  className={`cf-nav-item-root ${location.pathname === '/qr-flota' ? 'active' : ''}`}
+                  onClick={() => goToRoute('/qr-flota')}
+                >
+                  <div className="cf-nav-item-left">
+                    <IonIcon icon={qrCodeOutline} className="cf-item-icon" />
+                    <span>Mi Código QR</span>
+                  </div>
+                </div>
+              </IonMenuToggle>
+            )}
+
+            {/* Validación de Empresa */}
+            {hasAccessToRoute('/validacion-empresa') && (!searchTerm.trim() || 'validacion de empresa'.includes(searchTerm.toLowerCase())) && (
+              <IonMenuToggle autoHide={false}>
+                <div
+                  className={`cf-nav-item-root ${location.pathname === '/validacion-empresa' ? 'active' : ''}`}
+                  onClick={() => goToRoute('/validacion-empresa')}
+                >
+                  <div className="cf-nav-item-left">
+                    <IonIcon icon={shieldCheckmarkOutline} className="cf-item-icon" />
+                    <span>Validación de Empresa</span>
+                  </div>
+                  {!(user?.estado === 'Activo' && user?.activado_por_enapu === true) && (
+                    <span
+                      className="cf-pill-badge"
+                      style={{
+                        background: user?.verificacion_estado === 'Rechazada' ? '#fef2f2' : '#eff6ff',
+                        color: user?.verificacion_estado === 'Rechazada' ? '#dc2626' : '#0c66e4',
+                        border: user?.verificacion_estado === 'Rechazada' ? '1px solid #fecaca' : '1px solid #bfdbfe',
+                      }}
+                    >
+                      {user?.verificacion_estado === 'Rechazada'
+                        ? 'Rechazada'
+                        : user?.verificacion_estado === 'Enviado' || user?.verificacion_estado === 'Revisado'
+                          ? user.verificacion_estado
+                          : 'Pendiente'}
+                    </span>
+                  )}
+                </div>
+              </IonMenuToggle>
+            )}
+
+            {/* SECCIÓN NAVIERA: CLIENTES Y FLOTAS */}
+            {filteredNaviera.length > 0 && (
+              <>
+                <div
+                  className="cf-nav-item-root"
+                  onClick={() => setExpandNaviera(!expandNaviera)}
+                  style={{ marginTop: '4px' }}
+                >
+                  <div className="cf-nav-item-left">
+                    <IonIcon icon={boatOutline} className="cf-item-icon" />
+                    <span>Naviera</span>
+                  </div>
+                  <div className="cf-nav-item-right">
+                    <IonIcon
+                      icon={chevronDownOutline}
+                      className={`cf-chevron-icon ${expandNaviera ? 'expanded' : ''}`}
+                    />
+                  </div>
+                </div>
+
+                {expandNaviera && (
+                  <div className="cf-tree-sublist">
+                    {filteredNaviera.map((sub) => {
+                      const isSel = location.pathname === sub.url;
+                      return (
+                        <IonMenuToggle key={sub.url} autoHide={false}>
+                          <div
+                            className={`cf-tree-item ${isSel ? 'active' : ''}`}
+                            onClick={() => goToRoute(sub.url)}
+                          >
+                            <span>{sub.title}</span>
+                            <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
+                          </div>
+                        </IonMenuToggle>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* SECCIÓN 1: OPERACIONES PORTUARIAS (solo para personal interno) o NOTIFICACIONES DE FLOTAS directo */}
+            {hasOperacionesAccess && filteredOperaciones.length > 0 && (
               <>
                 <div
                   className="cf-nav-item-root"
@@ -210,10 +439,20 @@ const Menu: React.FC = () => {
                         <IonMenuToggle key={sub.url} autoHide={false}>
                           <div
                             className={`cf-tree-item ${isSel ? 'active' : ''}`}
-                            onClick={() => navigate(sub.url)}
+                            onClick={() => goToRoute(sub.url)}
                           >
                             <span>{sub.title}</span>
-                            <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              {sub.badge && (
+                                <span
+                                  className="cf-pill-badge"
+                                  style={{ background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}
+                                >
+                                  {sub.badge}
+                                </span>
+                              )}
+                              <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
+                            </div>
                           </div>
                         </IonMenuToggle>
                       );
@@ -252,10 +491,60 @@ const Menu: React.FC = () => {
                         <IonMenuToggle key={sub.url} autoHide={false}>
                           <div
                             className={`cf-tree-item ${isSel ? 'active' : ''}`}
-                            onClick={() => navigate(sub.url)}
+                            onClick={() => goToRoute(sub.url)}
                           >
                             <span>{sub.title}</span>
                             <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
+                          </div>
+                        </IonMenuToggle>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* SECCIÓN 2B: E-COMMERCE PORTUARIO (CATÁLOGO, CARRITO Y PEDIDOS) */}
+            {filteredEcommerce.length > 0 && (
+              <>
+                <div className="cf-section-label">E-Commerce Portuario</div>
+
+                <div
+                  className="cf-nav-item-root"
+                  onClick={() => setExpandEcommerce(!expandEcommerce)}
+                >
+                  <div className="cf-nav-item-left">
+                    <IonIcon icon={storefrontOutline} className="cf-item-icon" />
+                    <span>Tienda y Pagos</span>
+                  </div>
+                  <div className="cf-nav-item-right">
+                    {hasAccessToRoute('/carrito') && totalItems > 0 && (
+                      <span className="cf-pill-badge cf-badge-blue">{totalItems}</span>
+                    )}
+                    <IonIcon
+                      icon={chevronDownOutline}
+                      className={`cf-chevron-icon ${expandEcommerce ? 'expanded' : ''}`}
+                    />
+                  </div>
+                </div>
+
+                {expandEcommerce && (
+                  <div className="cf-tree-sublist">
+                    {filteredEcommerce.map((sub) => {
+                      const isSel = location.pathname === sub.url;
+                      return (
+                        <IonMenuToggle key={sub.url} autoHide={false}>
+                          <div
+                            className={`cf-tree-item ${isSel ? 'active' : ''}`}
+                            onClick={() => goToRoute(sub.url)}
+                          >
+                            <span>{sub.title}</span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              {sub.badge && (
+                                <span className="cf-pill-badge cf-badge-blue">{sub.badge}</span>
+                              )}
+                              <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
+                            </div>
                           </div>
                         </IonMenuToggle>
                       );
@@ -276,7 +565,7 @@ const Menu: React.FC = () => {
                 >
                   <div className="cf-nav-item-left">
                     <IonIcon icon={shieldCheckmarkOutline} className="cf-item-icon" />
-                    <span>Seguridad y Roles</span>
+                    <span>Usuarios</span>
                   </div>
                   <div className="cf-nav-item-right">
                     <IonIcon
@@ -289,12 +578,15 @@ const Menu: React.FC = () => {
                 {expandSeguridad && (
                   <div className="cf-tree-sublist">
                     {filteredSeguridad.map((sub) => {
-                      const isSel = location.pathname === sub.url;
+                      const subTipo = new URLSearchParams(sub.url.split('?')[1] || '').get('tipo');
+                      const isSel =
+                        location.pathname === '/usuarios' &&
+                        (subTipo ? currentSearchTipo === subTipo : location.pathname === sub.url);
                       return (
                         <IonMenuToggle key={sub.url} autoHide={false}>
                           <div
                             className={`cf-tree-item ${isSel ? 'active' : ''}`}
-                            onClick={() => navigate(sub.url)}
+                            onClick={() => goToRoute(sub.url)}
                           >
                             <span>{sub.title}</span>
                             <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
@@ -336,7 +628,7 @@ const Menu: React.FC = () => {
                         <IonMenuToggle key={sub.url} autoHide={false}>
                           <div
                             className={`cf-tree-item ${isSel ? 'active' : ''}`}
-                            onClick={() => navigate(sub.url)}
+                            onClick={() => goToRoute(sub.url)}
                           >
                             <span>{sub.title}</span>
                             <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />

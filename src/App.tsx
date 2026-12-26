@@ -1,16 +1,21 @@
+import React, { useEffect } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import { IonApp, IonRouterOutlet, IonSplitPane, setupIonicReact } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import { Navigate, Route } from 'react-router-dom';
 
 import Menu from './components/Menu';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider, ENAPU_SIDEBAR_MENUS, useAuth } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
+import { FleetProvider } from './context/FleetContext';
 
 // Importación de las páginas creadas para el sistema SIGEP-ENAPU
 import Login from './pages/Login';
+import Registro from './pages/Registro';
 import Dashboard from './pages/Dashboard';
 import Terminales from './pages/Terminales';
 import Operaciones from './pages/Operaciones';
-import Naves from './pages/Naves';
 import Clientes from './pages/Clientes';
 import EstadosOperacion from './pages/EstadosOperacion';
 import TiposCarga from './pages/TiposCarga';
@@ -19,6 +24,15 @@ import Facturas from './pages/Facturas';
 import DetalleFacturas from './pages/DetalleFacturas';
 import Usuarios from './pages/Usuarios';
 import Perfil from './pages/Perfil';
+import DocumentoFlota from './pages/DocumentoFlota';
+import QrFlota from './pages/QrFlota';
+import ValidacionEmpresa from './pages/ValidacionEmpresa';
+import Tienda from './pages/Tienda';
+import Carrito from './pages/Carrito';
+import MisPedidos from './pages/MisPedidos';
+import SolicitudesFlota from './pages/SolicitudesFlota';
+import MisFlotas from './pages/MisFlotas';
+import IaAsistente from './pages/IaAsistente';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -50,36 +64,47 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, path }) => {
-  const { isAuthenticated, hasAccessToRoute } = useAuth();
+  const { isAuthenticated, hasAccessToRoute, homeRoute } = useAuth();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
   if (!hasAccessToRoute(path)) {
-    return <Navigate to="/dashboard" replace />;
+    const firstAllowed =
+      hasAccessToRoute(homeRoute)
+        ? homeRoute
+        : ENAPU_SIDEBAR_MENUS.find((m) => hasAccessToRoute(m.ruta))?.ruta || '/perfil';
+    if (firstAllowed === path) {
+      return children;
+    }
+    return <Navigate to={firstAllowed} replace />;
   }
 
   return children;
 };
 
 const AppContent: React.FC = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, homeRoute } = useAuth();
 
   return (
     <IonSplitPane contentId="main" when={isAuthenticated ? 'lg' : false}>
       <Menu />
       <IonRouterOutlet id="main">
-        {/* Ruta de Login: si ya está autenticado redirige automáticamente a /dashboard */}
+        {/* Ruta de Login y Registro público */}
         <Route
           path="/login"
-          element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />}
+          element={isAuthenticated ? <Navigate to={homeRoute} replace /> : <Login />}
+        />
+        <Route
+          path="/registro"
+          element={isAuthenticated ? <Navigate to={homeRoute} replace /> : <Registro />}
         />
 
         {/* Redirección raíz */}
         <Route
           path="/"
-          element={<Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />}
+          element={<Navigate to={isAuthenticated ? homeRoute : '/login'} replace />}
         />
 
         {/* Rutas Principales protegidas por Rol de Postgres */}
@@ -109,9 +134,21 @@ const AppContent: React.FC = () => {
         />
         <Route
           path="/naves"
+          element={<Navigate to="/clientes" replace />}
+        />
+        <Route
+          path="/solicitudes-flota"
           element={
-            <ProtectedRoute path="/naves">
-              <Naves />
+            <ProtectedRoute path="/solicitudes-flota">
+              <SolicitudesFlota />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/mis-flotas"
+          element={
+            <ProtectedRoute path="/mis-flotas">
+              <MisFlotas />
             </ProtectedRoute>
           }
         />
@@ -179,11 +216,67 @@ const AppContent: React.FC = () => {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/documento-flota"
+          element={
+            <ProtectedRoute path="/documento-flota">
+              <DocumentoFlota />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/qr-flota"
+          element={
+            <ProtectedRoute path="/qr-flota">
+              <QrFlota />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/validacion-empresa"
+          element={
+            <ProtectedRoute path="/validacion-empresa">
+              <ValidacionEmpresa />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tienda"
+          element={
+            <ProtectedRoute path="/tienda">
+              <Tienda />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/carrito"
+          element={
+            <ProtectedRoute path="/carrito">
+              <Carrito />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/pedidos"
+          element={
+            <ProtectedRoute path="/pedidos">
+              <MisPedidos />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ia"
+          element={
+            <ProtectedRoute path="/ia">
+              <IaAsistente />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Captura de rutas no coincidentes */}
         <Route
           path="*"
-          element={<Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />}
+          element={<Navigate to={isAuthenticated ? homeRoute : '/login'} replace />}
         />
       </IonRouterOutlet>
     </IonSplitPane>
@@ -191,12 +284,25 @@ const AppContent: React.FC = () => {
 };
 
 const App: React.FC = () => {
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    void StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+    if (Capacitor.getPlatform() === 'android') {
+      void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+      void StatusBar.setBackgroundColor({ color: '#ffffff' }).catch(() => {});
+    }
+  }, []);
+
   return (
     <IonApp>
       <AuthProvider>
-        <IonReactRouter>
-          <AppContent />
-        </IonReactRouter>
+        <FleetProvider>
+          <CartProvider>
+            <IonReactRouter>
+              <AppContent />
+            </IonReactRouter>
+          </CartProvider>
+        </FleetProvider>
       </AuthProvider>
     </IonApp>
   );

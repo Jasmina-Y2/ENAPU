@@ -36,6 +36,7 @@ import {
   speedometerOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
+import { useAuth } from '../context/AuthContext';
 import './Terminales.css';
 
 interface Terminal {
@@ -265,6 +266,7 @@ const getTerminalMuelles = (t: Terminal): MuelleInfo[] => {
 };
 
 const Terminales: React.FC = () => {
+  const { user } = useAuth();
   const [terminales, setTerminales] = useState<Terminal[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -401,10 +403,39 @@ const Terminales: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(ENDPOINTS.TERMINAL);
+      const [response, sedesRes] = await Promise.all([
+        fetch(ENDPOINTS.TERMINAL),
+        user?.id_usuario
+          ? fetch(`${ENDPOINTS.MENU}/sedes/${user.id_usuario}`).then((r) => r.json()).catch(() => null)
+          : Promise.resolve(null),
+      ]);
       const json = await response.json();
       if (json.success && Array.isArray(json.data)) {
-        setTerminales(json.data);
+        let lista: Terminal[] = json.data;
+        if (sedesRes?.success && sedesRes.data?.usuario) {
+          const modo = sedesRes.data.usuario.acceso_sedes;
+          const sedesIds: number[] = Array.isArray(sedesRes.data.sedesAsignadas)
+            ? sedesRes.data.sedesAsignadas.map((id: unknown) => Number(id)).filter((id: number) => Number.isInteger(id) && id > 0)
+            : [];
+          if (modo !== 'TODAS_SEDES') {
+            const allowed = new Set<number>([
+              ...sedesIds,
+              ...(sedesIds.length === 0 && sedesRes.data.usuario.id_terminal ? [Number(sedesRes.data.usuario.id_terminal)] : []),
+            ]);
+            if (allowed.size > 0) {
+              lista = lista.filter((t) => allowed.has(Number(t.id_terminal)));
+            }
+          }
+        } else if (user?.acceso_sedes && user.acceso_sedes !== 'TODAS_SEDES') {
+          const allowed = new Set<number>([
+            ...(user.sedes_asignadas || []),
+            ...((!user.sedes_asignadas || user.sedes_asignadas.length === 0) && user.id_terminal ? [Number(user.id_terminal)] : []),
+          ]);
+          if (allowed.size > 0) {
+            lista = lista.filter((t) => allowed.has(Number(t.id_terminal)));
+          }
+        }
+        setTerminales(lista);
       } else {
         setError('No se pudo obtener la lista de terminales');
       }
@@ -449,7 +480,7 @@ const Terminales: React.FC = () => {
   useEffect(() => {
     cargarTerminales();
     cargarMuellesDB();
-  }, []);
+  }, [user?.id_usuario]);
 
   const abrirDetalle = (terminal: Terminal) => {
     setSelectedTerminal(terminal);

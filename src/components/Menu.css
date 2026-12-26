@@ -28,6 +28,9 @@ ion-menu ion-content {
   height: 100%;
   background: #ffffff;
   font-family: inherit;
+  padding-top: var(--ion-safe-area-top, 0px);
+  padding-bottom: var(--ion-safe-area-bottom, 0px);
+  box-sizing: border-box;
 }
 
 /* 1. Cabecera Superior: Cuenta de Usuario (Estilo Cloudflare) */

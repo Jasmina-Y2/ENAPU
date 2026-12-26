@@ -19,18 +19,19 @@ interface SavedAccount {
   foto_url?: string;
   rol?: string;
   terminal_nombre?: string;
+  terminales_nombres?: string[];
   biometricActive?: boolean;
 }
 
 const SAVED_ACCOUNT_KEY = 'enapu_saved_account';
 
 const Login: React.FC = () => {
-  const { login, isAuthenticated } = useAuth();
+  const { login, isAuthenticated, homeRoute, getHomeRouteForUser } = useAuth();
   const navigate = useNavigate();
 
-  // Si ya está autenticado, redirigir inmediatamente a Dashboard sin renderizar la UI de login
+  // Si ya está autenticado, redirigir inmediatamente a su ruta inicial según rol
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={homeRoute} replace />;
   }
 
   // Cuenta guardada de sesiones previas
@@ -62,9 +63,9 @@ const Login: React.FC = () => {
   // 1. Redirección si ya está autenticado
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/dashboard', { replace: true });
+      navigate(homeRoute, { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, homeRoute, navigate]);
 
   // 2. Verificar primero si el dispositivo es nativo y apto para biometría
   useEffect(() => {
@@ -135,6 +136,12 @@ const Login: React.FC = () => {
         const userObj = result.user;
         const fullName = userObj?.nombres_apellidos || cleanUser;
         const firstName = fullName.split(' ')[0] || cleanUser;
+        const formattedTerminal =
+          userObj?.terminales_nombres && userObj.terminales_nombres.length > 0
+            ? userObj.terminales_nombres
+                .map((n) => n.replace(/^Terminal Portuario (de |del )?/i, '').trim())
+                .join(', ')
+            : userObj?.terminal_nombre;
         const accountToSave: SavedAccount = {
           username: cleanUser,
           password: cleanPass,
@@ -142,12 +149,13 @@ const Login: React.FC = () => {
           nombre: firstName,
           foto_url: userObj?.foto_url,
           rol: userObj?.rol,
-          terminal_nombre: userObj?.terminal_nombre,
+          terminal_nombre: formattedTerminal,
+          terminales_nombres: userObj?.terminales_nombres,
           biometricActive: savedAccount?.biometricActive !== false,
         };
         localStorage.setItem(SAVED_ACCOUNT_KEY, JSON.stringify(accountToSave));
       }
-      navigate('/dashboard', { replace: true });
+      navigate(getHomeRouteForUser(result.user), { replace: true });
     }
   };
 
@@ -211,7 +219,7 @@ const Login: React.FC = () => {
     if (result.success) {
       setToastMessage(`¡Bienvenido(a), ${savedAccount.nombre}!`);
       setShowToast(true);
-      navigate('/dashboard', { replace: true });
+      navigate(getHomeRouteForUser(result.user), { replace: true });
     } else {
       setToastMessage('Credenciales inválidas. Ingresa tu contraseña.');
       setShowToast(true);
@@ -302,7 +310,8 @@ const Login: React.FC = () => {
                     </div>
                     <h3 className="biometric-user-name">{savedAccount.nombres_apellidos}</h3>
                     <p className="biometric-user-role">
-                      {savedAccount.rol || 'Administrador'} &bull; {savedAccount.terminal_nombre || 'ENAPU'}
+                      {savedAccount.rol || 'Administrador'}
+                      {savedAccount.terminal_nombre ? ` • ${savedAccount.terminal_nombre}` : ''}
                     </p>
                   </div>
 
@@ -466,19 +475,18 @@ const Login: React.FC = () => {
                     </div>
                   )}
 
-                  {/* Pie de Página: Solicitar acceso */}
+                  {/* Pie de Página: Crear cuenta */}
                   <div className="split-footer">
                     <span className="split-footer-muted">¿No tienes una cuenta?</span>{' '}
                     <a
                       href="#signup"
                       onClick={(e) => {
                         e.preventDefault();
-                        setToastMessage('El registro de cuentas es gestionado por la Administración de ENAPU S.A.');
-                        setShowToast(true);
+                        navigate('/registro');
                       }}
                       className="split-signup-link"
                     >
-                      Solicitar acceso
+                      Crear cuenta
                     </a>
                   </div>
 

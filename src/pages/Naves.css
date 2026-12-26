@@ -132,12 +132,28 @@
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 18px 20px;
+  overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
   transition: all 0.2s ease;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+
+.nave-card-photo-wrap {
+  margin: -18px -20px 14px -20px;
+  height: 165px;
+  background: #0f172a;
+  overflow: hidden;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.nave-card-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .nave-card:hover {

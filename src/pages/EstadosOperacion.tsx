@@ -61,6 +61,7 @@ const estadosDemoIniciales: EstadoOperacion[] = [
 const EstadosOperacion: React.FC = () => {
   const [estados, setEstados] = useState<EstadoOperacion[]>(estadosDemoIniciales);
   const [loading, setLoading] = useState<boolean>(false);
+  const [savingEstado, setSavingEstado] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [filterOrden, setFilterOrden] = useState<string>('todos');
 
@@ -239,11 +240,19 @@ const EstadosOperacion: React.FC = () => {
   // 1. CREAR NUEVO ESTADO DE OPERACIÓN (POST)
   const handleCreateEstado = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingEstado) return;
     if (!formData.nombre.trim()) {
       notificar('Por favor ingrese el nombre de la fase');
       return;
     }
 
+    const cleanLower = formData.nombre.trim().toLowerCase();
+    if (estados.some((item) => item.nombre.trim().toLowerCase() === cleanLower)) {
+      notificar(`La fase "${formData.nombre.trim()}" ya existe.`);
+      return;
+    }
+
+    setSavingEstado(true);
     try {
       const payload = {
         nombre: formData.nombre.trim(),
@@ -257,6 +266,11 @@ const EstadosOperacion: React.FC = () => {
       });
 
       const res = await response.json();
+      if (!response.ok || res?.success === false) {
+        notificar(res?.message || 'No se pudo registrar la fase operativa.');
+        return;
+      }
+
       const nuevoEstado: EstadoOperacion = (res.success && res.data)
         ? {
             id: Number(res.data.id_estado || Date.now()),
@@ -272,7 +286,12 @@ const EstadosOperacion: React.FC = () => {
             orden: Number(formData.orden),
           };
 
-      setEstados([...estados, nuevoEstado]);
+      setEstados((prev) => {
+        const filtered = prev.filter(
+          (item) => item.id !== nuevoEstado.id && item.nombre.trim().toLowerCase() !== nuevoEstado.nombre.trim().toLowerCase()
+        );
+        return [...filtered, nuevoEstado];
+      });
       notificar(`Fase "${nuevoEstado.nombre}" creada exitosamente`);
       setShowCreateModal(false);
       setFormData({
@@ -288,9 +307,11 @@ const EstadosOperacion: React.FC = () => {
         ...formData,
         orden: Number(formData.orden),
       };
-      setEstados([...estados, nuevoEstadoLocal]);
+      setEstados((prev) => [...prev, nuevoEstadoLocal]);
       notificar(`Fase "${nuevoEstadoLocal.nombre}" guardada localmente`);
       setShowCreateModal(false);
+    } finally {
+      setSavingEstado(false);
     }
   };
 
@@ -406,7 +427,6 @@ const EstadosOperacion: React.FC = () => {
                       style={{ background: colorTheme.background }}
                     >
                       <div className="estado-banner-info">
-                        <span className="estado-banner-step-pill">{colorTheme.badge}</span>
                         <h3 className="estado-banner-name">{e.nombre}</h3>
                       </div>
 
@@ -665,8 +685,8 @@ const EstadosOperacion: React.FC = () => {
                   <IonButton fill="outline" color="medium" onClick={() => setShowCreateModal(false)} style={{ '--border-radius': '8px' }}>
                     Cancelar
                   </IonButton>
-                  <IonButton type="submit" color="primary" style={{ '--border-radius': '8px', fontWeight: 600 }}>
-                    <IonIcon slot="start" icon={saveOutline} /> Guardar Fase
+                  <IonButton type="submit" color="primary" disabled={savingEstado} style={{ '--border-radius': '8px', fontWeight: 600 }}>
+                    <IonIcon slot="start" icon={saveOutline} /> {savingEstado ? 'Guardando...' : 'Guardar Fase'}
                   </IonButton>
                 </div>
               </div>

@@ -51,9 +51,12 @@ import {
   shareSocialOutline,
   copyOutline,
   downloadOutline,
+  navigateOutline,
+  mapOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 import { useAuth } from '../context/AuthContext';
+import { useFleet } from '../context/FleetContext';
 import './Clientes.css';
 
 export interface NaveEmpresa {
@@ -68,6 +71,7 @@ export interface NaveEmpresa {
   fecha_llegada: string;
   validado_por?: string;
   observaciones?: string;
+  foto_url?: string;
 }
 
 export interface ClienteDemo {
@@ -78,6 +82,27 @@ export interface ClienteDemo {
   tipo: string;
   estado: string;
   foto_url?: string;
+}
+
+export interface RutaEscalaItem {
+  id_ruta: number;
+  id_cliente: number;
+  id_nave: number | null;
+  nombre_nave?: string;
+  matricula?: string;
+  tipo_nave?: string;
+  bandera?: string;
+  cliente_nombre?: string;
+  orden_escala: number;
+  puerto_nombre: string;
+  pais: string;
+  codigo_puerto?: string;
+  estado_escala: string;
+  fecha_arribo?: string;
+  fecha_zarpe?: string | null;
+  dias_travesia: number;
+  distancia_nm: number;
+  actividad?: string;
 }
 
 // Catálogo de Naves vinculadas a empresas (1 Empresa tiene Muchas Naves)
@@ -227,6 +252,24 @@ const Clientes: React.FC = () => {
   const [showEditModal, setShowEditModal] = useState<boolean>(false);
   const [showQRModal, setShowQRModal] = useState<boolean>(false);
 
+  // Modal de Ruta Marítima / Historial de Movimientos por Cliente y Nave
+  const [showRutaModal, setShowRutaModal] = useState<boolean>(false);
+  const [rutaCliente, setRutaCliente] = useState<ClienteDemo | null>(null);
+  const [rutaItems, setRutaItems] = useState<RutaEscalaItem[]>([]);
+  const [loadingRuta, setLoadingRuta] = useState<boolean>(false);
+  const [selectedRutaNaveId, setSelectedRutaNaveId] = useState<number | 'all'>('all');
+  const [showAddEscalaForm, setShowAddEscalaForm] = useState<boolean>(false);
+  const [savingEscala, setSavingEscala] = useState<boolean>(false);
+  const [escalaForm, setEscalaForm] = useState({
+    puerto_nombre: '',
+    pais: '',
+    codigo_puerto: '',
+    dias_travesia: '3',
+    distancia_nm: '650',
+    estado_escala: 'Escala Completada',
+    actividad: '',
+  });
+
   // Estados para Escáner de Cámara QR en Pantalla Completa
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -340,18 +383,10 @@ const Clientes: React.FC = () => {
   };
 
   const { user } = useAuth();
+  const { naves: fleetNaves, refreshFleetsFromDB } = useFleet();
 
   // Estados de Flota y Naves de Empresas (1 Empresa tiene Muchas Naves)
-  const [naves, setNaves] = useState<NaveEmpresa[]>(() => {
-    const saved = localStorage.getItem('enapu_naves_empresa');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch (e) {}
-    }
-    return DEFAULT_NAVES_EMPRESA;
-  });
+  const [naves, setNaves] = useState<NaveEmpresa[]>(DEFAULT_NAVES_EMPRESA);
 
   const [showFlotaModal, setShowFlotaModal] = useState<boolean>(false);
   const [showCreateNaveModal, setShowCreateNaveModal] = useState<boolean>(false);
@@ -488,8 +523,31 @@ const Clientes: React.FC = () => {
       return;
     }
 
+    let realNaveId = Date.now() % 100000;
+    try {
+      const resp = await fetch(ENDPOINTS.NAVE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_cliente: empresaForFlota.id,
+          nombre_nave: naveFormData.nombre_nave.toUpperCase().trim(),
+          matricula: naveFormData.matricula.toUpperCase().trim(),
+          tipo_nave: naveFormData.tipo_nave,
+          trb: parseInt(String(naveFormData.trb).replace(/[^0-9]/g, ''), 10) || 50000,
+          bandera: naveFormData.bandera,
+          estado_validacion: 'Pendiente',
+          fecha_llegada: naveFormData.fecha_llegada,
+          observaciones: naveFormData.observaciones || 'Arribo programado; pendiente de inspección y validación',
+        }),
+      }).then((r) => r.json());
+      if (resp?.success && resp.data?.id_nave) {
+        realNaveId = Number(resp.data.id_nave);
+      }
+      void refreshFleetsFromDB();
+    } catch (e) {}
+
     const nuevaNave: NaveEmpresa = {
-      id_nave: Date.now() % 100000,
+      id_nave: realNaveId,
       id_cliente: empresaForFlota.id,
       nombre_nave: naveFormData.nombre_nave.toUpperCase().trim(),
       matricula: naveFormData.matricula.toUpperCase().trim(),
@@ -503,23 +561,6 @@ const Clientes: React.FC = () => {
 
     const updated = [nuevaNave, ...naves];
     setNaves(updated);
-    localStorage.setItem('enapu_naves_empresa', JSON.stringify(updated));
-
-    // Intentar sincronizar con backend Neon DB si está disponible
-    try {
-      await fetch(ENDPOINTS.NAVE, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id_cliente: empresaForFlota.id,
-          nombre_nave: nuevaNave.nombre_nave,
-          matricula: nuevaNave.matricula,
-          tipo_nave: nuevaNave.tipo_nave,
-          trb: parseInt(nuevaNave.trb) || 50000,
-          bandera: nuevaNave.bandera,
-        }),
-      });
-    } catch (e) {}
 
     setShowCreateNaveModal(false);
     notificar(`Nave "${nuevaNave.nombre_nave}" agregada a ${empresaForFlota.razon_social}. Estado: PENDIENTE de validación`);
@@ -529,6 +570,11 @@ const Clientes: React.FC = () => {
     const validador = user?.nombres_apellidos
       ? `${user.nombres_apellidos} (${user.rol || 'Administrador'})`
       : 'Administrador ENAPU';
+    const targetNave = naves.find((n) => n.id_nave === id_nave);
+    const nextObs =
+      motivo ||
+      targetNave?.observaciones ||
+      (nuevoEstado === 'Validada' ? 'Aprobada para operaciones portuarias' : 'Observación en inspección');
 
     const updated = naves.map((n) => {
       if (n.id_nave === id_nave) {
@@ -536,14 +582,23 @@ const Clientes: React.FC = () => {
           ...n,
           estado_validacion: nuevoEstado,
           validado_por: nuevoEstado === 'Pendiente' ? undefined : validador,
-          observaciones: motivo || n.observaciones || (nuevoEstado === 'Validada' ? 'Aprobada para operaciones portuarias' : 'Observación en inspección'),
+          observaciones: nextObs,
         };
       }
       return n;
     });
 
     setNaves(updated);
-    localStorage.setItem('enapu_naves_empresa', JSON.stringify(updated));
+
+    void fetch(`${ENDPOINTS.NAVE}/${id_nave}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        estado_validacion: nuevoEstado,
+        validado_por: nuevoEstado === 'Pendiente' ? null : validador,
+        observaciones: nextObs,
+      }),
+    }).catch(() => {});
 
     if (nuevoEstado === 'Validada') {
       notificar(`¡Nave validada y autorizada por ${validador}!`);
@@ -554,46 +609,194 @@ const Clientes: React.FC = () => {
     }
   };
 
-  const handleDeleteNave = (id_nave: number) => {
+  const handleDeleteNave = async (id_nave: number) => {
     if (!window.confirm('¿Confirma que desea eliminar esta nave de la flota?')) return;
+    try {
+      await fetch(`${ENDPOINTS.NAVE}/${id_nave}`, { method: 'DELETE' });
+    } catch {
+      // Actualización reactiva
+    }
     const updated = naves.filter((n) => n.id_nave !== id_nave);
     setNaves(updated);
-    localStorage.setItem('enapu_naves_empresa', JSON.stringify(updated));
     notificar('Nave eliminada de la flota de la empresa');
   };
 
-  // Cargar clientes desde el backend si está disponible
-  useEffect(() => {
-    const fetchClientes = async () => {
-      try {
-        const resp = await fetch(ENDPOINTS.CLIENTE).then((r) => r.json());
-        if (resp && resp.data && Array.isArray(resp.data) && resp.data.length > 0) {
-          const mapped: ClienteDemo[] = resp.data.map((c: any, index: number) => {
-            const savedLogo = localStorage.getItem(`enapu_cliente_logo_${c.id_cliente || c.id}`);
-            return {
-              id: c.id_cliente || c.id || index + 1,
-              ruc: c.ruc || '20000000000',
-              razon_social: c.razon_social || c.nombre || 'Empresa Portuaria',
-              pais: c.pais || 'Perú',
-              tipo: c.tipo || 'Línea Naviera',
-              estado: c.estado || 'Activo',
-              foto_url: savedLogo || c.foto_url || DEFAULT_CLIENT_LOGOS[index % DEFAULT_CLIENT_LOGOS.length],
-            };
-          });
-          setClientes(mapped);
-        }
-      } catch (err) {
-        // Mantiene la lista enriquecida local
-      }
-    };
-    fetchClientes();
-  }, []);
+  // Cargar clientes, empresas usuarias y flotas reales desde Neon PostgreSQL + FleetContext
+  const syncClientesYFlotas = async () => {
+    const norm = (v?: string | null) => (v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    try {
+      const [cliResp, naveResp, usuResp] = await Promise.all([
+        fetch(ENDPOINTS.CLIENTE).then((r) => r.json()).catch(() => null),
+        fetch(ENDPOINTS.NAVE).then((r) => r.json()).catch(() => null),
+        fetch(ENDPOINTS.USUARIO).then((r) => r.json()).catch(() => null),
+      ]);
 
-  // Helper para obtener el logo con persistencia local
+      const dbClientes: any[] = cliResp?.success && Array.isArray(cliResp.data) ? cliResp.data : [];
+      const dbNaves: any[] = naveResp?.success && Array.isArray(naveResp.data) ? naveResp.data : [];
+      const dbUsuarios: any[] = usuResp?.success && Array.isArray(usuResp.data) ? usuResp.data : [];
+
+      const empresaUsers = dbUsuarios.filter(
+        (u) => u.rol === 'Empresa' || u.tipo_cuenta === 'empresa' || u.tipo_persona === 'JURIDICA'
+      );
+      const flotaUsers = dbUsuarios.filter(
+        (u) => u.rol === 'Flota' || u.rol === 'Armador' || u.tipo_cuenta === 'persona' || u.tipo_persona === 'NATURAL'
+      );
+
+      let mappedClientes: ClienteDemo[] = [];
+      if (dbClientes.length > 0) {
+        mappedClientes = dbClientes.map((c: any, index: number) => {
+          const idCli = Number(c.id_cliente || c.id || index + 1);
+          const matchingEmpUser = empresaUsers.find(
+            (u) =>
+              (c.ruc && (u.ruc || u.numero_documento) === String(c.ruc).trim()) ||
+              norm(u.razon_social || u.empresa_nombre || u.nombres_apellidos) === norm(c.razon_social)
+          );
+          return {
+            id: idCli,
+            ruc: c.ruc || '20000000000',
+            razon_social: c.razon_social || c.nombre || 'Empresa Portuaria',
+            pais: c.pais || 'Perú',
+            tipo: c.tipo_cliente || c.tipo || 'Línea Naviera',
+            estado: matchingEmpUser?.estado || c.estado || 'Activo',
+            foto_url:
+              matchingEmpUser?.foto_url ||
+              c.foto_url ||
+              DEFAULT_CLIENT_LOGOS[index % DEFAULT_CLIENT_LOGOS.length],
+          };
+        });
+      }
+
+      // Incluir empresas creadas en Usuarios/Registro que aún no tengan fila en 'cliente'
+      empresaUsers.forEach((eu, idx) => {
+        const raz = (eu.razon_social || eu.empresa_nombre || eu.nombres_apellidos || '').trim();
+        const rucStr = String(eu.ruc || eu.numero_documento || '').trim();
+        if (!raz) return;
+        const alreadyExists = mappedClientes.some(
+          (mc) => (rucStr && mc.ruc === rucStr) || norm(mc.razon_social) === norm(raz)
+        );
+        if (!alreadyExists) {
+          const fallbackId = 9000 + Number(eu.id_usuario || idx);
+          mappedClientes.unshift({
+            id: fallbackId,
+            ruc: rucStr || '20000000000',
+            razon_social: raz,
+            pais: 'Perú',
+            tipo: 'Línea Naviera',
+            estado: eu.estado || 'Activo',
+            foto_url:
+              eu.foto_url ||
+              DEFAULT_CLIENT_LOGOS[idx % DEFAULT_CLIENT_LOGOS.length],
+          });
+        }
+      });
+
+      if (mappedClientes.length > 0) {
+        setClientes(mappedClientes);
+      }
+
+      const findClientId = (idCli?: number | null, cliName?: string): number => {
+        if (idCli && mappedClientes.some((mc) => mc.id === Number(idCli))) return Number(idCli);
+        const byName = mappedClientes.find((mc) => norm(mc.razon_social) === norm(cliName));
+        if (byName) return byName.id;
+        return Number(idCli) || 0;
+      };
+
+      const mergedNaves: NaveEmpresa[] = dbNaves.map((n: any) => {
+        const resolvedCliId = findClientId(n.id_cliente, n.cliente_nombre);
+        const fleetMatch = fleetNaves.find(
+          (fn) =>
+            Number(fn.id) === Number(n.id_nave) ||
+            (n.matricula && norm(fn.imo) === norm(n.matricula)) ||
+            norm(fn.nombre) === norm(n.nombre_nave)
+        );
+        const matNorm = norm(n.matricula);
+        const flotaUserMatch = flotaUsers.find((fu) => {
+          const dni = norm(fu.dni || fu.numero_documento);
+          return Boolean(dni && matNorm && matNorm.includes(dni));
+        });
+
+        const trbStr =
+          typeof n.trb === 'number' || /^\d+$/.test(String(n.trb || '').trim())
+            ? `${Number(n.trb).toLocaleString()} TRB`
+            : String(n.trb || '10,000 TRB');
+
+        const defaultValidation: 'Validada' | 'Pendiente' | 'Rechazada' =
+          n.estado_validacion === 'Pendiente' || n.estado_validacion === 'Rechazada' || n.estado_validacion === 'Validada'
+            ? n.estado_validacion
+            : fleetMatch?.estado === 'Rechazada'
+              ? 'Rechazada'
+              : fleetMatch?.estado === 'Pendiente de Aprobación'
+                ? 'Pendiente'
+                : 'Validada';
+
+        return {
+          id_nave: Number(n.id_nave),
+          id_cliente: resolvedCliId,
+          nombre_nave: n.nombre_nave || 'Nave Portuaria',
+          matricula: n.matricula || `NAV-${n.id_nave}`,
+          tipo_nave: n.tipo_nave || 'Portacontenedores',
+          bandera: n.bandera || 'Perú',
+          trb: trbStr,
+          estado_validacion: defaultValidation,
+          fecha_llegada: n.fecha_llegada || new Date().toISOString().slice(0, 16).replace('T', ' '),
+          validado_por:
+            n.validado_por ||
+            (defaultValidation === 'Validada'
+              ? fleetMatch?.empresa_nombre || n.cliente_nombre || 'Empresa / ENAPU'
+              : undefined),
+          observaciones:
+            n.observaciones ||
+            (flotaUserMatch
+              ? `Flota afiliada: ${flotaUserMatch.nombres_apellidos} (@${flotaUserMatch.nombre_usuario})`
+              : 'Registrada en base de datos'),
+          foto_url: n.imagen_url || fleetMatch?.imagen_url || flotaUserMatch?.foto_url,
+        };
+      });
+
+      // Combinar también flotas aceptadas de FleetContext y cuentas Flota activadas en DB
+      fleetNaves.forEach((fn) => {
+        if (fn.estado === 'Pendiente de Aprobación' || fn.estado === 'Rechazada') return;
+        const targetCliId = findClientId(undefined, fn.empresa_nombre);
+        if (!targetCliId) return;
+        const already = mergedNaves.some(
+          (mn) =>
+            Number(mn.id_nave) === Number(fn.id) ||
+            (fn.imo && norm(mn.matricula) === norm(fn.imo)) ||
+            (mn.id_cliente === targetCliId && norm(mn.nombre_nave) === norm(fn.nombre))
+        );
+        if (!already) {
+          mergedNaves.unshift({
+            id_nave: fn.id,
+            id_cliente: targetCliId,
+            nombre_nave: fn.nombre,
+            matricula: fn.imo,
+            tipo_nave: fn.tipo,
+            bandera: fn.bandera,
+            trb: fn.trb,
+            estado_validacion: 'Validada',
+            fecha_llegada: fn.fecha_creacion || new Date().toISOString().slice(0, 16).replace('T', ' '),
+            validado_por: fn.empresa_nombre || 'Empresa',
+            observaciones: fn.propietario_nombre ? `Propietario: ${fn.propietario_nombre}` : 'Flota incorporada',
+            foto_url: fn.imagen_url,
+          });
+        }
+      });
+
+      if (mergedNaves.length > 0 || dbNaves.length > 0) {
+        setNaves(mergedNaves);
+      }
+    } catch (err) {
+      // Mantiene la lista enriquecida local
+    }
+  };
+
+  useEffect(() => {
+    void syncClientesYFlotas();
+  }, [fleetNaves]);
+
+  // Helper para obtener el logo desde base de datos o respaldo por defecto
   const getClientLogo = (c: ClienteDemo) => {
     if (c.foto_url) return c.foto_url;
-    const local = localStorage.getItem(`enapu_cliente_logo_${c.id}`);
-    if (local) return local;
     return DEFAULT_CLIENT_LOGOS[Math.abs(c.id) % DEFAULT_CLIENT_LOGOS.length];
   };
 
@@ -621,13 +824,35 @@ const Clientes: React.FC = () => {
     if (!file || !selectedCliente) return;
 
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const result = reader.result as string;
-      const updatedClient = { ...selectedCliente, foto_url: result };
+      let finalUrl = result;
+      try {
+        const upRes = await fetch(`${ENDPOINTS.UPLOAD}/documento/${selectedCliente.id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            base64: result,
+            filename: file.name || `cliente-${selectedCliente.id}.jpg`,
+            mimeType: file.type || 'image/jpeg',
+          }),
+        });
+        const upJson = await upRes.json().catch(() => null);
+        if (upRes.ok && upJson?.success && upJson?.url) {
+          finalUrl = upJson.url;
+        }
+        await fetch(`${ENDPOINTS.CLIENTE}/${selectedCliente.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ foto_url: finalUrl }),
+        });
+      } catch {
+        // Mantiene cambio visual si falla la red
+      }
+      const updatedClient = { ...selectedCliente, foto_url: finalUrl };
       setSelectedCliente(updatedClient);
-      localStorage.setItem(`enapu_cliente_logo_${selectedCliente.id}`, result);
       setClientes((prev) => prev.map((c) => (c.id === selectedCliente.id ? updatedClient : c)));
-      notificar('Logotipo actualizado');
+      notificar('Logotipo actualizado en base de datos');
     };
     reader.readAsDataURL(file);
   };
@@ -678,14 +903,22 @@ const Clientes: React.FC = () => {
 
       const constraints: MediaStreamConstraints = {
         video: {
-          facingMode: mode,
+          facingMode: { ideal: mode },
           width: { ideal: 1280 },
           height: { ideal: 720 },
         },
         audio: false,
       };
 
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (firstErr: any) {
+        if (firstErr?.name === 'NotAllowedError' || firstErr?.name === 'PermissionDeniedError') {
+          throw firstErr;
+        }
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
       streamRef.current = stream;
 
       if (videoRef.current) {
@@ -1058,6 +1291,95 @@ const Clientes: React.FC = () => {
     setShowEditModal(true);
   };
 
+  const formatRutaFecha = (iso?: string | null): string => {
+    if (!iso) return '-';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).slice(0, 16).replace('T', ' ');
+    return d.toLocaleString('es-PE', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+  };
+
+  const abrirRutaCliente = async (c: ClienteDemo, focusNaveId?: number) => {
+    setRutaCliente(c);
+    setShowAddEscalaForm(false);
+    setShowRutaModal(true);
+    setLoadingRuta(true);
+    try {
+      const resp = await fetch(`${ENDPOINTS.RUTA_NAVE}?id_cliente=${c.id}`).then((r) => r.json());
+      const rows: RutaEscalaItem[] =
+        resp?.success && Array.isArray(resp.data) ? resp.data : [];
+      setRutaItems(rows);
+      if (focusNaveId) {
+        setSelectedRutaNaveId(focusNaveId);
+      } else {
+        const firstNaveRow = rows.find((r) => r.id_nave !== null);
+        setSelectedRutaNaveId(firstNaveRow?.id_nave ?? 'all');
+      }
+    } catch {
+      setRutaItems([]);
+      notificar('No se pudo cargar la ruta desde PostgreSQL.');
+    } finally {
+      setLoadingRuta(false);
+    }
+  };
+
+  const handleAgregarEscalaRuta = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rutaCliente || savingEscala) return;
+    if (!escalaForm.puerto_nombre.trim() || !escalaForm.pais.trim()) {
+      notificar('Ingresa el puerto y el país de la escala.');
+      return;
+    }
+    setSavingEscala(true);
+    const naveIdTarget =
+      selectedRutaNaveId !== 'all'
+        ? selectedRutaNaveId
+        : getNavesByCliente(rutaCliente.id)[0]?.id_nave || null;
+    try {
+      const resp = await fetch(ENDPOINTS.RUTA_NAVE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_cliente: rutaCliente.id,
+          id_nave: naveIdTarget,
+          puerto_nombre: escalaForm.puerto_nombre.trim(),
+          pais: escalaForm.pais.trim(),
+          codigo_puerto: escalaForm.codigo_puerto.trim().toUpperCase() || null,
+          estado_escala: escalaForm.estado_escala,
+          dias_travesia: Number(escalaForm.dias_travesia || 1),
+          distancia_nm: Number(escalaForm.distancia_nm || 0),
+          actividad: escalaForm.actividad.trim() || 'Escala operativa registrada en ENAPU',
+        }),
+      }).then((r) => r.json());
+      if (resp?.success) {
+        setEscalaForm({
+          puerto_nombre: '',
+          pais: '',
+          codigo_puerto: '',
+          dias_travesia: '3',
+          distancia_nm: '650',
+          estado_escala: 'Escala Completada',
+          actividad: '',
+        });
+        setShowAddEscalaForm(false);
+        notificar('Movimiento agregado a PostgreSQL');
+        await abrirRutaCliente(rutaCliente, typeof naveIdTarget === 'number' ? naveIdTarget : undefined);
+      } else {
+        notificar(resp?.message || 'No se pudo registrar la escala.');
+      }
+    } catch {
+      notificar('Error de conexión al guardar la escala.');
+    } finally {
+      setSavingEscala(false);
+    }
+  };
+
   // 1. CREAR CLIENTE (POST)
   const handleCreateCliente = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1066,27 +1388,39 @@ const Clientes: React.FC = () => {
       return;
     }
 
-    const nuevoId = Date.now() % 10000;
-    const nuevo: ClienteDemo = {
-      id: nuevoId,
-      ...formData,
-    };
-
-    if (formData.foto_url) {
-      localStorage.setItem(`enapu_cliente_logo_${nuevoId}`, formData.foto_url);
-    }
-
+    let createdId = Date.now() % 100000;
     try {
-      await fetch(ENDPOINTS.CLIENTE, {
+      const resp = await fetch(ENDPOINTS.CLIENTE, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
+        body: JSON.stringify({
+          razon_social: formData.razon_social.trim(),
+          ruc: formData.ruc.trim(),
+          tipo_cliente: formData.tipo || 'Línea Naviera',
+          pais: formData.pais || 'Perú',
+        }),
+      }).then((r) => r.json());
+
+      if (!resp || !resp.success) {
+        notificar(resp?.message || resp?.error || 'No se pudo registrar la empresa en la base de datos.');
+        return;
+      }
+      if (resp.data?.id_cliente) {
+        createdId = Number(resp.data.id_cliente);
+      }
     } catch (err) {
-      // Procede con actualización local reactiva
+      notificar('Error de conexión al guardar la empresa.');
+      return;
     }
 
-    setClientes([nuevo, ...clientes]);
+    const nuevo: ClienteDemo = {
+      id: createdId,
+      ...formData,
+      razon_social: formData.razon_social.trim(),
+      ruc: formData.ruc.trim(),
+    };
+
+    setClientes((prev) => [nuevo, ...prev]);
     setShowCreateModal(false);
     setFormData({
       ruc: '',
@@ -1102,18 +1436,21 @@ const Clientes: React.FC = () => {
   // 2. ACTUALIZAR CLIENTE (PUT)
   const handleUpdateCliente = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (editFormData.foto_url) {
-      localStorage.setItem(`enapu_cliente_logo_${editFormData.id}`, editFormData.foto_url);
-    }
 
     try {
       await fetch(`${ENDPOINTS.CLIENTE}/${editFormData.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(editFormData),
+        body: JSON.stringify({
+          razon_social: editFormData.razon_social,
+          ruc: editFormData.ruc,
+          tipo_cliente: editFormData.tipo || 'Línea Naviera',
+          pais: editFormData.pais || 'Perú',
+          foto_url: editFormData.foto_url || undefined,
+        }),
       });
     } catch (err) {
-      // Procede con actualización local reactiva
+      // Procede con actualización reactiva
     }
 
     setClientes((prev) =>
@@ -1134,7 +1471,6 @@ const Clientes: React.FC = () => {
       // Procede con actualización local reactiva
     }
 
-    localStorage.removeItem(`enapu_cliente_logo_${id}`);
     setClientes((prev) => prev.filter((c) => c.id !== id));
     setShowDetailModal(false);
     setShowEditModal(false);
@@ -1167,7 +1503,7 @@ const Clientes: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Clientes y Navieras</IonTitle>
+          <IonTitle>Clientes y Flotas</IonTitle>
           <IonButtons slot="end">
             <button
               type="button"
@@ -1328,7 +1664,7 @@ const Clientes: React.FC = () => {
                           <div className="pm-flota-empty">Sin embarcaciones registradas</div>
                         ) : (
                           navesEmpresa.map((n, idx) => {
-                            const fotoNave = DEFAULT_SHIP_PHOTOS[idx % DEFAULT_SHIP_PHOTOS.length];
+                            const fotoNave = n.foto_url || DEFAULT_SHIP_PHOTOS[idx % DEFAULT_SHIP_PHOTOS.length];
                             return (
                               <div
                                 key={n.id_nave}
@@ -1481,24 +1817,48 @@ const Clientes: React.FC = () => {
                     FLOTA DE NAVES DE ESTA EMPRESA (DEBAJO DE LA FICHA COMERCIAL)
                     ======================================================== */}
                 <div style={{ marginBottom: '24px', marginTop: '10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0', gap: '8px', flexWrap: 'wrap' }}>
                     <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
                       Flota Embarcaciones
                     </h3>
 
-                    <button
-                      type="button"
-                      className="pm-btn-outline"
-                      style={{ padding: '5px 12px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                      onClick={() => {
-                        setShowDetailModal(false);
-                        abrirCrearNave(selectedCliente);
-                      }}
-                      title="Registrar nueva nave para esta empresa"
-                    >
-                      <IonIcon icon={addOutline} />
-                      <span>Nueva Nave</span>
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => void abrirRutaCliente(selectedCliente)}
+                        style={{
+                          padding: '6px 12px',
+                          fontSize: '0.76rem',
+                          fontWeight: 700,
+                          borderRadius: '8px',
+                          border: '1px solid #bfdbfe',
+                          background: '#eff6ff',
+                          color: '#0c66e4',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                        }}
+                        title="Ver historial de ruta, puertos previos y días de travesía"
+                      >
+                        <IonIcon icon={navigateOutline} />
+                        <span>Ver Ruta</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="pm-btn-outline"
+                        style={{ padding: '5px 12px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                        onClick={() => {
+                          setShowDetailModal(false);
+                          abrirCrearNave(selectedCliente);
+                        }}
+                        title="Registrar nueva nave para esta empresa"
+                      >
+                        <IonIcon icon={addOutline} />
+                        <span>Nueva Nave</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* ALERTA DE NAVE NO REGISTRADA CON BOTÓN AGREGAR */}
@@ -1578,6 +1938,31 @@ const Clientes: React.FC = () => {
                             </div>
 
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void abrirRutaCliente(selectedCliente, n.id_nave);
+                                }}
+                                style={{
+                                  padding: '4px 9px',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  borderRadius: '7px',
+                                  border: '1px solid #bfdbfe',
+                                  background: '#eff6ff',
+                                  color: '#0c66e4',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                }}
+                                title="Ver ruta de esta nave"
+                              >
+                                <IonIcon icon={navigateOutline} style={{ fontSize: '13px' }} />
+                                <span>Ruta</span>
+                              </button>
+
                               {/* Switch de Validación */}
                               <label
                                 className="pm-toggle-switch"
@@ -1622,16 +2007,26 @@ const Clientes: React.FC = () => {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', flexWrap: 'wrap', paddingTop: '14px', borderTop: '1px solid #f1f5f9' }}>
-                  <IonButton fill="outline" color="danger" onClick={() => handleDeleteCliente(selectedCliente.id)} style={{ '--border-radius': '8px' }}>
-                    <IonIcon slot="start" icon={trashOutline} /> Eliminar
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'space-between', flexWrap: 'wrap', paddingTop: '14px', borderTop: '1px solid #f1f5f9' }}>
+                  <IonButton
+                    fill="solid"
+                    color="primary"
+                    onClick={() => void abrirRutaCliente(selectedCliente)}
+                    style={{ '--border-radius': '8px', fontWeight: 700 }}
+                  >
+                    <IonIcon slot="start" icon={mapOutline} /> Ver Ruta
                   </IonButton>
-                  <IonButton fill="outline" color="primary" onClick={() => abrirEditar(selectedCliente)} style={{ '--border-radius': '8px' }}>
-                    <IonIcon slot="start" icon={createOutline} /> Editar
-                  </IonButton>
-                  <IonButton color="primary" style={{ '--border-radius': '8px' }} onClick={() => setShowDetailModal(false)}>
-                    Cerrar
-                  </IonButton>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <IonButton fill="outline" color="danger" onClick={() => handleDeleteCliente(selectedCliente.id)} style={{ '--border-radius': '8px' }}>
+                      <IonIcon slot="start" icon={trashOutline} /> Eliminar
+                    </IonButton>
+                    <IonButton fill="outline" color="primary" onClick={() => abrirEditar(selectedCliente)} style={{ '--border-radius': '8px' }}>
+                      <IonIcon slot="start" icon={createOutline} /> Editar
+                    </IonButton>
+                    <IonButton color="medium" fill="outline" style={{ '--border-radius': '8px' }} onClick={() => setShowDetailModal(false)}>
+                      Cerrar
+                    </IonButton>
+                  </div>
                 </div>
               </div>
             )}
@@ -2775,6 +3170,17 @@ const Clientes: React.FC = () => {
               className="client-popover-item"
               onClick={() => {
                 setShowClientPopover(false);
+                if (popoverClient) void abrirRutaCliente(popoverClient);
+              }}
+            >
+              <IonIcon icon={navigateOutline} style={{ color: '#0c66e4' }} />
+              <span>Ver Ruta Marítima</span>
+            </button>
+            <button
+              type="button"
+              className="client-popover-item"
+              onClick={() => {
+                setShowClientPopover(false);
                 if (popoverClient) abrirFlotaEmpresa(popoverClient);
               }}
             >
@@ -2912,6 +3318,457 @@ const Clientes: React.FC = () => {
               </div>
             </div>
           )}
+        </IonModal>
+
+        {/* ========================================================
+            MODAL VER RUTA E HISTORIAL MARÍTIMO-FLUVIAL (DESDE POSTGRESQL)
+            ======================================================== */}
+        <IonModal
+          isOpen={showRutaModal}
+          onDidDismiss={() => setShowRutaModal(false)}
+          style={
+            {
+              '--width': '100%',
+              '--height': '100%',
+              '--max-width': '100%',
+              '--max-height': '100%',
+              '--border-radius': '0px',
+            } as React.CSSProperties
+          }
+        >
+          <IonHeader className="ion-no-border">
+            <div
+              style={{
+                background: '#ffffff',
+                borderBottom: '1px solid #e2e8f0',
+                padding: '14px 18px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                <div
+                  style={{
+                    width: '42px',
+                    height: '42px',
+                    borderRadius: '12px',
+                    background: '#eff6ff',
+                    border: '1px solid #bfdbfe',
+                    color: '#0c66e4',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '21px',
+                    flexShrink: 0,
+                  }}
+                >
+                  <IonIcon icon={mapOutline} />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                    Bitácora de Ruta &bull; PostgreSQL
+                  </div>
+                  <h2 style={{ margin: '1px 0 0', fontSize: '1.08rem', fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {rutaCliente?.razon_social}
+                  </h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRutaModal(false)}
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '10px',
+                  border: '1px solid #e2e8f0',
+                  background: '#f8fafc',
+                  color: '#475569',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '20px',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+                aria-label="Cerrar ruta"
+              >
+                <IonIcon icon={closeOutline} />
+              </button>
+            </div>
+          </IonHeader>
+
+          <IonContent fullscreen style={{ '--background': '#f1f5f9' } as React.CSSProperties}>
+            <div style={{ maxWidth: '720px', margin: '0 auto', padding: '16px 16px 48px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {(() => {
+                const navesEnRuta = Array.from(
+                  new Map(
+                    rutaItems
+                      .filter((r) => r.id_nave !== null)
+                      .map((r) => [
+                        Number(r.id_nave),
+                        {
+                          id_nave: Number(r.id_nave),
+                          nombre_nave: r.nombre_nave || `Nave #${r.id_nave}`,
+                          matricula: r.matricula || '',
+                        },
+                      ])
+                  ).values()
+                );
+
+                const stopsVisibles =
+                  selectedRutaNaveId === 'all'
+                    ? rutaItems
+                    : rutaItems.filter((r) => Number(r.id_nave) === Number(selectedRutaNaveId));
+
+                const totalDias = stopsVisibles.reduce(
+                  (sum, s) => sum + (Number(s.dias_travesia) || 0),
+                  0
+                );
+                const totalMillas = stopsVisibles.reduce(
+                  (sum, s) => sum + (Number(s.distancia_nm) || 0),
+                  0
+                );
+                const countriesTrail = stopsVisibles
+                  .map((s) => s.pais)
+                  .filter((p, idx, arr) => Boolean(p) && arr.indexOf(p) === idx)
+                  .join(' -> ');
+
+                return (
+                  <>
+                    {/* Selector de Nave dentro de la empresa */}
+                    {navesEnRuta.length > 0 && (
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        {navesEnRuta.map((nv) => {
+                          const active = Number(selectedRutaNaveId) === nv.id_nave;
+                          return (
+                            <button
+                              key={nv.id_nave}
+                              type="button"
+                              onClick={() => setSelectedRutaNaveId(nv.id_nave)}
+                              style={{
+                                padding: '7px 12px',
+                                borderRadius: '999px',
+                                border: active ? '1.5px solid #0c66e4' : '1px solid #cbd5e1',
+                                background: active ? '#eff6ff' : '#ffffff',
+                                color: active ? '#0c66e4' : '#334155',
+                                fontSize: '0.78rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                              }}
+                            >
+                              <IonIcon icon={boatOutline} style={{ fontSize: '14px' }} />
+                              <span>{nv.nombre_nave}</span>
+                            </button>
+                          );
+                        })}
+                        {navesEnRuta.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRutaNaveId('all')}
+                            style={{
+                              padding: '7px 12px',
+                              borderRadius: '999px',
+                              border: selectedRutaNaveId === 'all' ? '1.5px solid #0c66e4' : '1px solid #cbd5e1',
+                              background: selectedRutaNaveId === 'all' ? '#eff6ff' : '#ffffff',
+                              color: selectedRutaNaveId === 'all' ? '#0c66e4' : '#334155',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Todas ({rutaItems.length})
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Card Resumen de Travesía */}
+                    <div
+                      style={{
+                        background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)',
+                        borderRadius: '16px',
+                        padding: '16px 18px',
+                        color: '#ffffff',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '12px',
+                        boxShadow: '0 6px 18px rgba(15, 23, 42, 0.14)',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                          Corredor Marítimo / Fluvial
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowAddEscalaForm((prev) => !prev)}
+                          style={{
+                            padding: '5px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid rgba(255,255,255,0.28)',
+                            background: 'rgba(255,255,255,0.12)',
+                            color: '#ffffff',
+                            fontSize: '0.74rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                          }}
+                        >
+                          <IonIcon icon={addOutline} />
+                          <span>{showAddEscalaForm ? 'Cerrar' : 'Agregar Escala'}</span>
+                        </button>
+                      </div>
+
+                      <div style={{ fontSize: '1.02rem', fontWeight: 800, lineHeight: 1.35 }}>
+                        {countriesTrail || 'Sin escalas registradas'}
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px' }}>
+                        <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '9px 11px' }}>
+                          <div style={{ fontSize: '0.67rem', color: '#bfdbfe', fontWeight: 600, textTransform: 'uppercase' }}>Días de Viaje</div>
+                          <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: '2px' }}>{totalDias} días</div>
+                        </div>
+                        <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '9px 11px' }}>
+                          <div style={{ fontSize: '0.67rem', color: '#bfdbfe', fontWeight: 600, textTransform: 'uppercase' }}>Puertos</div>
+                          <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: '2px' }}>{stopsVisibles.length} escalas</div>
+                        </div>
+                        <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '9px 11px' }}>
+                          <div style={{ fontSize: '0.67rem', color: '#bfdbfe', fontWeight: 600, textTransform: 'uppercase' }}>Distancia</div>
+                          <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: '2px' }}>{totalMillas.toLocaleString()} mn</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Formulario para agregar nueva escala real a PostgreSQL */}
+                    {showAddEscalaForm && (
+                      <form
+                        onSubmit={handleAgregarEscalaRuta}
+                        style={{
+                          background: '#ffffff',
+                          border: '1px solid #bfdbfe',
+                          borderRadius: '14px',
+                          padding: '16px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
+                        }}
+                      >
+                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>
+                          Registrar Nuevo Movimiento / Escala
+                        </strong>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                          <input
+                            type="text"
+                            placeholder="Puerto (ej. Puerto de Osaka) *"
+                            value={escalaForm.puerto_nombre}
+                            onChange={(e) => setEscalaForm({ ...escalaForm, puerto_nombre: e.target.value })}
+                            style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 11px', fontSize: '0.84rem' }}
+                            required
+                          />
+                          <input
+                            type="text"
+                            placeholder="País (ej. Japón) *"
+                            value={escalaForm.pais}
+                            onChange={(e) => setEscalaForm({ ...escalaForm, pais: e.target.value })}
+                            style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 11px', fontSize: '0.84rem' }}
+                            required
+                          />
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                          <input
+                            type="text"
+                            placeholder="Código (ej. JPOSA)"
+                            value={escalaForm.codigo_puerto}
+                            onChange={(e) => setEscalaForm({ ...escalaForm, codigo_puerto: e.target.value })}
+                            style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 11px', fontSize: '0.84rem' }}
+                          />
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder="Días tramo"
+                            value={escalaForm.dias_travesia}
+                            onChange={(e) => setEscalaForm({ ...escalaForm, dias_travesia: e.target.value })}
+                            style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 11px', fontSize: '0.84rem' }}
+                          />
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder="Millas mn"
+                            value={escalaForm.distancia_nm}
+                            onChange={(e) => setEscalaForm({ ...escalaForm, distancia_nm: e.target.value })}
+                            style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 11px', fontSize: '0.84rem' }}
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          placeholder="Movimiento / Actividad (ej. Carga de contenedores)"
+                          value={escalaForm.actividad}
+                          onChange={(e) => setEscalaForm({ ...escalaForm, actividad: e.target.value })}
+                          style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 11px', fontSize: '0.84rem' }}
+                        />
+                        <button
+                          type="submit"
+                          disabled={savingEscala}
+                          style={{
+                            height: '40px',
+                            borderRadius: '10px',
+                            border: 'none',
+                            background: '#0c66e4',
+                            color: '#ffffff',
+                            fontWeight: 700,
+                            fontSize: '0.86rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {savingEscala ? 'Guardando...' : 'Guardar Escala en PostgreSQL'}
+                        </button>
+                      </form>
+                    )}
+
+                    {/* Timeline de Escalas y Movimientos */}
+                    {loadingRuta ? (
+                      <div style={{ textAlign: 'center', padding: '36px 16px', background: '#ffffff', borderRadius: '14px', color: '#64748b' }}>
+                        Cargando historial de ruta desde PostgreSQL...
+                      </div>
+                    ) : stopsVisibles.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '32px 16px', background: '#ffffff', borderRadius: '14px', color: '#64748b' }}>
+                        No se encontraron escalas para esta selección.
+                      </div>
+                    ) : (
+                      <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '18px 16px', display: 'flex', flexDirection: 'column', gap: '0px' }}>
+                        {stopsVisibles.map((stop, idx) => {
+                          const isLast = idx === stopsVisibles.length - 1;
+                          const isDestino = stop.estado_escala.toLowerCase().includes('destino');
+                          const isOrigen = stop.estado_escala.toLowerCase().includes('origen');
+                          const dotColor = isDestino ? '#16a34a' : isOrigen ? '#0c66e4' : '#475569';
+
+                          return (
+                            <div
+                              key={stop.id_ruta}
+                              style={{
+                                display: 'flex',
+                                gap: '14px',
+                                position: 'relative',
+                                paddingBottom: isLast ? '0px' : '18px',
+                              }}
+                            >
+                              {/* Conector vertical */}
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0, width: '28px' }}>
+                                <div
+                                  style={{
+                                    width: '28px',
+                                    height: '28px',
+                                    borderRadius: '999px',
+                                    background: isDestino ? '#dcfce7' : isOrigen ? '#dbeafe' : '#f1f5f9',
+                                    border: `2px solid ${dotColor}`,
+                                    color: dotColor,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '0.74rem',
+                                    fontWeight: 800,
+                                    zIndex: 1,
+                                  }}
+                                >
+                                  {stop.orden_escala}
+                                </div>
+                                {!isLast && (
+                                  <div
+                                    style={{
+                                      width: '2px',
+                                      flex: 1,
+                                      minHeight: '24px',
+                                      background: '#cbd5e1',
+                                      marginTop: '4px',
+                                    }}
+                                  />
+                                )}
+                              </div>
+
+                              {/* Contenido de la Escala */}
+                              <div
+                                style={{
+                                  flex: 1,
+                                  minWidth: 0,
+                                  background: isDestino ? '#f0fdf4' : '#f8fafc',
+                                  border: isDestino ? '1px solid #bbf7d0' : '1px solid #e2e8f0',
+                                  borderRadius: '12px',
+                                  padding: '12px 14px',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: '6px',
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                                  <div style={{ minWidth: 0 }}>
+                                    <div style={{ fontSize: '0.94rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.25 }}>
+                                      {stop.puerto_nombre}
+                                    </div>
+                                    <div style={{ fontSize: '0.76rem', color: '#475569', fontWeight: 600, marginTop: '2px' }}>
+                                      {stop.pais}
+                                      {stop.codigo_puerto ? ` · ${stop.codigo_puerto}` : ''}
+                                      {selectedRutaNaveId === 'all' && stop.nombre_nave ? ` · ${stop.nombre_nave}` : ''}
+                                    </div>
+                                  </div>
+
+                                  <span
+                                    style={{
+                                      fontSize: '0.68rem',
+                                      fontWeight: 700,
+                                      padding: '3px 9px',
+                                      borderRadius: '999px',
+                                      background: isDestino ? '#dcfce7' : isOrigen ? '#dbeafe' : '#ffffff',
+                                      color: isDestino ? '#15803d' : isOrigen ? '#0c66e4' : '#475569',
+                                      border: isDestino ? '1px solid #86efac' : isOrigen ? '1px solid #93c5fd' : '1px solid #cbd5e1',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    {stop.estado_escala}
+                                  </span>
+                                </div>
+
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', fontSize: '0.73rem' }}>
+                                  <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', fontWeight: 700, color: '#0f172a' }}>
+                                    {stop.dias_travesia > 0 ? `+${stop.dias_travesia} días de tramo` : 'Zarpe inicial'}
+                                  </span>
+                                  {stop.distancia_nm > 0 && (
+                                    <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', fontWeight: 600, color: '#0c66e4' }}>
+                                      {stop.distancia_nm.toLocaleString()} mn
+                                    </span>
+                                  )}
+                                  <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', color: '#475569' }}>
+                                    Arribo: {formatRutaFecha(stop.fecha_arribo)}
+                                  </span>
+                                  {stop.fecha_zarpe && (
+                                    <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', color: '#475569' }}>
+                                      Zarpe: {formatRutaFecha(stop.fecha_zarpe)}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {stop.actividad && (
+                                  <div style={{ fontSize: '0.78rem', color: '#334155', lineHeight: 1.4 }}>
+                                    {stop.actividad}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          </IonContent>
         </IonModal>
 
         {/* 8. TOAST NOTIFICADOR */}

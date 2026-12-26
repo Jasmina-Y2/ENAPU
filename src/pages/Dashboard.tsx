@@ -150,9 +150,10 @@ const Dashboard: React.FC = () => {
 
   // Configuración de Sedes del Usuario desde Neon DB (/api/menu/sedes/:id_usuario)
   const [userSedesConfig, setUserSedesConfig] = useState<{
-    acceso_sedes: 'TODAS_SEDES' | 'SOLO_UNA_SEDE';
+    acceso_sedes: 'TODAS_SEDES' | 'MULTIPLES_SEDES' | 'SOLO_UNA_SEDE';
     id_terminal: number | null;
     terminal_nombre?: string;
+    sedesAsignadas: number[];
   } | null>(null);
 
   useEffect(() => {
@@ -161,10 +162,20 @@ const Dashboard: React.FC = () => {
         .then((r) => r.json())
         .then((res) => {
           if (res.success && res.data?.usuario) {
+            const sedesArr: number[] = Array.isArray(res.data.sedesAsignadas)
+              ? res.data.sedesAsignadas.map((id: unknown) => Number(id)).filter((id: number) => Number.isInteger(id) && id > 0)
+              : [];
+            const rawAcceso = res.data.usuario.acceso_sedes || (user.rol === 'Administrador' ? 'TODAS_SEDES' : 'SOLO_UNA_SEDE');
             setUserSedesConfig({
-              acceso_sedes: res.data.usuario.acceso_sedes || (user.rol === 'Administrador' ? 'TODAS_SEDES' : 'SOLO_UNA_SEDE'),
+              acceso_sedes:
+                rawAcceso === 'TODAS_SEDES'
+                  ? 'TODAS_SEDES'
+                  : sedesArr.length > 1
+                    ? 'MULTIPLES_SEDES'
+                    : rawAcceso,
               id_terminal: res.data.usuario.id_terminal || user.id_terminal || null,
               terminal_nombre: res.data.usuario.terminal_nombre || user.terminal_nombre,
+              sedesAsignadas: sedesArr,
             });
           }
         })
@@ -172,17 +183,32 @@ const Dashboard: React.FC = () => {
     }
   }, [user]);
 
-  // Determinar si el usuario tiene acceso restringido a una sola sede
-  const esSoloUnaSede = (userSedesConfig?.acceso_sedes === 'SOLO_UNA_SEDE') ||
-    (!userSedesConfig && user?.rol !== 'Administrador' && (Boolean(user?.id_terminal) || Boolean(user?.terminal_nombre)));
+  const sedesAsignadasIds: number[] = userSedesConfig
+    ? (userSedesConfig.sedesAsignadas.length > 0
+        ? userSedesConfig.sedesAsignadas
+        : userSedesConfig.id_terminal
+          ? [Number(userSedesConfig.id_terminal)]
+          : [])
+    : (user?.sedes_asignadas && user.sedes_asignadas.length > 0
+        ? user.sedes_asignadas
+        : user?.id_terminal
+          ? [Number(user.id_terminal)]
+          : []);
+
+  const isAllSedes = userSedesConfig
+    ? userSedesConfig.acceso_sedes === 'TODAS_SEDES'
+    : (user?.acceso_sedes === 'TODAS_SEDES' ||
+       (user?.rol === 'Administrador' && sedesAsignadasIds.length === 0));
 
   const terminalIdAsignado = userSedesConfig?.id_terminal ?? user?.id_terminal ?? null;
   const terminalNombreAsignado = userSedesConfig?.terminal_nombre || user?.terminal_nombre || '';
 
-  // Filtrar terminales disponibles para mostrar según los permisos del usuario
+  // Filtrar terminales disponibles para mostrar según TODAS las sedes asignadas al usuario
   const terminalesDisponibles = realTerminales.filter((t) => {
-    if (!esSoloUnaSede) return true;
-    if (terminalIdAsignado !== null && Number(t.id_terminal) === Number(terminalIdAsignado)) return true;
+    if (isAllSedes) return true;
+    if (sedesAsignadasIds.length > 0) {
+      return sedesAsignadasIds.includes(Number(t.id_terminal));
+    }
     if (terminalNombreAsignado) {
       const nomT = t.nombre.toLowerCase();
       const nomA = terminalNombreAsignado.toLowerCase();
@@ -198,37 +224,56 @@ const Dashboard: React.FC = () => {
     return false;
   });
 
-  const terminalesAMostrar = esSoloUnaSede
-    ? (terminalesDisponibles.length > 0 
-        ? [terminalesDisponibles[0]] 
-        : [{ 
-            id_terminal: Number(terminalIdAsignado) || 1, 
-            nombre: terminalNombreAsignado || 'Sede Asignada', 
-            departamento: '', 
-            tipo_via: '', 
-            num_muelles: 1, 
-            estado: 'Activo' 
-          }])
-    : realTerminales;
+  const terminalesAMostrar = isAllSedes
+    ? realTerminales
+    : terminalesDisponibles.length > 0
+      ? terminalesDisponibles
+      : terminalIdAsignado || terminalNombreAsignado
+        ? [{
+            id_terminal: Number(terminalIdAsignado) || 1,
+            nombre: terminalNombreAsignado || 'Sede Asignada',
+            departamento: '',
+            tipo_via: '',
+            num_muelles: 1,
+            estado: 'Activo',
+          }]
+        : realTerminales;
 
-  // Si tiene asignada solo una sede, autoseleccionar su sede permitida
+  const esSoloUnaSede = !isAllSedes && terminalesAMostrar.length <= 1;
+
+  // Autoseleccionar si solo tiene 1 sede, o mantener 'todos' (dentro de sus sedes permitidas) si tiene 2 o más
   useEffect(() => {
-    if (esSoloUnaSede && terminalesAMostrar.length > 0) {
+    if (esSoloUnaSede && terminalesAMostrar.length === 1) {
       const primerId = String(terminalesAMostrar[0].id_terminal);
-      if (selectedTerminal === 'todos' || selectedTerminal !== primerId) {
+      if (selectedTerminal !== primerId) {
         setSelectedTerminal(primerId);
+      }
+    } else if (!esSoloUnaSede && selectedTerminal !== 'todos') {
+      const stillValid = terminalesAMostrar.some((t) => String(t.id_terminal) === selectedTerminal);
+      if (!stillValid) {
+        setSelectedTerminal('todos');
       }
     }
   }, [esSoloUnaSede, terminalesAMostrar, selectedTerminal]);
 
+  const allowedTerminalIdsSet = new Set<number>(terminalesAMostrar.map((t) => Number(t.id_terminal)));
+
   // --- FILTRADO SEGÚN LA SEDE / TERMINAL SELECCIONADO ---
   const opsFiltradas = realOps.filter((o) => {
-    if (selectedTerminal === 'todos') return true;
+    if (selectedTerminal === 'todos') {
+      if (isAllSedes || allowedTerminalIdsSet.size === 0) return true;
+      return allowedTerminalIdsSet.has(Number(o.id_terminal));
+    }
     return String(o.id_terminal) === selectedTerminal;
   });
 
   const facturasFiltradas = realFacturas.filter((fac) => {
-    if (selectedTerminal === 'todos') return true;
+    if (selectedTerminal === 'todos') {
+      if (isAllSedes || allowedTerminalIdsSet.size === 0) return true;
+      const op = realOps.find((o) => o.id_operacion === fac.id_operacion);
+      if (!op) return false;
+      return allowedTerminalIdsSet.has(Number(op.id_terminal));
+    }
     const op = realOps.find((o) => o.id_operacion === fac.id_operacion);
     if (!op) return false;
     return String(op.id_terminal) === selectedTerminal;
@@ -249,8 +294,8 @@ const Dashboard: React.FC = () => {
 
   const nombreSedeActiva = esSoloUnaSede
     ? (terminalesAMostrar[0]?.nombre || terminalNombreAsignado || 'Sede Asignada')
-    : (selectedTerminal === 'todos' 
-        ? 'Todos los Terminales' 
+    : (selectedTerminal === 'todos'
+        ? (isAllSedes ? 'Todos los Terminales' : `Sedes Asignadas (${terminalesAMostrar.length})`)
         : (terminalSeleccionadoObj ? terminalSeleccionadoObj.nombre : 'Sede Seleccionada'));
 
   // Cálculos agregados
@@ -998,7 +1043,9 @@ const Dashboard: React.FC = () => {
                   onChange={(e) => setSelectedTerminal(e.target.value)}
                   title="Seleccionar terminal portuario"
                 >
-                  <option value="todos">Todos los Terminales</option>
+                  <option value="todos">
+                    {isAllSedes ? 'Todos los Terminales' : `Todas mis Sedes (${terminalesAMostrar.length})`}
+                  </option>
                   {terminalesAMostrar.map((term) => (
                     <option key={term.id_terminal} value={String(term.id_terminal)}>
                       {term.nombre}

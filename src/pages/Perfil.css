@@ -354,6 +354,16 @@
   background: #cbd5e1;
 }
 
+.pm-status-text.inactive {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.pm-status-text.inactive::before {
+  display: none;
+  content: none;
+}
+
 /* ========================================================
    MODAL DE CAMBIO DE CONTRASEÑA - POSTMAN MINIMALISTA
    ======================================================== */
@@ -372,6 +382,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  max-height: calc(100vh - var(--ion-safe-area-top, 0px) - var(--ion-safe-area-bottom, 0px) - 24px);
 }
 
 .pm-modal-header {
