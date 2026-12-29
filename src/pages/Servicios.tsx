@@ -33,7 +33,8 @@ import {
   cashOutline,
   pricetagsOutline,
 } from 'ionicons/icons';
-import { ENDPOINTS } from '../config/api';
+import { CULQI_CONFIG, ENDPOINTS } from '../config/api';
+import { useLanguage } from '../context/LanguageContext';
 import './Servicios.css';
 
 export interface Servicio {
@@ -44,6 +45,7 @@ export interface Servicio {
   aplicacion: string;
   estado: string;
   tarifa_base?: number;
+  tarifa_pen?: number;
   unidad_cobro?: string;
   categoria?: string;
   descripcion?: string;
@@ -91,14 +93,15 @@ const parseTarifa = (s: Servicio) => {
 };
 
 const serviciosDemoIniciales: Servicio[] = [
-  { id: 1, codigo: 'SERV-01', nombre: 'Uso de Muelle por Eslora', tarifa: 'USD 0.85 / metro / hora', aplicacion: 'Por Nave', estado: 'Vigente', tarifa_base: 0.85 },
-  { id: 2, codigo: 'SERV-02', nombre: 'Servicio de Remolcaje Portuario', tarifa: 'USD 450.00 / maniobra', aplicacion: 'Por Maniobra', estado: 'Vigente', tarifa_base: 450 },
-  { id: 3, codigo: 'SERV-03', nombre: 'Servicio de Prácticos de Puerto', tarifa: 'USD 280.00 / maniobra', aplicacion: 'Por Maniobra', estado: 'Vigente', tarifa_base: 280 },
-  { id: 4, codigo: 'SERV-04', nombre: 'Estiba y Desestiba de Granel', tarifa: 'USD 4.20 / TM', aplicacion: 'Por Carga', estado: 'Vigente', tarifa_base: 4.2 },
-  { id: 5, codigo: 'SERV-05', nombre: 'Almacenamiento Temporal de TEUs', tarifa: 'USD 12.00 / día', aplicacion: 'Por Contenedor', estado: 'Vigente', tarifa_base: 12 },
+  { id: 1, codigo: 'SERV-01', nombre: 'Uso de Muelle por Eslora', tarifa: 'USD 0.85 / metro / hora', aplicacion: 'Por Nave', estado: 'Vigente', tarifa_base: 0.85, tarifa_pen: 3.19 },
+  { id: 2, codigo: 'SERV-02', nombre: 'Servicio de Remolcaje Portuario', tarifa: 'USD 450.00 / maniobra', aplicacion: 'Por Maniobra', estado: 'Vigente', tarifa_base: 450, tarifa_pen: 1687.5 },
+  { id: 3, codigo: 'SERV-03', nombre: 'Servicio de Prácticos de Puerto', tarifa: 'USD 280.00 / maniobra', aplicacion: 'Por Maniobra', estado: 'Vigente', tarifa_base: 280, tarifa_pen: 1050 },
+  { id: 4, codigo: 'SERV-04', nombre: 'Estiba y Desestiba de Granel', tarifa: 'USD 4.20 / TM', aplicacion: 'Por Carga', estado: 'Vigente', tarifa_base: 4.2, tarifa_pen: 15.75 },
+  { id: 5, codigo: 'SERV-05', nombre: 'Almacenamiento Temporal de TEUs', tarifa: 'USD 12.00 / día', aplicacion: 'Por Contenedor', estado: 'Vigente', tarifa_base: 12, tarifa_pen: 45 },
 ];
 
 const Servicios: React.FC = () => {
+  const { t, tr } = useLanguage();
   const [servicios, setServicios] = useState<Servicio[]>(serviciosDemoIniciales);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -122,6 +125,7 @@ const Servicios: React.FC = () => {
 
   // Estado del Simulador
   const [simCantidad, setSimCantidad] = useState<number>(2);
+  const [simMoneda, setSimMoneda] = useState<'USD' | 'PEN'>('USD');
 
   // Formulario Crear
   const [formData, setFormData] = useState({
@@ -129,18 +133,23 @@ const Servicios: React.FC = () => {
     nombre: '',
     tarifa: 'USD 150.00 / servicio',
     tarifa_num: '150.00',
+    tarifa_pen_num: (150 * CULQI_CONFIG.usdToPenRate).toFixed(2),
     aplicacion: 'Por Maniobra',
     estado: 'Vigente',
   });
 
   // Formulario Editar
-  const [editFormData, setEditFormData] = useState<Servicio>({
+  const [editFormData, setEditFormData] = useState<Servicio & { tarifa_num?: string; tarifa_pen_num?: string }>({
     id: 0,
     codigo: '',
     nombre: '',
     tarifa: '',
     aplicacion: 'Por Nave',
     estado: 'Vigente',
+    tarifa_base: 0,
+    tarifa_pen: 0,
+    tarifa_num: '0.00',
+    tarifa_pen_num: '0.00',
   });
 
   // Toast
@@ -152,18 +161,26 @@ const Servicios: React.FC = () => {
     setShowToast(true);
   };
 
-  const mapBackendToServicio = (item: any, index: number): Servicio => ({
-    id: Number(item.id_servicio || item.id),
-    codigo: item.categoria || item.codigo || `SERV-0${index + 1}`,
-    nombre: item.descripcion || item.nombre || 'Servicio Portuario',
-    tarifa: item.tarifa || `USD ${Number(item.tarifa_base || 0).toFixed(2)} / ${item.unidad_cobro || 'Unidad'}`,
-    aplicacion: item.unidad_cobro || item.aplicacion || 'Por Maniobra',
-    estado: item.estado || 'Vigente',
-    tarifa_base: Number(item.tarifa_base || 0),
-    unidad_cobro: item.unidad_cobro,
-    categoria: item.categoria,
-    descripcion: item.descripcion,
-  });
+  const mapBackendToServicio = (item: any, index: number): Servicio => {
+    const usd = Number(item.tarifa_base || 0);
+    const pen =
+      item.tarifa_pen !== undefined && item.tarifa_pen !== null && item.tarifa_pen !== ''
+        ? Number(item.tarifa_pen)
+        : Math.round(usd * CULQI_CONFIG.usdToPenRate * 100) / 100;
+    return {
+      id: Number(item.id_servicio || item.id),
+      codigo: item.categoria || item.codigo || `SERV-0${index + 1}`,
+      nombre: item.descripcion || item.nombre || 'Servicio Portuario',
+      tarifa: item.tarifa || `USD ${usd.toFixed(2)} / ${item.unidad_cobro || 'Unidad'}`,
+      aplicacion: item.unidad_cobro || item.aplicacion || 'Por Maniobra',
+      estado: item.estado || 'Vigente',
+      tarifa_base: usd,
+      tarifa_pen: pen,
+      unidad_cobro: item.unidad_cobro,
+      categoria: item.categoria,
+      descripcion: item.descripcion,
+    };
+  };
 
   const cargarServicios = async () => {
     setLoading(true);
@@ -190,7 +207,18 @@ const Servicios: React.FC = () => {
   };
 
   const abrirEditar = (servicio: Servicio) => {
-    setEditFormData({ ...servicio });
+    const usd = Number(servicio.tarifa_base ?? parseFloat(servicio.tarifa?.match(/\d+(\.\d+)?/)?.[0] || '0'));
+    const pen =
+      servicio.tarifa_pen !== undefined && servicio.tarifa_pen !== null
+        ? Number(servicio.tarifa_pen)
+        : Math.round(usd * CULQI_CONFIG.usdToPenRate * 100) / 100;
+    setEditFormData({
+      ...servicio,
+      tarifa_base: usd,
+      tarifa_pen: pen,
+      tarifa_num: usd.toFixed(2),
+      tarifa_pen_num: pen.toFixed(2),
+    });
     setShowDetailModal(false);
     setShowEditModal(true);
   };
@@ -205,17 +233,23 @@ const Servicios: React.FC = () => {
   const handleCreateServicio = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.nombre.trim()) {
-      notificar('Por favor ingrese la descripción del servicio');
+      notificar(tr("Por favor ingrese la descripción del servicio"));
       return;
     }
 
+    const tarifaNum = parseFloat(formData.tarifa_num) || 0;
+    const tarifaPenNum =
+      formData.tarifa_pen_num !== '' && !isNaN(parseFloat(formData.tarifa_pen_num))
+        ? parseFloat(formData.tarifa_pen_num)
+        : Math.round(tarifaNum * CULQI_CONFIG.usdToPenRate * 100) / 100;
+
     try {
-      const tarifaNum = parseFloat(formData.tarifa_num) || 50;
       const payload = {
         descripcion: formData.nombre.trim(),
         categoria: formData.codigo.trim(),
         unidad_cobro: formData.aplicacion,
         tarifa_base: tarifaNum,
+        tarifa_pen: tarifaPenNum,
       };
 
       const response = await fetch(ENDPOINTS.SERVICIO, {
@@ -235,6 +269,7 @@ const Servicios: React.FC = () => {
             aplicacion: formData.aplicacion,
             estado: formData.estado,
             tarifa_base: tarifaNum,
+            tarifa_pen: tarifaPenNum,
           };
 
       setServicios([nuevoServicio, ...servicios]);
@@ -245,6 +280,7 @@ const Servicios: React.FC = () => {
         nombre: '',
         tarifa: 'USD 150.00 / servicio',
         tarifa_num: '150.00',
+        tarifa_pen_num: (150 * CULQI_CONFIG.usdToPenRate).toFixed(2),
         aplicacion: 'Por Maniobra',
         estado: 'Vigente',
       });
@@ -253,10 +289,11 @@ const Servicios: React.FC = () => {
         id: Date.now(),
         codigo: formData.codigo,
         nombre: formData.nombre,
-        tarifa: `USD ${(parseFloat(formData.tarifa_num) || 50).toFixed(2)} / ${formData.aplicacion}`,
+        tarifa: `USD ${tarifaNum.toFixed(2)} / ${formData.aplicacion}`,
         aplicacion: formData.aplicacion,
         estado: formData.estado,
-        tarifa_base: parseFloat(formData.tarifa_num) || 50,
+        tarifa_base: tarifaNum,
+        tarifa_pen: tarifaPenNum,
       };
       setServicios([nuevoServicioLocal, ...servicios]);
       notificar(`Servicio "${nuevoServicioLocal.nombre}" guardado localmente`);
@@ -268,16 +305,32 @@ const Servicios: React.FC = () => {
   const handleUpdateServicio = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editFormData.nombre.trim()) {
-      notificar('El nombre del servicio es requerido');
+      notificar(tr("El nombre del servicio es requerido"));
       return;
     }
+
+    const usdVal = parseFloat(editFormData.tarifa_num || '') || editFormData.tarifa_base || 0;
+    const penVal =
+      editFormData.tarifa_pen_num !== undefined &&
+      editFormData.tarifa_pen_num !== '' &&
+      !isNaN(parseFloat(editFormData.tarifa_pen_num))
+        ? parseFloat(editFormData.tarifa_pen_num)
+        : Math.round(usdVal * CULQI_CONFIG.usdToPenRate * 100) / 100;
+
+    const updatedServicio: Servicio = {
+      ...editFormData,
+      tarifa_base: usdVal,
+      tarifa_pen: penVal,
+      tarifa: `USD ${usdVal.toFixed(2)} / ${editFormData.aplicacion}`,
+    };
 
     try {
       const payload = {
         descripcion: editFormData.nombre.trim(),
         categoria: editFormData.codigo.trim(),
         unidad_cobro: editFormData.aplicacion,
-        tarifa_base: editFormData.tarifa_base || 100,
+        tarifa_base: usdVal,
+        tarifa_pen: penVal,
       };
 
       await fetch(`${ENDPOINTS.SERVICIO}/${editFormData.id}`, {
@@ -286,14 +339,14 @@ const Servicios: React.FC = () => {
         body: JSON.stringify(payload),
       });
 
-      setServicios(servicios.map((s) => (s.id === editFormData.id ? editFormData : s)));
+      setServicios(servicios.map((s) => (s.id === editFormData.id ? updatedServicio : s)));
       notificar(`Servicio "${editFormData.nombre}" actualizado correctamente`);
       setShowEditModal(false);
       if (selectedServicio && selectedServicio.id === editFormData.id) {
-        setSelectedServicio(editFormData);
+        setSelectedServicio(updatedServicio);
       }
     } catch {
-      setServicios(servicios.map((s) => (s.id === editFormData.id ? editFormData : s)));
+      setServicios(servicios.map((s) => (s.id === editFormData.id ? updatedServicio : s)));
       notificar(`Servicio "${editFormData.nombre}" actualizado localmente`);
       setShowEditModal(false);
     }
@@ -309,18 +362,25 @@ const Servicios: React.FC = () => {
         method: 'DELETE',
       });
       setServicios(servicios.filter((s) => s.id !== id));
-      notificar('Servicio portuario eliminado del tarifario');
+      notificar(tr("Servicio portuario eliminado del tarifario"));
       setShowDetailModal(false);
     } catch {
       setServicios(servicios.filter((s) => s.id !== id));
-      notificar('Servicio eliminado');
+      notificar(tr("Servicio eliminado"));
       setShowDetailModal(false);
     }
   };
 
-  // Cálculo del Simulador
-  const baseTarifa = selectedServicio?.tarifa_base ||
+  // Cálculo del Simulador (en USD o Soles PEN)
+  const baseTarifaUsd =
+    selectedServicio?.tarifa_base ||
     parseFloat(selectedServicio?.tarifa?.match(/\d+(\.\d+)?/)?.[0] || '100');
+  const baseTarifaPen =
+    selectedServicio?.tarifa_pen !== undefined && selectedServicio?.tarifa_pen !== null
+      ? Number(selectedServicio.tarifa_pen)
+      : Math.round(baseTarifaUsd * CULQI_CONFIG.usdToPenRate * 100) / 100;
+  const baseTarifa = simMoneda === 'PEN' ? baseTarifaPen : baseTarifaUsd;
+  const simPrefix = simMoneda === 'PEN' ? 'S/' : 'USD';
   const subtotalSimulado = Number((baseTarifa * simCantidad).toFixed(2));
   const igvSimulado = Number((subtotalSimulado * 0.18).toFixed(2));
   const totalSimulado = Number((subtotalSimulado + igvSimulado).toFixed(2));
@@ -333,13 +393,13 @@ const Servicios: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Servicios y Tarifas</IonTitle>
+          <IonTitle>{t('Servicios y Tarifas', 'Services & Rates')}</IonTitle>
           <IonButtons slot="end">
             <button
               type="button"
               className="serv-header-add-btn"
               onClick={() => setShowCreateModal(true)}
-              title="Nuevo Servicio"
+              title={tr("Nuevo Servicio")}
             >
               <IonIcon icon={addOutline} />
             </button>
@@ -354,7 +414,7 @@ const Servicios: React.FC = () => {
           {loading && (
             <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
               <IonSpinner name="crescent" color="primary" />
-              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Sincronizando servicios y tarifas ENAPU...</p>
+              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>{tr("Sincronizando servicios y tarifas ENAPU...")}</p>
             </div>
           )}
 
@@ -388,9 +448,12 @@ const Servicios: React.FC = () => {
                         <h3 className="serv-card-title-inside" title={s.nombre}>
                           {s.nombre}
                         </h3>
-                        <div className="serv-price-block" title="Tarifa oficial">
+                        <div className="serv-price-block" title={tr("Tarifa oficial")}>
                           <span className="serv-price-monto-green">{monto}</span>
-                          {unidad && <span className="serv-price-unidad-white">{unidad}</span>}
+                          <span className="serv-price-unidad-white">
+                            S/ {(s.tarifa_pen !== undefined ? Number(s.tarifa_pen) : Number(s.tarifa_base || 0) * CULQI_CONFIG.usdToPenRate).toFixed(2)}
+                            {unidad ? ` · ${unidad}` : ''}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -404,10 +467,10 @@ const Servicios: React.FC = () => {
                           e.stopPropagation();
                           abrirSimulador(s);
                         }}
-                        title="Simular cálculo de tarifa"
+                        title={tr("Simular cálculo de tarifa")}
                       >
                         <IonIcon icon={calculatorOutline} />
-                        <span>Simular</span>
+                        <span>{tr("Simular")}</span>
                       </button>
 
                       <button
@@ -421,7 +484,7 @@ const Servicios: React.FC = () => {
                             servicio: s,
                           });
                         }}
-                        title="Opciones del servicio"
+                        title={tr("Opciones del servicio")}
                       >
                         <IonIcon icon={ellipsisVerticalOutline} />
                       </button>
@@ -453,7 +516,7 @@ const Servicios: React.FC = () => {
               }}
             >
               <IonIcon icon={eyeOutline} style={{ color: '#0c66e4' }} />
-              <span>Ver Ficha Técnica</span>
+              <span>{tr("Ver Ficha Técnica")}</span>
             </button>
 
             <button
@@ -464,7 +527,7 @@ const Servicios: React.FC = () => {
               }}
             >
               <IonIcon icon={calculatorOutline} style={{ color: '#0c66e4' }} />
-              <span>Simular Precio</span>
+              <span>{tr("Simular Precio")}</span>
             </button>
 
             <button
@@ -475,7 +538,7 @@ const Servicios: React.FC = () => {
               }}
             >
               <IonIcon icon={createOutline} style={{ color: '#64748b' }} />
-              <span>Editar Servicio</span>
+              <span>{tr("Editar Servicio")}</span>
             </button>
 
             <button
@@ -486,7 +549,7 @@ const Servicios: React.FC = () => {
               }}
             >
               <IonIcon icon={trashOutline} />
-              <span>Eliminar Servicio</span>
+              <span>{tr("Eliminar Servicio")}</span>
             </button>
           </div>
         </IonPopover>
@@ -506,14 +569,14 @@ const Servicios: React.FC = () => {
                 <div>
                   <h3 className="serv-modal-title">{selectedServicio.nombre}</h3>
                   <p className="serv-modal-sub">
-                    Código: {selectedServicio.codigo} &bull; Sede Central ENAPU S.A.
+                    {tr("Código:")} {selectedServicio.codigo} &bull; Sede Central ENAPU S.A.
                   </p>
                 </div>
                 <button
                   type="button"
                   className="serv-close-btn"
                   onClick={() => setShowDetailModal(false)}
-                  title="Cerrar"
+                  title={tr("Cerrar")}
                 >
                   <IonIcon icon={closeOutline} />
                 </button>
@@ -531,30 +594,37 @@ const Servicios: React.FC = () => {
               {/* Lista Clave-Valor Minimalista Tipo Muelle */}
               <div className="serv-specs-list">
                 <div className="serv-spec-row">
-                  <span className="serv-spec-label">Estado de Vigencia</span>
+                  <span className="serv-spec-label">{tr("Estado de Vigencia")}</span>
                   <span style={{ color: '#059669', fontWeight: 700, fontSize: '0.84rem' }}>
                     &bull; {selectedServicio.estado}
                   </span>
                 </div>
 
                 <div className="serv-spec-row">
-                  <span className="serv-spec-label">Tarifa Base Aprobada</span>
+                  <span className="serv-spec-label">{tr("Tarifa Base Aprobada")} (USD)</span>
                   <span className="serv-spec-val highlight">{selectedServicio.tarifa}</span>
                 </div>
 
                 <div className="serv-spec-row">
-                  <span className="serv-spec-label">Unidad de Cobro</span>
+                  <span className="serv-spec-label">{t('Tarifa en Soles (PEN)', 'Rate in Soles (PEN)')}</span>
+                  <span className="serv-spec-val highlight">
+                    S/ {(selectedServicio.tarifa_pen !== undefined ? Number(selectedServicio.tarifa_pen) : Number(selectedServicio.tarifa_base || 0) * CULQI_CONFIG.usdToPenRate).toFixed(2)} / {selectedServicio.aplicacion}
+                  </span>
+                </div>
+
+                <div className="serv-spec-row">
+                  <span className="serv-spec-label">{tr("Unidad de Cobro")}</span>
                   <span className="serv-spec-val">{selectedServicio.aplicacion}</span>
                 </div>
 
                 <div className="serv-spec-row">
-                  <span className="serv-spec-label">Categoría Tarifaria</span>
+                  <span className="serv-spec-label">{tr("Categoría Tarifaria")}</span>
                   <span className="serv-spec-val">{selectedServicio.codigo}</span>
                 </div>
 
                 <div className="serv-spec-row">
-                  <span className="serv-spec-label">Moneda Regulatoria</span>
-                  <span className="serv-spec-val">USD (Dólares Americanos)</span>
+                  <span className="serv-spec-label">{tr("Moneda Regulatoria")}</span>
+                  <span className="serv-spec-val">{t('USD y Soles (PEN)', 'USD & Soles (PEN)')}</span>
                 </div>
               </div>
 
@@ -565,8 +635,7 @@ const Servicios: React.FC = () => {
                   className="serv-btn-close"
                   onClick={() => setShowDetailModal(false)}
                 >
-                  Cerrar Ficha
-                </button>
+                  {tr("Cerrar Ficha")} </button>
               </div>
             </div>
           )}
@@ -584,7 +653,7 @@ const Servicios: React.FC = () => {
             <div className="serv-modal-wrap">
               <div className="serv-modal-header">
                 <div>
-                  <h3 className="serv-modal-title">Simulador de Precio Portuario</h3>
+                  <h3 className="serv-modal-title">{tr("Simulador de Precio Portuario")}</h3>
                   <p className="serv-modal-sub">
                     {selectedServicio.nombre} &bull; Tarifa: {selectedServicio.tarifa}
                   </p>
@@ -593,7 +662,7 @@ const Servicios: React.FC = () => {
                   type="button"
                   className="serv-close-btn"
                   onClick={() => setShowSimuladorModal(false)}
-                  title="Cerrar"
+                  title={tr("Cerrar")}
                 >
                   <IonIcon icon={closeOutline} />
                 </button>
@@ -601,9 +670,32 @@ const Servicios: React.FC = () => {
 
               {/* Tarjeta de Cálculo */}
               <div className="serv-sim-card">
+                <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+                  {(['USD', 'PEN'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setSimMoneda(m)}
+                      style={{
+                        flex: 1,
+                        padding: '7px 10px',
+                        borderRadius: '8px',
+                        border: simMoneda === m ? '1.5px solid #0c66e4' : '1px solid #cbd5e1',
+                        background: simMoneda === m ? '#eff6ff' : '#ffffff',
+                        color: simMoneda === m ? '#0c66e4' : '#475569',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {m === 'USD' ? t('Dólares (USD)', 'US Dollars (USD)') : t('Soles (PEN · S/)', 'Soles (PEN · S/)')}
+                    </button>
+                  ))}
+                </div>
+
                 <div className="serv-sim-input-row">
                   <label className="serv-sim-label">
-                    Cantidad a Contratar ({selectedServicio.aplicacion.replace('Por ', '')})
+                    {tr("Cantidad a Contratar (")}{selectedServicio.aplicacion.replace('Por ', '')})
                   </label>
                   <input
                     type="number"
@@ -632,20 +724,20 @@ const Servicios: React.FC = () => {
                 {/* Desglose de Liquidación */}
                 <div className="serv-sim-result-box">
                   <div className="serv-sim-result-row">
-                    <span>Tarifa Unitaria:</span>
-                    <span style={{ fontWeight: 600 }}>USD {baseTarifa.toFixed(2)}</span>
+                    <span>{tr("Tarifa Unitaria:")}</span>
+                    <span style={{ fontWeight: 600 }}>{simPrefix} {baseTarifa.toFixed(2)}</span>
                   </div>
                   <div className="serv-sim-result-row">
-                    <span>Subtotal ({simCantidad} unid.):</span>
-                    <span style={{ fontWeight: 600 }}>USD {subtotalSimulado.toFixed(2)}</span>
+                    <span>{tr("Subtotal (")}{simCantidad} {tr("unid.):")}</span>
+                    <span style={{ fontWeight: 600 }}>{simPrefix} {subtotalSimulado.toFixed(2)}</span>
                   </div>
                   <div className="serv-sim-result-row">
                     <span>I.G.V. (18%):</span>
-                    <span style={{ fontWeight: 600 }}>USD {igvSimulado.toFixed(2)}</span>
+                    <span style={{ fontWeight: 600 }}>{simPrefix} {igvSimulado.toFixed(2)}</span>
                   </div>
                   <div className="serv-sim-result-row total">
-                    <span>Total Estimado a Facturar:</span>
-                    <span>USD {totalSimulado.toFixed(2)}</span>
+                    <span>{tr("Total Estimado a Facturar:")}</span>
+                    <span>{simPrefix} {totalSimulado.toFixed(2)}</span>
                   </div>
                 </div>
               </div>
@@ -656,8 +748,7 @@ const Servicios: React.FC = () => {
                   className="serv-btn-close"
                   onClick={() => setShowSimuladorModal(false)}
                 >
-                  Cerrar Simulador
-                </button>
+                  {tr("Cerrar Simulador")} </button>
               </div>
             </div>
           )}
@@ -674,8 +765,8 @@ const Servicios: React.FC = () => {
           <div className="serv-modal-wrap">
             <div className="serv-modal-header">
               <div>
-                <h3 className="serv-modal-title">Nuevo Servicio Portuario</h3>
-                <p className="serv-modal-sub">Agregar partida al tarifario oficial ENAPU S.A.</p>
+                <h3 className="serv-modal-title">{tr("Nuevo Servicio Portuario")}</h3>
+                <p className="serv-modal-sub">{tr("Agregar partida al tarifario oficial ENAPU S.A.")}</p>
               </div>
               <button
                 type="button"
@@ -690,8 +781,7 @@ const Servicios: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '20px' }}>
                 <div>
                   <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                    Descripción del Servicio
-                  </label>
+                    {tr("Descripción del Servicio")} </label>
                   <IonInput
                     value={formData.nombre}
                     placeholder="Ej. Amarre y Desamarre Nocturno"
@@ -704,8 +794,7 @@ const Servicios: React.FC = () => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                      Código Regulatorio
-                    </label>
+                      {tr("Código Regulatorio")} </label>
                     <IonInput
                       value={formData.codigo}
                       placeholder="Ej. SERV-06"
@@ -717,18 +806,17 @@ const Servicios: React.FC = () => {
 
                   <div>
                     <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                      Unidad de Cobro
-                    </label>
+                      {tr("Unidad de Cobro")} </label>
                     <IonSelect
                       value={formData.aplicacion}
                       onIonChange={(e) => setFormData({ ...formData, aplicacion: e.detail.value })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     >
-                      <IonSelectOption value="Por Nave">Por Nave</IonSelectOption>
-                      <IonSelectOption value="Por Maniobra">Por Maniobra</IonSelectOption>
-                      <IonSelectOption value="Por Carga">Por Carga</IonSelectOption>
-                      <IonSelectOption value="Por Contenedor">Por Contenedor</IonSelectOption>
-                      <IonSelectOption value="Por Hora">Por Hora</IonSelectOption>
+                      <IonSelectOption value="Por Nave">{tr("Por Nave")}</IonSelectOption>
+                      <IonSelectOption value="Por Maniobra">{tr("Por Maniobra")}</IonSelectOption>
+                      <IonSelectOption value="Por Carga">{tr("Por Carga")}</IonSelectOption>
+                      <IonSelectOption value="Por Contenedor">{tr("Por Contenedor")}</IonSelectOption>
+                      <IonSelectOption value="Por Hora">{tr("Por Hora")}</IonSelectOption>
                     </IonSelect>
                   </div>
                 </div>
@@ -736,14 +824,24 @@ const Servicios: React.FC = () => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                      Tarifa Base (USD)
-                    </label>
+                      {tr("Tarifa Base (USD)")} </label>
                     <IonInput
                       type="number"
                       step="0.01"
                       value={formData.tarifa_num}
                       placeholder="Ej. 150.00"
-                      onIonInput={(e) => setFormData({ ...formData, tarifa_num: e.detail.value! })}
+                      onIonInput={(e) => {
+                        const val = e.detail.value || '';
+                        const num = parseFloat(val);
+                        setFormData((prev) => ({
+                          ...prev,
+                          tarifa_num: val,
+                          tarifa_pen_num:
+                            !isNaN(num) && num >= 0
+                              ? (num * CULQI_CONFIG.usdToPenRate).toFixed(2)
+                              : prev.tarifa_pen_num,
+                        }));
+                      }}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                       required
                     />
@@ -751,18 +849,31 @@ const Servicios: React.FC = () => {
 
                   <div>
                     <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                      Estado
-                    </label>
-                    <IonSelect
-                      value={formData.estado}
-                      onIonChange={(e) => setFormData({ ...formData, estado: e.detail.value })}
+                      {t('Tarifa en Soles (PEN)', 'Rate in Soles (PEN)')} </label>
+                    <IonInput
+                      type="number"
+                      step="0.01"
+                      value={formData.tarifa_pen_num}
+                      placeholder="Ej. 562.50"
+                      onIonInput={(e) => setFormData({ ...formData, tarifa_pen_num: e.detail.value || '' })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
-                    >
-                      <IonSelectOption value="Vigente">Vigente - Aprobado</IonSelectOption>
-                      <IonSelectOption value="En Revisión">En Revisión</IonSelectOption>
-                      <IonSelectOption value="Suspendido">Suspendido</IonSelectOption>
-                    </IonSelect>
+                      required
+                    />
                   </div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                    {tr("Estado")} </label>
+                  <IonSelect
+                    value={formData.estado}
+                    onIonChange={(e) => setFormData({ ...formData, estado: e.detail.value })}
+                    style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
+                  >
+                    <IonSelectOption value="Vigente">{tr("Vigente - Aprobado")}</IonSelectOption>
+                    <IonSelectOption value="En Revisión">{tr("En Revisión")}</IonSelectOption>
+                    <IonSelectOption value="Suspendido">{tr("Suspendido")}</IonSelectOption>
+                  </IonSelect>
                 </div>
               </div>
 
@@ -772,14 +883,13 @@ const Servicios: React.FC = () => {
                   style={{ background: '#ffffff', border: '1px solid #cbd5e1', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
                   onClick={() => setShowCreateModal(false)}
                 >
-                  Cancelar
-                </button>
+                  {tr("Cancelar")} </button>
                 <button
                   type="submit"
                   style={{ background: '#0c66e4', border: '1px solid #0c66e4', color: '#ffffff', padding: '8px 20px', borderRadius: '6px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                 >
                   <IonIcon icon={saveOutline} />
-                  <span>Guardar Servicio</span>
+                  <span>{tr("Guardar Servicio")}</span>
                 </button>
               </div>
             </form>
@@ -797,8 +907,8 @@ const Servicios: React.FC = () => {
           <div className="serv-modal-wrap">
             <div className="serv-modal-header">
               <div>
-                <h3 className="serv-modal-title">Editar Servicio</h3>
-                <p className="serv-modal-sub">Modificar partida tarifaria #{editFormData.id}</p>
+                <h3 className="serv-modal-title">{tr("Editar Servicio")}</h3>
+                <p className="serv-modal-sub">{tr("Modificar partida tarifaria #")}{editFormData.id}</p>
               </div>
               <button
                 type="button"
@@ -813,8 +923,7 @@ const Servicios: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '20px' }}>
                 <div>
                   <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                    Nombre / Descripción
-                  </label>
+                    {tr("Nombre / Descripción")} </label>
                   <IonInput
                     value={editFormData.nombre}
                     onIonInput={(e) => setEditFormData({ ...editFormData, nombre: e.detail.value! })}
@@ -826,8 +935,7 @@ const Servicios: React.FC = () => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                      Código Regulatorio
-                    </label>
+                      {tr("Código Regulatorio")} </label>
                     <IonInput
                       value={editFormData.codigo}
                       onIonInput={(e) => setEditFormData({ ...editFormData, codigo: e.detail.value!.toUpperCase() })}
@@ -838,18 +946,17 @@ const Servicios: React.FC = () => {
 
                   <div>
                     <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                      Aplicación
-                    </label>
+                      {tr("Aplicación")} </label>
                     <IonSelect
                       value={editFormData.aplicacion}
                       onIonChange={(e) => setEditFormData({ ...editFormData, aplicacion: e.detail.value })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     >
-                      <IonSelectOption value="Por Nave">Por Nave</IonSelectOption>
-                      <IonSelectOption value="Por Maniobra">Por Maniobra</IonSelectOption>
-                      <IonSelectOption value="Por Carga">Por Carga</IonSelectOption>
-                      <IonSelectOption value="Por Contenedor">Por Contenedor</IonSelectOption>
-                      <IonSelectOption value="Por Hora">Por Hora</IonSelectOption>
+                      <IonSelectOption value="Por Nave">{tr("Por Nave")}</IonSelectOption>
+                      <IonSelectOption value="Por Maniobra">{tr("Por Maniobra")}</IonSelectOption>
+                      <IonSelectOption value="Por Carga">{tr("Por Carga")}</IonSelectOption>
+                      <IonSelectOption value="Por Contenedor">{tr("Por Contenedor")}</IonSelectOption>
+                      <IonSelectOption value="Por Hora">{tr("Por Hora")}</IonSelectOption>
                     </IonSelect>
                   </div>
                 </div>
@@ -857,11 +964,20 @@ const Servicios: React.FC = () => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                      Tarifa Expresada
-                    </label>
+                      {tr("Tarifa Base (USD)")} </label>
                     <IonInput
-                      value={editFormData.tarifa}
-                      onIonInput={(e) => setEditFormData({ ...editFormData, tarifa: e.detail.value! })}
+                      type="number"
+                      step="0.01"
+                      value={editFormData.tarifa_num ?? ''}
+                      onIonInput={(e) => {
+                        const val = e.detail.value || '';
+                        const num = parseFloat(val);
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          tarifa_num: val,
+                          tarifa_base: isNaN(num) ? prev.tarifa_base : num,
+                        }));
+                      }}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                       required
                     />
@@ -869,18 +985,38 @@ const Servicios: React.FC = () => {
 
                   <div>
                     <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                      Estado
-                    </label>
-                    <IonSelect
-                      value={editFormData.estado}
-                      onIonChange={(e) => setEditFormData({ ...editFormData, estado: e.detail.value })}
+                      {t('Tarifa en Soles (PEN)', 'Rate in Soles (PEN)')} </label>
+                    <IonInput
+                      type="number"
+                      step="0.01"
+                      value={editFormData.tarifa_pen_num ?? ''}
+                      onIonInput={(e) => {
+                        const val = e.detail.value || '';
+                        const num = parseFloat(val);
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          tarifa_pen_num: val,
+                          tarifa_pen: isNaN(num) ? prev.tarifa_pen : num,
+                        }));
+                      }}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
-                    >
-                      <IonSelectOption value="Vigente">Vigente - Aprobado</IonSelectOption>
-                      <IonSelectOption value="En Revisión">En Revisión</IonSelectOption>
-                      <IonSelectOption value="Suspendido">Suspendido</IonSelectOption>
-                    </IonSelect>
+                      required
+                    />
                   </div>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
+                    {tr("Estado")} </label>
+                  <IonSelect
+                    value={editFormData.estado}
+                    onIonChange={(e) => setEditFormData({ ...editFormData, estado: e.detail.value })}
+                    style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
+                  >
+                    <IonSelectOption value="Vigente">{tr("Vigente - Aprobado")}</IonSelectOption>
+                    <IonSelectOption value="En Revisión">{tr("En Revisión")}</IonSelectOption>
+                    <IonSelectOption value="Suspendido">{tr("Suspendido")}</IonSelectOption>
+                  </IonSelect>
                 </div>
               </div>
 
@@ -890,14 +1026,13 @@ const Servicios: React.FC = () => {
                   style={{ background: '#ffffff', border: '1px solid #cbd5e1', color: '#475569', padding: '8px 16px', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
                   onClick={() => setShowEditModal(false)}
                 >
-                  Cancelar
-                </button>
+                  {tr("Cancelar")} </button>
                 <button
                   type="submit"
                   style={{ background: '#0c66e4', border: '1px solid #0c66e4', color: '#ffffff', padding: '8px 20px', borderRadius: '6px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                 >
                   <IonIcon icon={saveOutline} />
-                  <span>Guardar Cambios</span>
+                  <span>{tr("Guardar Cambios")}</span>
                 </button>
               </div>
             </form>

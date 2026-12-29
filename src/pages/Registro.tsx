@@ -7,18 +7,27 @@ import {
   checkmarkCircleOutline,
 } from 'ionicons/icons';
 import { Navigate, useNavigate } from 'react-router-dom';
+import {
+  TERMINOS_ACCEPTED_KEY,
+  TerminosCheckbox,
+  TerminosModal,
+} from '../components/TerminosModal';
 import { useAuth } from '../context/AuthContext';
+import { LanguageTogglePill, useLanguage } from '../context/LanguageContext';
 import './Login.css';
 
 const Registro: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, homeRoute, getHomeRouteForUser, registerEmpresa, registerPersona } = useAuth();
+  const { t } = useLanguage();
 
   if (isAuthenticated) {
     return <Navigate to={homeRoute} replace />;
   }
 
   const [tipoCuenta, setTipoCuenta] = useState<'empresa' | 'persona'>('empresa');
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
   const [showToast, setShowToast] = useState(false);
@@ -53,24 +62,48 @@ const Registro: React.FC = () => {
 
   const handleRegisterEmpresa = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!acceptTerms) {
+      notify(
+        t(
+          'Debes aceptar los Términos del Servicio y Política de Privacidad para crear tu cuenta',
+          'You must accept the Terms of Service and Privacy Policy to create your account'
+        )
+      );
+      return;
+    }
     setLoading(true);
     const res = await registerEmpresa(empresaForm);
     setLoading(false);
 
     notify(res.message);
     if (res.success) {
+      try {
+        localStorage.setItem(TERMINOS_ACCEPTED_KEY, 'true');
+      } catch {}
       setTimeout(() => navigate(getHomeRouteForUser(res.user), { replace: true }), 500);
     }
   };
 
   const handleRegisterPersona = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!acceptTerms) {
+      notify(
+        t(
+          'Debes aceptar los Términos del Servicio y Política de Privacidad para crear tu cuenta',
+          'You must accept the Terms of Service and Privacy Policy to create your account'
+        )
+      );
+      return;
+    }
     setLoading(true);
     const res = await registerPersona(personaForm);
     setLoading(false);
 
     notify(res.message);
     if (res.success) {
+      try {
+        localStorage.setItem(TERMINOS_ACCEPTED_KEY, 'true');
+      } catch {}
       setTimeout(() => navigate(getHomeRouteForUser(res.user), { replace: true }), 500);
     }
   };
@@ -83,12 +116,15 @@ const Registro: React.FC = () => {
           <div className="split-bg-bottom" style={{ top: '320px' }}></div>
 
           <div className="split-main-content" style={{ maxWidth: '500px' }}>
+            <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
+              <LanguageTogglePill variant="dark" />
+            </div>
             <div className="split-header">
               <h1 className="split-title" style={{ fontSize: '1.55rem' }}>
-                Crear Cuenta en SIGEP-ENAPU
+                {t('Crear Cuenta en SIGEP-ENAPU', 'Create SIGEP-ENAPU Account')}
               </h1>
               <p className="split-subtitle">
-                Regístrate como Empresa Naviera o como Flota
+                {t('Regístrate como Empresa Naviera o como Flota', 'Register as a Shipping Company or Fleet')}
               </p>
             </div>
 
@@ -111,7 +147,7 @@ const Registro: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={arrowBackOutline} />
-                  <span>Volver al Login</span>
+                  <span>{t('Volver al Login', 'Back to Login')}</span>
                 </button>
                 <img src="/logo-enapu.png" alt="ENAPU S.A." style={{ height: '30px', objectFit: 'contain' }} />
               </div>
@@ -144,7 +180,7 @@ const Registro: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={businessOutline} style={{ fontSize: '20px' }} />
-                  <span>Soy Empresa</span>
+                  <span>{t('Soy Empresa', 'Company')}</span>
                 </button>
 
                 <button
@@ -166,21 +202,21 @@ const Registro: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={boatOutline} style={{ fontSize: '20px' }} />
-                  <span>Flota</span>
+                  <span>{t('Flota', 'Fleet')}</span>
                 </button>
               </div>
 
               {tipoCuenta === 'empresa' ? (
                 <form onSubmit={handleRegisterEmpresa} className="split-form" style={{ gap: '10px' }}>
                   <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>
-                    Datos Obligatorios de la Empresa
+                    {t('Datos Obligatorios de la Empresa', 'Required Company Information')}
                   </div>
 
                   <div className="split-input-box">
                     <input
                       type="text"
                       className="split-input-field"
-                      placeholder="Razón Social * (Ej: Naviera del Sur S.A.C.)"
+                      placeholder={t('Razón Social * (Ej: Naviera del Sur S.A.C.)', 'Legal Name * (e.g. Naviera del Sur S.A.C.)')}
                       value={empresaForm.razon_social}
                       onChange={(e) => setEmpresaForm({ ...empresaForm, razon_social: e.target.value })}
                       required
@@ -193,7 +229,7 @@ const Registro: React.FC = () => {
                         type="text"
                         maxLength={11}
                         className="split-input-field"
-                        placeholder="RUC * (11 dígitos)"
+                        placeholder={t('RUC * (11 dígitos)', 'Tax ID / RUC * (11 digits)')}
                         value={empresaForm.ruc}
                         onChange={(e) => setEmpresaForm({ ...empresaForm, ruc: e.target.value.replace(/\D/g, '') })}
                         required
@@ -203,7 +239,7 @@ const Registro: React.FC = () => {
                       <input
                         type="text"
                         className="split-input-field"
-                        placeholder="Nombre Comercial"
+                        placeholder={t('Nombre Comercial', 'Trade Name')}
                         value={empresaForm.nombre_comercial}
                         onChange={(e) => setEmpresaForm({ ...empresaForm, nombre_comercial: e.target.value })}
                       />
@@ -214,7 +250,7 @@ const Registro: React.FC = () => {
                     <input
                       type="text"
                       className="split-input-field"
-                      placeholder="Representante Legal *"
+                      placeholder={t('Representante Legal *', 'Legal Representative *')}
                       value={empresaForm.representante_legal}
                       onChange={(e) => setEmpresaForm({ ...empresaForm, representante_legal: e.target.value })}
                       required
@@ -226,7 +262,7 @@ const Registro: React.FC = () => {
                       <input
                         type="tel"
                         className="split-input-field"
-                        placeholder="Teléfono Corporativo *"
+                        placeholder={t('Teléfono Corporativo *', 'Corporate Phone *')}
                         value={empresaForm.telefono}
                         onChange={(e) => setEmpresaForm({ ...empresaForm, telefono: e.target.value })}
                         required
@@ -236,7 +272,7 @@ const Registro: React.FC = () => {
                       <input
                         type="email"
                         className="split-input-field"
-                        placeholder="Correo Corporativo *"
+                        placeholder={t('Correo Corporativo *', 'Corporate Email *')}
                         value={empresaForm.correo}
                         onChange={(e) => setEmpresaForm({ ...empresaForm, correo: e.target.value })}
                         required
@@ -248,7 +284,7 @@ const Registro: React.FC = () => {
                     <input
                       type="text"
                       className="split-input-field"
-                      placeholder="Dirección Fiscal *"
+                      placeholder={t('Dirección Fiscal *', 'Fiscal Address *')}
                       value={empresaForm.direccion_fiscal}
                       onChange={(e) => setEmpresaForm({ ...empresaForm, direccion_fiscal: e.target.value })}
                       required
@@ -260,7 +296,7 @@ const Registro: React.FC = () => {
                       <input
                         type="text"
                         className="split-input-field"
-                        placeholder="Usuario de acceso *"
+                        placeholder={t('Usuario de acceso *', 'Username *')}
                         value={empresaForm.nombre_usuario}
                         onChange={(e) => setEmpresaForm({ ...empresaForm, nombre_usuario: e.target.value })}
                         required
@@ -270,7 +306,7 @@ const Registro: React.FC = () => {
                       <input
                         type="password"
                         className="split-input-field"
-                        placeholder="Contraseña *"
+                        placeholder={t('Contraseña *', 'Password *')}
                         value={empresaForm.password}
                         onChange={(e) => setEmpresaForm({ ...empresaForm, password: e.target.value })}
                         required
@@ -278,21 +314,27 @@ const Registro: React.FC = () => {
                     </div>
                   </div>
 
+                  <TerminosCheckbox
+                    checked={acceptTerms}
+                    onChange={setAcceptTerms}
+                    onOpenModal={() => setShowTermsModal(true)}
+                  />
+
                   <button type="submit" disabled={loading} className="split-login-btn" style={{ marginTop: '6px' }}>
-                    {loading ? <IonSpinner name="crescent" color="light" /> : 'Crear Cuenta de Empresa'}
+                    {loading ? <IonSpinner name="crescent" color="light" /> : t('Crear Cuenta de Empresa', 'Create Company Account')}
                   </button>
                 </form>
               ) : (
                 <form onSubmit={handleRegisterPersona} className="split-form" style={{ gap: '10px' }}>
                   <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>
-                    Datos de Flota
+                    {t('Datos de Flota', 'Fleet Information')}
                   </div>
 
                   <div className="split-input-box">
                     <input
                       type="text"
                       className="split-input-field"
-                      placeholder="Nombres y Apellidos *"
+                      placeholder={t('Nombres y Apellidos *', 'Full Name *')}
                       value={personaForm.nombres_apellidos}
                       onChange={(e) => setPersonaForm({ ...personaForm, nombres_apellidos: e.target.value })}
                       required
@@ -305,7 +347,7 @@ const Registro: React.FC = () => {
                         type="text"
                         maxLength={12}
                         className="split-input-field"
-                        placeholder="DNI / Documento *"
+                        placeholder={t('DNI / Documento *', 'National ID / Document *')}
                         value={personaForm.dni}
                         onChange={(e) => setPersonaForm({ ...personaForm, dni: e.target.value })}
                         required
@@ -315,7 +357,7 @@ const Registro: React.FC = () => {
                       <input
                         type="tel"
                         className="split-input-field"
-                        placeholder="Teléfono *"
+                        placeholder={t('Teléfono *', 'Phone *')}
                         value={personaForm.telefono}
                         onChange={(e) => setPersonaForm({ ...personaForm, telefono: e.target.value })}
                         required
@@ -327,7 +369,7 @@ const Registro: React.FC = () => {
                     <input
                       type="email"
                       className="split-input-field"
-                      placeholder="Correo electrónico *"
+                      placeholder={t('Correo electrónico *', 'Email *')}
                       value={personaForm.correo}
                       onChange={(e) => setPersonaForm({ ...personaForm, correo: e.target.value })}
                       required
@@ -339,7 +381,7 @@ const Registro: React.FC = () => {
                       <input
                         type="text"
                         className="split-input-field"
-                        placeholder="Usuario *"
+                        placeholder={t('Usuario *', 'Username *')}
                         value={personaForm.nombre_usuario}
                         onChange={(e) => setPersonaForm({ ...personaForm, nombre_usuario: e.target.value })}
                         required
@@ -349,7 +391,7 @@ const Registro: React.FC = () => {
                       <input
                         type="password"
                         className="split-input-field"
-                        placeholder="Contraseña *"
+                        placeholder={t('Contraseña *', 'Password *')}
                         value={personaForm.password}
                         onChange={(e) => setPersonaForm({ ...personaForm, password: e.target.value })}
                         required
@@ -357,13 +399,19 @@ const Registro: React.FC = () => {
                     </div>
                   </div>
 
+                  <TerminosCheckbox
+                    checked={acceptTerms}
+                    onChange={setAcceptTerms}
+                    onOpenModal={() => setShowTermsModal(true)}
+                  />
+
                   <button type="submit" disabled={loading} className="split-login-btn" style={{ marginTop: '6px' }}>
                     {loading ? (
                       <IonSpinner name="crescent" color="light" />
                     ) : (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                         <IonIcon icon={checkmarkCircleOutline} />
-                        <span>Crear Cuenta</span>
+                        <span>{t('Crear Cuenta', 'Create Account')}</span>
                       </span>
                     )}
                   </button>
@@ -380,6 +428,11 @@ const Registro: React.FC = () => {
           duration={2600}
           position="bottom"
           color="primary"
+        />
+
+        <TerminosModal
+          isOpen={showTermsModal}
+          onClose={() => setShowTermsModal(false)}
         />
       </IonContent>
     </IonPage>

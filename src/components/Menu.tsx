@@ -32,6 +32,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useFleet } from '../context/FleetContext';
+import { useLanguage } from '../context/LanguageContext';
 import './Menu.css';
 
 interface SubMenuItem {
@@ -48,6 +49,7 @@ const Menu: React.FC = () => {
   const { user, isAuthenticated, logout, hasAccessToRoute } = useAuth();
   const { totalItems } = useCart();
   const { getPendingCountForUser } = useFleet();
+  const { t } = useLanguage();
   const pendingFleetCount = getPendingCountForUser(user);
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -86,42 +88,43 @@ const Menu: React.FC = () => {
 
   const enapuItems: SubMenuItem[] = [
     { title: 'Dashboard', url: '/dashboard' },
-    { title: 'NAPI', url: '/ia', badge: 'IA' },
-    { title: 'Mi Perfil', url: '/perfil' },
+    { title: 'NAPI', url: '/ia', badge: t('IA', 'AI') },
+    { title: t('Mi Perfil', 'My Profile'), url: '/perfil' },
     {
-      title: 'Notificaciones',
+      title: t('Notificaciones', 'Notifications'),
       url: '/solicitudes-flota',
       badge: pendingFleetCount > 0 ? String(pendingFleetCount) : undefined,
     },
   ].filter((i) => hasAccessToRoute(i.url));
 
   const navieraItems: SubMenuItem[] = [
-    { title: 'Terminales Portuarios', url: '/terminales' },
-    { title: 'Clientes y Flotas', url: '/clientes' },
+    { title: t('Terminales Portuarios', 'Port Terminals'), url: '/terminales' },
+    { title: t('Clientes y Flotas', 'Clients & Fleets'), url: '/clientes' },
   ].filter((i) => hasAccessToRoute(i.url));
 
   const operacionesItems: SubMenuItem[] = [
-    { title: 'Operaciones Portuarias', url: '/operaciones' },
+    { title: t('Operaciones Portuarias', 'Port Operations'), url: '/operaciones' },
   ].filter((i) => hasAccessToRoute(i.url));
 
   const configuracionItems: SubMenuItem[] = [
-    { title: 'Servicios y Tarifas', url: '/servicios' },
-    { title: 'Tipos de Carga', url: '/tipo_carga' },
-    { title: 'Estados de Operación', url: '/estado_operacion' },
+    { title: t('Servicios y Tarifas', 'Services & Rates'), url: '/servicios' },
+    { title: t('Tipos de Carga', 'Cargo Types'), url: '/tipo_carga' },
+    { title: t('Estados de Operación', 'Operation Statuses'), url: '/estado_operacion' },
+    { title: t('Tema e Idioma', 'Theme & Language'), url: '/configuracion' },
   ].filter((i) => hasAccessToRoute(i.url));
 
   const finanzasItems: SubMenuItem[] = [
-    { title: 'Facturación Portuaria', url: '/facturas' },
+    { title: t('Facturación Portuaria', 'Port Billing'), url: '/facturas' },
   ].filter((i) => hasAccessToRoute(i.url));
 
   const ecommerceItems: SubMenuItem[] = [
-    { title: 'Catálogo de Servicios', url: '/tienda' },
+    { title: t('Catálogo de Servicios', 'Service Catalog'), url: '/tienda' },
     {
-      title: 'Carrito de Compras',
+      title: t('Carrito de Compras', 'Shopping Cart'),
       url: '/carrito',
       badge: totalItems > 0 ? String(totalItems) : undefined,
     },
-    { title: 'Mis Pedidos', url: '/pedidos' },
+    { title: t('Mis Pedidos', 'My Orders'), url: '/pedidos' },
   ].filter((i) => hasAccessToRoute(i.url));
 
   const hasUsuariosAccess = hasAccessToRoute('/usuarios');
@@ -129,9 +132,9 @@ const Menu: React.FC = () => {
 
   const seguridadItems: SubMenuItem[] = hasUsuariosAccess
     ? [
-        { title: 'Usuarios de ENAPU', url: '/usuarios?tipo=enapu' },
-        { title: 'Empresas', url: '/usuarios?tipo=empresas' },
-        { title: 'Flotas', url: '/usuarios?tipo=flotas' },
+        { title: t('Usuarios de ENAPU', 'ENAPU Users'), url: '/usuarios?tipo=enapu' },
+        { title: t('Empresas', 'Companies'), url: '/usuarios?tipo=empresas' },
+        { title: t('Flotas', 'Fleets'), url: '/usuarios?tipo=flotas' },
       ]
     : [];
 
@@ -142,14 +145,19 @@ const Menu: React.FC = () => {
     (i) => filterItem(i) || 'enapu'.includes(searchTerm.toLowerCase())
   );
   const filteredNaviera = navieraItems.filter(
-    (i) => filterItem(i) || 'naviera'.includes(searchTerm.toLowerCase())
+    (i) => filterItem(i) || 'naviera'.includes(searchTerm.toLowerCase()) || 'shipping'.includes(searchTerm.toLowerCase())
   );
   const filteredOperaciones = operacionesItems.filter(filterItem);
   const filteredConfiguracion = configuracionItems.filter(
     (i) =>
       filterItem(i) ||
       'configuración'.includes(searchTerm.toLowerCase()) ||
-      'configuracion'.includes(searchTerm.toLowerCase())
+      'configuracion'.includes(searchTerm.toLowerCase()) ||
+      'settings'.includes(searchTerm.toLowerCase()) ||
+      (i.url === '/configuracion' &&
+        ['tema', 'theme', 'idioma', 'language', 'oscuro', 'dark', 'claro', 'light'].some((kw) =>
+          kw.includes(searchTerm.toLowerCase())
+        ))
   );
   const filteredFinanzas = finanzasItems.filter(filterItem);
   const filteredEcommerce = ecommerceItems.filter(
@@ -190,10 +198,12 @@ const Menu: React.FC = () => {
                 <span className="cf-account-sub">
                   {user?.tipo_cuenta === 'empresa' || user?.rol === 'Empresa'
                     ? user?.ruc
-                      ? `Empresa • RUC ${user.ruc}`
-                      : 'Empresa'
+                      ? `${t('Empresa', 'Company')} • RUC ${user.ruc}`
+                      : t('Empresa', 'Company')
                     : user?.tipo_cuenta === 'persona' || user?.rol === 'Flota' || user?.rol === 'Armador'
-                      ? user?.rol || 'Flota'
+                      ? user?.rol === 'Flota'
+                        ? t('Flota', 'Fleet')
+                        : user?.rol || t('Flota', 'Fleet')
                       : (() => {
                           const nombres =
                             user?.terminales_nombres && user.terminales_nombres.length > 0
@@ -205,11 +215,11 @@ const Menu: React.FC = () => {
                                 : [];
                           const sedeTxt =
                             user?.acceso_sedes === 'TODAS_SEDES' && nombres.length > 1
-                              ? 'Todas las Sedes'
+                              ? t('Todas las Sedes', 'All Branches')
                               : nombres.length > 0
                                 ? nombres.join(', ')
-                                : 'Sede';
-                          return `${user?.rol || 'Administrador'} • ${sedeTxt}`;
+                                : t('Sede', 'Branch');
+                          return `${user?.rol || t('Administrador', 'Administrator')} • ${sedeTxt}`;
                         })()}
                 </span>
               </div>
@@ -225,7 +235,7 @@ const Menu: React.FC = () => {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Quick search..."
+                placeholder={t('Búsqueda rápida...', 'Quick search...')}
                 className="cf-search-input"
               />
               <span className="cf-kbd-badge">Ctrl K</span>
@@ -286,7 +296,7 @@ const Menu: React.FC = () => {
             )}
 
             {/* Mis Flotas (Visible para Empresas) */}
-            {hasAccessToRoute('/mis-flotas') && (!searchTerm.trim() || 'mis flotas'.includes(searchTerm.toLowerCase())) && (
+            {hasAccessToRoute('/mis-flotas') && (!searchTerm.trim() || 'mis flotas my fleets'.includes(searchTerm.toLowerCase())) && (
               <IonMenuToggle autoHide={false}>
                 <div
                   className={`cf-nav-item-root ${location.pathname === '/mis-flotas' ? 'active' : ''}`}
@@ -295,7 +305,7 @@ const Menu: React.FC = () => {
                 >
                   <div className="cf-nav-item-left">
                     <IonIcon icon={boatOutline} className="cf-item-icon" />
-                    <span>Mis Flotas</span>
+                    <span>{t('Mis Flotas', 'My Fleets')}</span>
                   </div>
                   {pendingFleetCount > 0 && (
                     <span
@@ -310,7 +320,7 @@ const Menu: React.FC = () => {
             )}
 
             {/* Documento de Flota (Pestaña para Flota/Armador) */}
-            {hasAccessToRoute('/documento-flota') && (!searchTerm.trim() || 'documento de flota'.includes(searchTerm.toLowerCase())) && (
+            {hasAccessToRoute('/documento-flota') && (!searchTerm.trim() || 'documento de flota fleet document'.includes(searchTerm.toLowerCase())) && (
               <IonMenuToggle autoHide={false}>
                 <div
                   className={`cf-nav-item-root ${location.pathname === '/documento-flota' ? 'active' : ''}`}
@@ -318,14 +328,14 @@ const Menu: React.FC = () => {
                 >
                   <div className="cf-nav-item-left">
                     <IonIcon icon={documentTextOutline} className="cf-item-icon" />
-                    <span>Documento de Flota</span>
+                    <span>{t('Documento de Flota', 'Fleet Document')}</span>
                   </div>
                 </div>
               </IonMenuToggle>
             )}
 
             {/* QR de Flota (Pestaña directamente debajo de Documento de Flota para Flota/Armador) */}
-            {hasAccessToRoute('/qr-flota') && (!searchTerm.trim() || 'qr codigo qr flota'.includes(searchTerm.toLowerCase())) && (
+            {hasAccessToRoute('/qr-flota') && (!searchTerm.trim() || 'qr codigo qr flota my qr code'.includes(searchTerm.toLowerCase())) && (
               <IonMenuToggle autoHide={false}>
                 <div
                   className={`cf-nav-item-root ${location.pathname === '/qr-flota' ? 'active' : ''}`}
@@ -333,14 +343,14 @@ const Menu: React.FC = () => {
                 >
                   <div className="cf-nav-item-left">
                     <IonIcon icon={qrCodeOutline} className="cf-item-icon" />
-                    <span>Mi Código QR</span>
+                    <span>{t('Mi Código QR', 'My QR Code')}</span>
                   </div>
                 </div>
               </IonMenuToggle>
             )}
 
             {/* Validación de Empresa */}
-            {hasAccessToRoute('/validacion-empresa') && (!searchTerm.trim() || 'validacion de empresa'.includes(searchTerm.toLowerCase())) && (
+            {hasAccessToRoute('/validacion-empresa') && (!searchTerm.trim() || 'validacion de empresa company verification'.includes(searchTerm.toLowerCase())) && (
               <IonMenuToggle autoHide={false}>
                 <div
                   className={`cf-nav-item-root ${location.pathname === '/validacion-empresa' ? 'active' : ''}`}
@@ -348,7 +358,7 @@ const Menu: React.FC = () => {
                 >
                   <div className="cf-nav-item-left">
                     <IonIcon icon={shieldCheckmarkOutline} className="cf-item-icon" />
-                    <span>Validación de Empresa</span>
+                    <span>{t('Validación de Empresa', 'Company Verification')}</span>
                   </div>
                   {!(user?.estado === 'Activo' && user?.activado_por_enapu === true) && (
                     <span
@@ -360,10 +370,10 @@ const Menu: React.FC = () => {
                       }}
                     >
                       {user?.verificacion_estado === 'Rechazada'
-                        ? 'Rechazada'
+                        ? t('Rechazada', 'Rejected')
                         : user?.verificacion_estado === 'Enviado' || user?.verificacion_estado === 'Revisado'
                           ? user.verificacion_estado
-                          : 'Pendiente'}
+                          : t('Pendiente', 'Pending')}
                     </span>
                   )}
                 </div>
@@ -380,7 +390,7 @@ const Menu: React.FC = () => {
                 >
                   <div className="cf-nav-item-left">
                     <IonIcon icon={boatOutline} className="cf-item-icon" />
-                    <span>Naviera</span>
+                    <span>{t('Naviera', 'Shipping')}</span>
                   </div>
                   <div className="cf-nav-item-right">
                     <IonIcon
@@ -421,7 +431,7 @@ const Menu: React.FC = () => {
                 >
                   <div className="cf-nav-item-left">
                     <IonIcon icon={pulseOutline} className="cf-item-icon" />
-                    <span>Operaciones (SIO)</span>
+                    <span>{t('Operaciones (SIO)', 'Operations (SIO)')}</span>
                   </div>
                   <div className="cf-nav-item-right">
                     <IonIcon
@@ -465,7 +475,7 @@ const Menu: React.FC = () => {
             {/* SECCIÓN 2: FINANZAS Y TARIFAS (SIA) */}
             {filteredFinanzas.length > 0 && (
               <>
-                <div className="cf-section-label">Finanzas y Facturación</div>
+                <div className="cf-section-label">{t('Finanzas y Facturación', 'Finance & Billing')}</div>
 
                 <div
                   className="cf-nav-item-root"
@@ -473,7 +483,7 @@ const Menu: React.FC = () => {
                 >
                   <div className="cf-nav-item-left">
                     <IonIcon icon={receiptOutline} className="cf-item-icon" />
-                    <span>Facturación (SIA)</span>
+                    <span>{t('Facturación (SIA)', 'Billing (SIA)')}</span>
                   </div>
                   <div className="cf-nav-item-right">
                     <IonIcon
@@ -507,7 +517,7 @@ const Menu: React.FC = () => {
             {/* SECCIÓN 2B: E-COMMERCE PORTUARIO (CATÁLOGO, CARRITO Y PEDIDOS) */}
             {filteredEcommerce.length > 0 && (
               <>
-                <div className="cf-section-label">E-Commerce Portuario</div>
+                <div className="cf-section-label">{t('E-Commerce Portuario', 'Port E-Commerce')}</div>
 
                 <div
                   className="cf-nav-item-root"
@@ -515,7 +525,7 @@ const Menu: React.FC = () => {
                 >
                   <div className="cf-nav-item-left">
                     <IonIcon icon={storefrontOutline} className="cf-item-icon" />
-                    <span>Tienda y Pagos</span>
+                    <span>{t('Tienda y Pagos', 'Store & Payments')}</span>
                   </div>
                   <div className="cf-nav-item-right">
                     {hasAccessToRoute('/carrito') && totalItems > 0 && (
@@ -557,7 +567,7 @@ const Menu: React.FC = () => {
             {/* SECCIÓN 3: COMERCIAL Y SEGURIDAD */}
             {filteredSeguridad.length > 0 && (
               <>
-                <div className="cf-section-label">Comercial y Seguridad</div>
+                <div className="cf-section-label">{t('Comercial y Seguridad', 'Commercial & Security')}</div>
 
                 <div
                   className="cf-nav-item-root"
@@ -565,7 +575,7 @@ const Menu: React.FC = () => {
                 >
                   <div className="cf-nav-item-left">
                     <IonIcon icon={shieldCheckmarkOutline} className="cf-item-icon" />
-                    <span>Usuarios</span>
+                    <span>{t('Usuarios', 'Users')}</span>
                   </div>
                   <div className="cf-nav-item-right">
                     <IonIcon
@@ -602,7 +612,7 @@ const Menu: React.FC = () => {
             {/* SECCIÓN 4: CONFIGURACIÓN (PADRE CON TIPOS DE CARGA Y ESTADOS DE OPERACIÓN) */}
             {filteredConfiguracion.length > 0 && (
               <>
-                <div className="cf-section-label">Configuración</div>
+                <div className="cf-section-label">{t('Configuración', 'Settings')}</div>
 
                 <div
                   className="cf-nav-item-root"
@@ -610,7 +620,7 @@ const Menu: React.FC = () => {
                 >
                   <div className="cf-nav-item-left">
                     <IonIcon icon={settingsOutline} className="cf-item-icon" />
-                    <span>Configuración</span>
+                    <span>{t('Configuración', 'Settings')}</span>
                   </div>
                   <div className="cf-nav-item-right">
                     <IonIcon
@@ -643,7 +653,7 @@ const Menu: React.FC = () => {
 
           </div>
 
-          {/* 4. Footer Minimalista con Cierre de Sesión en Rojo */}
+          {/* 4. Footer Minimalista con Cierre de Sesión */}
           <div className="cf-sidebar-footer">
             <button
               type="button"
@@ -651,7 +661,7 @@ const Menu: React.FC = () => {
               onClick={handleLogout}
             >
               <IonIcon icon={logOutOutline} />
-              <span>Cerrar Sesión</span>
+              <span>{t('Cerrar Sesión', 'Sign Out')}</span>
             </button>
           </div>
 

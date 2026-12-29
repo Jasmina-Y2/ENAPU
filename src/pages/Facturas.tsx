@@ -48,9 +48,12 @@ import {
   downloadOutline,
   eyeOutline,
   copyOutline,
+  closeCircleOutline,
+  alertCircleOutline,
 } from 'ionicons/icons';
 import { CULQI_CONFIG, ENDPOINTS } from '../config/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import PdfViewer from '../components/PdfViewer';
 import {
   abrirCulqiCheckout,
@@ -94,6 +97,10 @@ export interface Factura {
   sunat_xml_url?: string;
   sunat_cdr_url?: string;
   sunat_mensaje?: string;
+  validacion_pago_estado?: string;
+  validacion_pago_motivo?: string;
+  validacion_pago_por?: string;
+  validacion_pago_fecha?: string;
 }
 
 export interface ConsumoOperacionItem {
@@ -131,6 +138,7 @@ export interface OperacionPorFacturar {
   idServicioMuelle: number;
   servicioMuelleNombre: string;
   tarifaMuelleHora: number;
+  tarifaMuelleHoraPen?: number;
   costoMuelle: number;
   costoExtras: number;
   consumos: ConsumoOperacionItem[];
@@ -196,6 +204,7 @@ const facturasDemoIniciales: Factura[] = [];
 
 const Facturas: React.FC = () => {
   const { user } = useAuth();
+  const { t, tr } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const isEmpresa = user?.tipo_cuenta === 'empresa' || user?.rol === 'Empresa';
@@ -241,10 +250,13 @@ const Facturas: React.FC = () => {
   const [showLiquidarOpModal, setShowLiquidarOpModal] = useState<boolean>(false);
   const [opParaFacturar, setOpParaFacturar] = useState<OperacionPorFacturar | null>(null);
   const [opFacturaSerie, setOpFacturaSerie] = useState<string>('');
+  const [opFacturaMoneda, setOpFacturaMoneda] = useState<'USD' | 'PEN'>('USD');
   const [opFacturaEstadoCobro, setOpFacturaEstadoCobro] = useState<'Pendiente' | 'Cobrada'>('Pendiente');
   const [opMetodoPago, setOpMetodoPago] = useState<MetodoPagoFactura>('Culqi');
+  const [opPayCurrency, setOpPayCurrency] = useState<'PEN' | 'USD'>('USD');
   const [opReferenciaPago, setOpReferenciaPago] = useState<string>('');
   const [opComprobanteUrl, setOpComprobanteUrl] = useState<string>('');
+  const [servicePenRates, setServicePenRates] = useState<Record<number, number>>({});
   const [uploadingProof, setUploadingProof] = useState<boolean>(false);
   const [savingEditFactura, setSavingEditFactura] = useState<boolean>(false);
   const [emitiendoOpFactura, setEmitiendoOpFactura] = useState<boolean>(false);
@@ -260,10 +272,15 @@ const Facturas: React.FC = () => {
   const [loadingDetailPdf, setLoadingDetailPdf] = useState<boolean>(false);
   const [detailPdfExpanded, setDetailPdfExpanded] = useState<boolean>(false);
   const [liqMetodoPago, setLiqMetodoPago] = useState<MetodoPagoFactura>('Culqi');
+  const [liqPayCurrency, setLiqPayCurrency] = useState<'PEN' | 'USD'>('PEN');
   const [liqReferenciaPago, setLiqReferenciaPago] = useState<string>('');
   const [liqComprobanteUrl, setLiqComprobanteUrl] = useState<string>('');
+  const [editPayCurrency, setEditPayCurrency] = useState<'PEN' | 'USD'>('PEN');
   const [liquidandoFactura, setLiquidandoFactura] = useState<boolean>(false);
   const [enviandoSunatId, setEnviandoSunatId] = useState<number | null>(null);
+  const [validacionMotivo, setValidacionMotivo] = useState<string>('');
+  const [validandoPago, setValidandoPago] = useState<boolean>(false);
+  const [proofLightboxSrc, setProofLightboxSrc] = useState<string>('');
 
   // Estados de Modales
   const [selectedFactura, setSelectedFactura] = useState<Factura | null>(null);
@@ -339,6 +356,10 @@ const Facturas: React.FC = () => {
       sunat_xml_url: item.sunat_xml_url || undefined,
       sunat_cdr_url: item.sunat_cdr_url || undefined,
       sunat_mensaje: item.sunat_mensaje || undefined,
+      validacion_pago_estado: item.validacion_pago_estado || undefined,
+      validacion_pago_motivo: item.validacion_pago_motivo || undefined,
+      validacion_pago_por: item.validacion_pago_por || undefined,
+      validacion_pago_fecha: item.validacion_pago_fecha || undefined,
     };
   };
 
@@ -374,7 +395,7 @@ const Facturas: React.FC = () => {
       }
       notificar(json?.message || 'Respuesta recibida de APISUNAT.');
     } catch {
-      notificar('No se pudo conectar con el servicio APISUNAT en el backend.');
+      notificar(tr("No se pudo conectar con el servicio APISUNAT en el backend."));
     } finally {
       setEnviandoSunatId(null);
     }
@@ -403,7 +424,7 @@ const Facturas: React.FC = () => {
       }
       notificar(`Estado APISUNAT: ${patch.sunat_estado || 'Consultado'}`);
     } catch {
-      notificar('Error consultando estado en APISUNAT.');
+      notificar(tr("Error consultando estado en APISUNAT."));
     } finally {
       setEnviandoSunatId(null);
     }
@@ -517,7 +538,7 @@ const Facturas: React.FC = () => {
       setPdfModalFilename(resolved.filename);
       setShowPdfModal(true);
     } catch {
-      notificar('No se pudo generar el PDF del comprobante.');
+      notificar(tr("No se pudo generar el PDF del comprobante."));
     } finally {
       setGeneratingPdf(false);
     }
@@ -555,7 +576,7 @@ const Facturas: React.FC = () => {
         };
       }
     } catch {
-      notificar('Usa el botón Descargar para imprimir el archivo PDF.');
+      notificar(tr("Usa el botón Descargar para imprimir el archivo PDF."));
     }
   };
 
@@ -601,7 +622,7 @@ const Facturas: React.FC = () => {
   const calcularLiquidacionOp = (
     row: any,
     consumos: ConsumoOperacionItem[] = [],
-    muelleSrv?: { id_servicio: number; descripcion: string; tarifa_base: number }
+    muelleSrv?: { id_servicio: number; descripcion: string; tarifa_base: number; tarifa_pen?: number }
   ): OperacionPorFacturar => {
     const fechaAtraque = row.fecha_atraque ? String(row.fecha_atraque).slice(0, 16) : '';
     const fechaZarpe = row.fecha_zarpe ? String(row.fecha_zarpe).slice(0, 16) : '';
@@ -623,6 +644,10 @@ const Facturas: React.FC = () => {
     const idServicioMuelle = muelleSrv?.id_servicio || 1;
     const servicioMuelleNombre = muelleSrv?.descripcion || 'Uso de Muelle y Amarradero';
     const tarifaMuelleHora = muelleSrv?.tarifa_base ?? 45.5;
+    const tarifaMuelleHoraPen =
+      muelleSrv?.tarifa_pen !== undefined && muelleSrv?.tarifa_pen !== null
+        ? Number(muelleSrv.tarifa_pen)
+        : Math.round(tarifaMuelleHora * CULQI_CONFIG.usdToPenRate * 100) / 100;
     const hasMuelleInConsumos = consumos.some(
       (c) =>
         Number(c.id_servicio) === idServicioMuelle ||
@@ -659,6 +684,7 @@ const Facturas: React.FC = () => {
       idServicioMuelle,
       servicioMuelleNombre,
       tarifaMuelleHora,
+      tarifaMuelleHoraPen,
       costoMuelle,
       costoExtras,
       consumos,
@@ -701,6 +727,8 @@ const Facturas: React.FC = () => {
     const correlativo = String(Math.floor(4925 + Math.random() * 5000)).padStart(7, '0');
     setOpParaFacturar(op);
     setOpFacturaSerie(`F001-${correlativo}`);
+    setOpFacturaMoneda('USD');
+    setOpPayCurrency('USD');
     setOpFacturaEstadoCobro('Pendiente');
     setOpMetodoPago('Culqi');
     setOpReferenciaPago('');
@@ -757,8 +785,19 @@ const Facturas: React.FC = () => {
         setWorkerSedesConfig(latestSedesCfg);
       }
 
-      let muelleSrv: { id_servicio: number; descripcion: string; tarifa_base: number } | undefined;
+      let muelleSrv: { id_servicio: number; descripcion: string; tarifa_base: number; tarifa_pen?: number } | undefined;
       if (srvRes?.success && Array.isArray(srvRes.data)) {
+        const nextPenMap: Record<number, number> = {};
+        srvRes.data.forEach((s: any) => {
+          const idSrv = Number(s.id_servicio);
+          const usdVal = Number(s.tarifa_base || 0);
+          const penVal =
+            s.tarifa_pen !== undefined && s.tarifa_pen !== null && s.tarifa_pen !== ''
+              ? Number(s.tarifa_pen)
+              : Math.round(usdVal * CULQI_CONFIG.usdToPenRate * 100) / 100;
+          if (idSrv > 0) nextPenMap[idSrv] = penVal;
+        });
+        setServicePenRates(nextPenMap);
         const foundMuelle =
           srvRes.data.find((s: any) =>
             String(s.descripcion || '').toLowerCase().includes('uso de muelle')
@@ -768,6 +807,10 @@ const Facturas: React.FC = () => {
             id_servicio: Number(foundMuelle.id_servicio),
             descripcion: String(foundMuelle.descripcion || 'Uso de Muelle y Amarradero'),
             tarifa_base: Number(foundMuelle.tarifa_base || 45.5),
+            tarifa_pen:
+              foundMuelle.tarifa_pen !== undefined && foundMuelle.tarifa_pen !== null
+                ? Number(foundMuelle.tarifa_pen)
+                : Math.round(Number(foundMuelle.tarifa_base || 45.5) * CULQI_CONFIG.usdToPenRate * 100) / 100,
           };
         }
       }
@@ -905,34 +948,98 @@ const Facturas: React.FC = () => {
     return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
   };
 
-  const calcularMontoPen = (monto: number, moneda = 'USD'): number => {
-    if (String(moneda).toUpperCase() === 'PEN') {
+  const calcularMontoEnMoneda = (
+    monto: number,
+    monedaOrigen = 'USD',
+    monedaDestino: 'PEN' | 'USD' = 'PEN'
+  ): number => {
+    const src = String(monedaOrigen || 'USD').toUpperCase() === 'PEN' ? 'PEN' : 'USD';
+    const dst = monedaDestino === 'USD' ? 'USD' : 'PEN';
+    if (src === dst) {
       return Math.max(1, Number(monto.toFixed(2)));
     }
-    return Math.max(1, Number((monto * CULQI_CONFIG.usdToPenRate).toFixed(2)));
+    if (src === 'USD' && dst === 'PEN') {
+      return Math.max(1, Number((monto * CULQI_CONFIG.usdToPenRate).toFixed(2)));
+    }
+    return Math.max(1, Number((monto / CULQI_CONFIG.usdToPenRate).toFixed(2)));
+  };
+
+  const getOpFinancials = (op: OperacionPorFacturar, moneda: 'USD' | 'PEN') => {
+    if (moneda === 'USD') {
+      return {
+        moneda: 'USD' as const,
+        prefix: 'USD',
+        tarifaMuelleHora: op.tarifaMuelleHora,
+        costoMuelle: op.costoMuelle,
+        consumos: op.consumos,
+        costoExtras: op.costoExtras,
+        subtotal: op.subtotal,
+        igv: op.igv,
+        total: op.total,
+      };
+    }
+    const tarifaMuelleHoraPen =
+      op.tarifaMuelleHoraPen !== undefined
+        ? op.tarifaMuelleHoraPen
+        : Math.round(op.tarifaMuelleHora * CULQI_CONFIG.usdToPenRate * 100) / 100;
+    const costoMuellePen =
+      op.costoMuelle > 0 ? Math.round(op.horas * tarifaMuelleHoraPen * 100) / 100 : 0;
+    const consumosPen = op.consumos.map((c) => {
+      const ratePen =
+        servicePenRates[c.id_servicio] ??
+        Math.round(c.tarifa_unitaria * CULQI_CONFIG.usdToPenRate * 100) / 100;
+      const impPen = Math.round(c.cantidad * ratePen * 100) / 100;
+      return {
+        ...c,
+        tarifa_unitaria: ratePen,
+        importe: impPen,
+      };
+    });
+    const costoExtrasPen =
+      Math.round(consumosPen.reduce((acc, c) => acc + c.importe, 0) * 100) / 100;
+    const subtotalPen = Math.round((costoMuellePen + costoExtrasPen) * 100) / 100;
+    const igvPen = Math.round(subtotalPen * 0.18 * 100) / 100;
+    const totalPen = Math.round((subtotalPen + igvPen) * 100) / 100;
+    return {
+      moneda: 'PEN' as const,
+      prefix: 'S/',
+      tarifaMuelleHora: tarifaMuelleHoraPen,
+      costoMuelle: costoMuellePen,
+      consumos: consumosPen,
+      costoExtras: costoExtrasPen,
+      subtotal: subtotalPen,
+      igv: igvPen,
+      total: totalPen,
+    };
   };
 
   const ejecutarCobroCulqiFactura = async (opts: {
     titulo: string;
     monto: number;
     moneda?: string;
+    payCurrency?: 'PEN' | 'USD';
     descripcion: string;
     cliente: string;
     serie: string;
   }) => {
-    const amountPen = calcularMontoPen(opts.monto, opts.moneda || 'USD');
+    const payCurr: 'PEN' | 'USD' =
+      opts.payCurrency || (String(opts.moneda || 'USD').toUpperCase() === 'PEN' ? 'PEN' : 'USD');
+    const amountCharge = calcularMontoEnMoneda(opts.monto, opts.moneda || 'USD', payCurr);
     const tokenRes = await abrirCulqiCheckout({
       title: opts.titulo,
-      amountPen,
+      amount: amountCharge,
+      currency: payCurr,
     });
     return await cobrarTokenCulqiEnBackend({
       tokenId: tokenRes.tokenId,
-      amountPen,
+      amount: amountCharge,
+      currency_code: payCurr,
       email: tokenRes.email || user?.correo || 'pagos@enapu.gob.pe',
       description: opts.descripcion,
       metadata: {
         cliente: opts.cliente,
         serie: opts.serie,
+        currency: payCurr,
       },
     });
   };
@@ -977,23 +1084,25 @@ const Facturas: React.FC = () => {
       return;
     }
     if (!opFacturaSerie.trim()) {
-      notificar('Ingresa el número de serie de la factura.');
+      notificar(tr("Ingresa el número de serie de la factura."));
       return;
     }
 
     if (opFacturaEstadoCobro === 'Cobrada' && opMetodoPago !== 'Culqi' && !opComprobanteUrl) {
-      notificar('Debes subir la captura del pago para facturar como liquidada; también puedes pagar en línea con Culqi.');
+      notificar(tr("Debes subir la captura del pago para facturar como liquidada; también puedes pagar en línea con Culqi."));
       return;
     }
 
     setEmitiendoOpFactura(true);
+    const fin = getOpFinancials(opParaFacturar, opFacturaMoneda);
     let referenciaPagoFinal = opReferenciaPago.trim();
     if (opFacturaEstadoCobro === 'Cobrada' && opMetodoPago === 'Culqi') {
       try {
         const chargeRes = await ejecutarCobroCulqiFactura({
           titulo: `ENAPU - ${opFacturaSerie.trim()}`,
-          monto: opParaFacturar.total,
-          moneda: 'USD',
+          monto: fin.total,
+          moneda: opFacturaMoneda,
+          payCurrency: opPayCurrency,
           descripcion: `Factura ${opFacturaSerie.trim()} · ${opParaFacturar.nave}`,
           cliente: opParaFacturar.cliente,
           serie: opFacturaSerie.trim(),
@@ -1013,18 +1122,18 @@ const Facturas: React.FC = () => {
     const pdfFilename = `FACTURA_${opFacturaSerie.trim()}.pdf`;
 
     const pdfItems: SunatInvoicePdfItem[] = [
-      ...(opParaFacturar.costoMuelle > 0
+      ...(fin.costoMuelle > 0
         ? [
             {
               descripcion: opParaFacturar.servicioMuelleNombre,
               unidad: 'HORA',
               cantidad: opParaFacturar.horas,
-              tarifaUnitaria: opParaFacturar.tarifaMuelleHora,
-              importe: opParaFacturar.costoMuelle,
+              tarifaUnitaria: fin.tarifaMuelleHora,
+              importe: fin.costoMuelle,
             },
           ]
         : []),
-      ...opParaFacturar.consumos.map((c) => ({
+      ...fin.consumos.map((c) => ({
         descripcion: c.servicio_descripcion,
         unidad: c.unidad_cobro || 'UND',
         cantidad: c.cantidad,
@@ -1049,12 +1158,12 @@ const Facturas: React.FC = () => {
           id_cliente: opParaFacturar.id_cliente || 1,
           serie_numero: opFacturaSerie.trim(),
           fecha_emision: fechaHoy,
-          moneda: 'USD',
-          subtotal: opParaFacturar.subtotal,
-          igv: opParaFacturar.igv,
-          total: opParaFacturar.total,
+          moneda: opFacturaMoneda,
+          subtotal: fin.subtotal,
+          igv: fin.igv,
+          total: fin.total,
           estado_cobranza: opFacturaEstadoCobro,
-          metodo_pago: opFacturaEstadoCobro === 'Cobrada' ? opMetodoPago : null,
+          metodo_pago: opFacturaEstadoCobro === 'Cobrada' ? `${opMetodoPago} (${opPayCurrency})` : null,
           comprobante_pago_url: comprobanteFinal,
           referencia_pago: opFacturaEstadoCobro === 'Cobrada' ? (referenciaPagoFinal || null) : null,
           pdf_url: null,
@@ -1063,7 +1172,7 @@ const Facturas: React.FC = () => {
 
       if (respFac?.success && respFac.data?.id_factura) {
         idFacturaGenerada = Number(respFac.data.id_factura);
-        if (opParaFacturar.costoMuelle > 0) {
+        if (fin.costoMuelle > 0) {
           await fetch(ENDPOINTS.DETALLE_FACTURA, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1071,13 +1180,13 @@ const Facturas: React.FC = () => {
               id_factura: idFacturaGenerada,
               id_servicio: opParaFacturar.idServicioMuelle || 1,
               cantidad: opParaFacturar.horas,
-              tarifa_unitaria: opParaFacturar.tarifaMuelleHora,
-              importe: opParaFacturar.costoMuelle,
+              tarifa_unitaria: fin.tarifaMuelleHora,
+              importe: fin.costoMuelle,
             }),
           }).catch(() => {});
         }
 
-        for (const extra of opParaFacturar.consumos) {
+        for (const extra of fin.consumos) {
           await fetch(ENDPOINTS.DETALLE_FACTURA, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1116,17 +1225,17 @@ const Facturas: React.FC = () => {
         const pdfRes = await generateSunatInvoicePdf({
           serieNumero: opFacturaSerie.trim(),
           fechaEmision: fechaHoy,
-          moneda: 'USD',
+          moneda: opFacturaMoneda,
           clienteNombre: opParaFacturar.cliente,
           naveNombre: opParaFacturar.nave,
           muelle: opParaFacturar.muelle,
           terminal: opParaFacturar.terminal,
           estadoCobranza: opFacturaEstadoCobro,
-          metodoPago: opFacturaEstadoCobro === 'Cobrada' ? opMetodoPago : undefined,
+          metodoPago: opFacturaEstadoCobro === 'Cobrada' ? `${opMetodoPago} (${opPayCurrency})` : undefined,
           referenciaPago: opFacturaEstadoCobro === 'Cobrada' ? referenciaPagoFinal : undefined,
-          subtotal: opParaFacturar.subtotal,
-          igv: opParaFacturar.igv,
-          total: opParaFacturar.total,
+          subtotal: fin.subtotal,
+          igv: fin.igv,
+          total: fin.total,
           items: pdfItems,
         });
         pdfDataUrlFallback = pdfRes.dataUrl;
@@ -1145,7 +1254,7 @@ const Facturas: React.FC = () => {
       } catch {}
     }
 
-    const totalFormatted = `USD ${opParaFacturar.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const totalFormatted = `${opFacturaMoneda} ${fin.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const nuevaFactura: Factura = {
       id: idFacturaGenerada || (Date.now() % 100000),
       id_operacion: opParaFacturar.id_operacion,
@@ -1153,13 +1262,13 @@ const Facturas: React.FC = () => {
       cliente: opParaFacturar.cliente,
       fecha_emision: fechaHoy,
       total: totalFormatted,
-      moneda: 'USD',
+      moneda: opFacturaMoneda,
       estado: opFacturaEstadoCobro,
-      subtotal: opParaFacturar.subtotal,
-      igv: opParaFacturar.igv,
-      total_num: opParaFacturar.total,
+      subtotal: fin.subtotal,
+      igv: fin.igv,
+      total_num: fin.total,
       razon: `Operación #${opParaFacturar.id_operacion} · ${opParaFacturar.nave} (${opParaFacturar.muelle})`,
-      metodo_pago: opFacturaEstadoCobro === 'Cobrada' ? opMetodoPago : undefined,
+      metodo_pago: opFacturaEstadoCobro === 'Cobrada' ? `${opMetodoPago} (${opPayCurrency})` : undefined,
       comprobante_pago_url: comprobanteFinal || undefined,
       referencia_pago: opFacturaEstadoCobro === 'Cobrada' ? (referenciaPagoFinal || undefined) : undefined,
       pdf_url: pdfUrlGenerada || pdfDataUrlFallback || undefined,
@@ -1198,8 +1307,10 @@ const Facturas: React.FC = () => {
   const abrirDetalle = (factura: Factura) => {
     setSelectedFactura(factura);
     setLiqMetodoPago(parseMetodoPagoFactura(factura.metodo_pago || 'Culqi'));
+    setLiqPayCurrency(String(factura.moneda || 'USD').toUpperCase() === 'PEN' ? 'PEN' : 'USD');
     setLiqReferenciaPago(factura.referencia_pago || '');
     setLiqComprobanteUrl(factura.comprobante_pago_url || '');
+    setValidacionMotivo('');
     setDetailPdfSrc('');
     setDetailPdfFilename(`FACTURA_${factura.numero.replace(/[^a-zA-Z0-9-_]/g, '_')}.pdf`);
     setDetailPdfExpanded(false);
@@ -1219,7 +1330,7 @@ const Facturas: React.FC = () => {
     if (!selectedFactura || liquidandoFactura) return;
 
     if (liqMetodoPago !== 'Culqi' && !liqComprobanteUrl) {
-      notificar('Debes subir la captura del pago para liquidar; también puedes pagar en línea con Culqi.');
+      notificar(tr("Debes subir la captura del pago para liquidar; también puedes pagar en línea con Culqi."));
       return;
     }
 
@@ -1232,6 +1343,7 @@ const Facturas: React.FC = () => {
           titulo: `Factura ${selectedFactura.numero}`,
           monto: montoFactura,
           moneda: selectedFactura.moneda || 'USD',
+          payCurrency: liqPayCurrency,
           descripcion: `Liquidación Factura ${selectedFactura.numero}`,
           cliente: selectedFactura.cliente,
           serie: selectedFactura.numero,
@@ -1246,12 +1358,19 @@ const Facturas: React.FC = () => {
     }
 
     const comprobanteFinal = liqMetodoPago !== 'Culqi' ? liqComprobanteUrl || undefined : undefined;
+    const requiereValidacion = Boolean(isClienteOFlota && liqMetodoPago !== 'Culqi');
+    const estadoFinal = requiereValidacion ? 'En Validación' : 'Cobrada';
+    const validacionEstadoFinal = requiereValidacion ? 'En Validación' : 'Aprobado';
+
     const nextFactura: Factura = {
       ...selectedFactura,
-      estado: 'Cobrada',
-      metodo_pago: liqMetodoPago,
+      estado: estadoFinal,
+      metodo_pago: `${liqMetodoPago} (${liqPayCurrency})`,
       referencia_pago: referenciaFinal || undefined,
       comprobante_pago_url: comprobanteFinal,
+      validacion_pago_estado: validacionEstadoFinal,
+      validacion_pago_motivo: undefined,
+      validacion_pago_por: requiereValidacion ? undefined : (user?.nombres_apellidos || user?.correo || 'ENAPU'),
     };
 
     try {
@@ -1267,22 +1386,83 @@ const Facturas: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           serie_numero: nextFactura.numero,
-          estado_cobranza: 'Cobrada',
+          estado_cobranza: estadoFinal,
           moneda: nextFactura.moneda,
-          metodo_pago: liqMetodoPago,
+          metodo_pago: nextFactura.metodo_pago,
           comprobante_pago_url: comprobanteFinal || null,
           referencia_pago: referenciaFinal || null,
           pdf_url: nextFactura.pdf_url || null,
+          validacion_pago_estado: validacionEstadoFinal,
+          validacion_pago_motivo: null,
+          validacion_pago_por: requiereValidacion ? null : (user?.nombres_apellidos || user?.correo || 'ENAPU'),
         }),
       });
 
       setFacturas((prev) => prev.map((f) => (f.id === nextFactura.id ? nextFactura : f)));
       setSelectedFactura(nextFactura);
-      notificar(`Comprobante ${nextFactura.numero} marcado como Liquidado`);
+      notificar(
+        requiereValidacion
+          ? t(
+              `Constancia de ${nextFactura.numero} enviada para validación de ENAPU.`,
+              `Receipt for ${nextFactura.numero} submitted for ENAPU review.`
+            )
+          : `Comprobante ${nextFactura.numero} marcado como Liquidado`
+      );
     } catch {
-      notificar('No se pudo completar la liquidación.');
+      notificar(tr("No se pudo completar la liquidación."));
     } finally {
       setLiquidandoFactura(false);
+    }
+  };
+
+  const handleValidarPagoFactura = async (accion: 'aprobar' | 'rechazar') => {
+    if (!selectedFactura || validandoPago || isClienteOFlota) return;
+    setValidandoPago(true);
+    try {
+      const observacionFinal =
+        validacionMotivo.trim() ||
+        (accion === 'rechazar'
+          ? 'La captura enviada no pudo ser verificada como pago real. Sube una nueva constancia.'
+          : 'Captura verificada correctamente por ENAPU.');
+
+      const resp = await fetch(`${ENDPOINTS.FACTURA}/${selectedFactura.id}/validar-pago`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accion,
+          validado_por: user?.nombres_apellidos || user?.correo || 'Administrador ENAPU',
+          usuario_rol: user?.rol || '',
+          observacion: observacionFinal,
+        }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok || !json?.success) {
+        notificar(json?.message || t('No se pudo registrar la validación del pago.', 'Could not save payment review.'));
+        return;
+      }
+
+      const updated: Factura = json?.data
+        ? mapBackendToFactura(json.data)
+        : {
+            ...selectedFactura,
+            estado: accion === 'aprobar' ? 'Cobrada' : 'Pendiente',
+            validacion_pago_estado: accion === 'aprobar' ? 'Aprobado' : 'Rechazado',
+            validacion_pago_motivo: accion === 'aprobar' ? undefined : observacionFinal,
+            validacion_pago_por: user?.nombres_apellidos || user?.correo || 'Administrador ENAPU',
+          };
+
+      setFacturas((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
+      setSelectedFactura(updated);
+      setValidacionMotivo('');
+      notificar(
+        accion === 'aprobar'
+          ? t(`Pago de ${updated.numero} aprobado y marcado como Liquidado.`, `Payment for ${updated.numero} approved and settled.`)
+          : t(`Captura de ${updated.numero} rechazada; regresó a Facturado.`, `Proof for ${updated.numero} rejected; returned to Billed.`)
+      );
+    } catch {
+      notificar(t('Error de conexión al validar la captura.', 'Connection error while reviewing proof.'));
+    } finally {
+      setValidandoPago(false);
     }
   };
 
@@ -1293,6 +1473,7 @@ const Facturas: React.FC = () => {
       comprobante_pago_url: factura.comprobante_pago_url || '',
       referencia_pago: factura.referencia_pago || '',
     });
+    setEditPayCurrency(String(factura.moneda || 'USD').toUpperCase() === 'PEN' ? 'PEN' : 'USD');
     setShowDetailModal(false);
     setShowEditModal(true);
   };
@@ -1301,7 +1482,7 @@ const Facturas: React.FC = () => {
   const handleCreateFactura = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.numero.trim() || !formData.cliente.trim()) {
-      notificar('Por favor complete el número y el cliente naviero');
+      notificar(tr("Por favor complete el número y el cliente naviero"));
       return;
     }
 
@@ -1409,14 +1590,14 @@ const Facturas: React.FC = () => {
     if (e) e.preventDefault();
     if (savingEditFactura) return;
     if (!editFormData.numero.trim() || !editFormData.cliente.trim()) {
-      notificar('Número de comprobante y cliente son requeridos');
+      notificar(tr("Número de comprobante y cliente son requeridos"));
       return;
     }
 
     const isCobradaNext = editFormData.estado.toLowerCase() === 'cobrada';
     const metodoEdit = parseMetodoPagoFactura(editFormData.metodo_pago);
     if (isCobradaNext && metodoEdit !== 'Culqi' && !editFormData.comprobante_pago_url) {
-      notificar('Sube la captura del pago para guardar como Liquidado; también puedes pagar en línea con Culqi.');
+      notificar(tr("Sube la captura del pago para guardar como Liquidado; también puedes pagar en línea con Culqi."));
       return;
     }
 
@@ -1428,6 +1609,7 @@ const Facturas: React.FC = () => {
           titulo: `Factura ${editFormData.numero.trim()}`,
           monto: getFacturaTotalNumero(editFormData),
           moneda: editFormData.moneda || 'USD',
+          payCurrency: editPayCurrency,
           descripcion: `Liquidación Factura ${editFormData.numero.trim()}`,
           cliente: editFormData.cliente.trim(),
           serie: editFormData.numero.trim(),
@@ -1440,10 +1622,17 @@ const Facturas: React.FC = () => {
       }
     }
 
+    const totalNumEdit = getFacturaTotalNumero(editFormData);
+    const monedaEditClean = String(editFormData.moneda || 'USD').toUpperCase() === 'PEN' ? 'PEN' : 'USD';
     const nextEditData: Factura = {
       ...editFormData,
+      moneda: monedaEditClean,
+      total:
+        totalNumEdit > 0
+          ? `${monedaEditClean} ${totalNumEdit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+          : editFormData.total,
       numero: editFormData.numero.trim(),
-      metodo_pago: isCobradaNext ? metodoEdit : undefined,
+      metodo_pago: isCobradaNext ? `${metodoEdit} (${editPayCurrency})` : undefined,
       comprobante_pago_url:
         isCobradaNext && metodoEdit !== 'Culqi'
           ? editFormData.comprobante_pago_url || undefined
@@ -1552,14 +1741,28 @@ const Facturas: React.FC = () => {
     });
   }, [facturas, isClienteOFlota, user, opIdsDeMiFlota, workerSedesConfig, opTerminalsMap]);
 
-  const countCobradas = visibleFacturas.filter(
-    (f) =>
-      f.estado.toLowerCase() === 'cobrada' ||
-      f.estado.toLowerCase() === 'pagada' ||
-      f.estado.toLowerCase() === 'pagado'
-  ).length;
+  const isFacturaEnValidacion = (f: Factura) => {
+    const est = (f.estado || '').toLowerCase();
+    const valEst = (f.validacion_pago_estado || '').toLowerCase();
+    return (
+      est === 'en validación' ||
+      est === 'en validacion' ||
+      est === 'por validar' ||
+      valEst === 'en validación' ||
+      valEst === 'en validacion'
+    );
+  };
+
+  const isFacturaLiquidada = (f: Factura) => {
+    if (isFacturaEnValidacion(f)) return false;
+    const est = (f.estado || '').toLowerCase();
+    return est === 'cobrada' || est === 'pagada' || est === 'pagado';
+  };
+
+  const countPorValidar = visibleFacturas.filter((f) => isFacturaEnValidacion(f)).length;
+  const countCobradas = visibleFacturas.filter((f) => isFacturaLiquidada(f)).length;
   const countPendientes = visibleFacturas.filter(
-    (f) => f.estado.toLowerCase() === 'pendiente'
+    (f) => !isFacturaLiquidada(f) && !isFacturaEnValidacion(f)
   ).length;
 
   const filteredFacturas = visibleFacturas.filter((f) => {
@@ -1568,11 +1771,10 @@ const Facturas: React.FC = () => {
       (f.razon && f.razon.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (f.estado && f.estado.toLowerCase().includes(searchTerm.toLowerCase()));
 
-    const estadoLower = f.estado.toLowerCase();
     const matchesEstado =
-      (filterEstado === 'cobrada' &&
-        (estadoLower === 'cobrada' || estadoLower === 'pagada' || estadoLower === 'pagado')) ||
-      (filterEstado === 'pendiente' && estadoLower === 'pendiente');
+      (filterEstado === 'cobrada' && isFacturaLiquidada(f)) ||
+      (filterEstado === 'por_validar' && isFacturaEnValidacion(f)) ||
+      (filterEstado === 'pendiente' && !isFacturaLiquidada(f) && !isFacturaEnValidacion(f));
 
     return matchesSearch && matchesEstado;
   });
@@ -1653,14 +1855,19 @@ const Facturas: React.FC = () => {
     inputId: string;
     amountUsd?: number;
     moneda?: string;
+    payCurrency?: 'PEN' | 'USD';
+    onChangePayCurrency?: (c: 'PEN' | 'USD') => void;
   }) => {
     const metodoActual = parseMetodoPagoFactura(opts.metodo);
     const isCulqi = metodoActual === 'Culqi';
     const isTransfer = metodoActual === 'Transferencia';
-    const montoPen =
+    const payCurr: 'PEN' | 'USD' =
+      opts.payCurrency || (String(opts.moneda || 'USD').toUpperCase() === 'PEN' ? 'PEN' : 'USD');
+    const montoPagar =
       typeof opts.amountUsd === 'number' && opts.amountUsd > 0
-        ? calcularMontoPen(opts.amountUsd, opts.moneda || 'USD')
+        ? calcularMontoEnMoneda(opts.amountUsd, opts.moneda || 'USD', payCurr)
         : 0;
+    const payPrefix = payCurr === 'PEN' ? 'S/' : 'USD';
     return (
       <div
         style={{
@@ -1671,6 +1878,38 @@ const Facturas: React.FC = () => {
           gap: '12px',
         }}
       >
+        {opts.onChangePayCurrency && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span style={{ fontSize: '0.73rem', fontWeight: 700, color: '#475569' }}>
+              {t('Moneda de pago', 'Payment currency')}
+            </span>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              {(['PEN', 'USD'] as const).map((curr) => {
+                const activeCurr = payCurr === curr;
+                return (
+                  <button
+                    key={curr}
+                    type="button"
+                    onClick={() => opts.onChangePayCurrency?.(curr)}
+                    style={{
+                      padding: '7px 10px',
+                      borderRadius: '8px',
+                      border: activeCurr ? '1.5px solid #0c66e4' : '1px solid #cbd5e1',
+                      background: activeCurr ? '#eff6ff' : '#f8fafc',
+                      color: activeCurr ? '#0c66e4' : '#475569',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {curr === 'PEN' ? 'Soles (PEN · S/)' : t('Dólares (USD)', 'US Dollars (USD)')}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Selector minimalista por medio de pago */}
         <div
           style={{
@@ -1753,24 +1992,22 @@ const Facturas: React.FC = () => {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
               <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0f172a', textTransform: 'uppercase' }}>
-                Pago Online Culqi
-              </span>
+                {tr("Pago Online Culqi")} </span>
               <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#475569', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '2px 8px' }}>
                 {isCulqiLiveMode() ? 'Producción' : 'Pruebas'}
               </span>
             </div>
             <div style={{ fontSize: '0.78rem', color: '#475569', lineHeight: 1.45 }}>
-              Se abrirá la pasarela oficial de Culqi para pagar con tarjeta Visa, Mastercard y Yape en línea sin subir captura.
-              {montoPen > 0 && (
+              {tr("Se abrirá la pasarela oficial de Culqi para pagar con tarjeta Visa, Mastercard y Yape en línea sin subir captura.")} {montoPagar > 0 && (
                 <>
                   {' '}
-                  Monto: <strong style={{ color: '#0f172a' }}>S/ {montoPen.toFixed(2)}</strong>.
+                  {tr("Monto:")} <strong style={{ color: '#0f172a' }}>{payPrefix} {montoPagar.toFixed(2)}</strong>.
                 </>
               )}
             </div>
             {opts.referencia && (
               <div style={{ fontSize: '0.73rem', fontWeight: 700, color: '#0f172a' }}>
-                Cargo registrado: {opts.referencia}
+                {tr("Cargo registrado:")} {opts.referencia}
               </div>
             )}
           </div>
@@ -1788,35 +2025,43 @@ const Facturas: React.FC = () => {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
               <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0f172a', textTransform: 'uppercase' }}>
-                Cuenta Corriente ENAPU S.A.
-              </span>
+                {tr("Cuenta Corriente ENAPU S.A.")} </span>
               <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#475569', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '2px 8px' }}>
                 BCP
               </span>
             </div>
 
             <div style={{ fontSize: '0.76rem', color: '#475569' }}>
-              Titular: <strong>Empresa Nacional de Puertos S.A.</strong> &bull; RUC <strong>20100003199</strong>
+              {tr("Titular:")} <strong>Empresa Nacional de Puertos S.A.</strong> &bull; RUC <strong>20100003199</strong>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '7px 10px' }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Cuenta Corriente</div>
-                <strong style={{ fontSize: '0.84rem', color: '#0f172a', letterSpacing: '0.01em' }}>191-00012345-6-78</strong>
+                <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                  {payCurr === 'USD' ? t('Cuenta Corriente USD', 'Checking Account USD') : tr("Cuenta Corriente")}
+                </div>
+                <strong style={{ fontSize: '0.84rem', color: '#0f172a', letterSpacing: '0.01em' }}>
+                  {payCurr === 'USD' ? '191-00098765-1-12' : '191-00012345-6-78'}
+                </strong>
+                {montoPagar > 0 && (
+                  <div style={{ fontSize: '0.72rem', color: '#0c66e4', fontWeight: 700, marginTop: '2px' }}>
+                    {payPrefix} {montoPagar.toFixed(2)}
+                  </div>
+                )}
               </div>
               <button
                 type="button"
-                onClick={() => copiarDatoPago('191-00012345-6-78', 'N° de cuenta')}
+                onClick={() => copiarDatoPago(payCurr === 'USD' ? '191-00098765-1-12' : '191-00012345-6-78', 'N° de cuenta')}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.71rem', fontWeight: 700, color: '#334155', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 8px', cursor: 'pointer', flexShrink: 0 }}
               >
                 <IonIcon icon={copyOutline} style={{ fontSize: '13px' }} />
-                <span>Copiar</span>
+                <span>{tr("Copiar")}</span>
               </button>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '7px 10px' }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>CCI Interbancario</div>
+                <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{tr("CCI Interbancario")}</div>
                 <strong style={{ fontSize: '0.82rem', color: '#0f172a', overflowWrap: 'anywhere' }}>002-191-000123456789-54</strong>
               </div>
               <button
@@ -1825,7 +2070,7 @@ const Facturas: React.FC = () => {
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.71rem', fontWeight: 700, color: '#334155', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 8px', cursor: 'pointer', flexShrink: 0 }}
               >
                 <IonIcon icon={copyOutline} style={{ fontSize: '13px' }} />
-                <span>Copiar</span>
+                <span>{tr("Copiar")}</span>
               </button>
             </div>
           </div>
@@ -1843,20 +2088,19 @@ const Facturas: React.FC = () => {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
               <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0f172a', textTransform: 'uppercase' }}>
-                Yape Oficial ENAPU
-              </span>
+                {tr("Yape Oficial ENAPU")} </span>
               <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#475569', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '2px 8px' }}>
-                {montoPen > 0 ? `S/ ${montoPen.toFixed(2)}` : 'Sin comisión'}
+                {montoPagar > 0 ? `${payPrefix} ${montoPagar.toFixed(2)}` : 'Sin comisión'}
               </span>
             </div>
 
             <div style={{ fontSize: '0.76rem', color: '#475569' }}>
-              Titular: <strong>ENAPU S.A. - Recaudación Portuaria</strong>
+              {tr("Titular:")} <strong>{tr("ENAPU S.A. - Recaudación Portuaria")}</strong>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '7px 10px' }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Número Yape</div>
+                <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{tr("Número Yape")}</div>
                 <strong style={{ fontSize: '0.94rem', color: '#0f172a', letterSpacing: '0.03em' }}>987 654 321</strong>
               </div>
               <button
@@ -1865,7 +2109,7 @@ const Facturas: React.FC = () => {
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.71rem', fontWeight: 700, color: '#334155', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 8px', cursor: 'pointer', flexShrink: 0 }}
               >
                 <IonIcon icon={copyOutline} style={{ fontSize: '13px' }} />
-                <span>Copiar</span>
+                <span>{tr("Copiar")}</span>
               </button>
             </div>
           </div>
@@ -1885,8 +2129,7 @@ const Facturas: React.FC = () => {
               }}
             >
               <label style={{ fontSize: '0.72rem', fontWeight: 600, color: '#475569' }}>
-                N° de operación (opcional)
-              </label>
+                {tr("N° de operación (opcional)")} </label>
               <input
                 type="text"
                 value={opts.referencia}
@@ -1938,11 +2181,10 @@ const Facturas: React.FC = () => {
                   />
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0f172a' }}>
-                      Captura adjunta ({opts.metodo})
+                      {tr("Captura adjunta (")}{opts.metodo})
                     </div>
                     <div style={{ fontSize: '0.7rem', color: '#16a34a', fontWeight: 600 }}>
-                      Lista para guardar en comprobante
-                    </div>
+                      {tr("Lista para guardar en comprobante")} </div>
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
@@ -1959,8 +2201,7 @@ const Facturas: React.FC = () => {
                       cursor: 'pointer',
                     }}
                   >
-                    Cambiar
-                  </label>
+                    {tr("Cambiar")} </label>
                   <button
                     type="button"
                     onClick={opts.onClearProof}
@@ -1975,8 +2216,7 @@ const Facturas: React.FC = () => {
                       cursor: 'pointer',
                     }}
                   >
-                    Quitar
-                  </button>
+                    {tr("Quitar")} </button>
                 </div>
               </div>
             ) : (
@@ -2006,8 +2246,7 @@ const Facturas: React.FC = () => {
                   </span>
                 </label>
                 <div style={{ fontSize: '0.71rem', color: '#64748b', fontWeight: 500, marginTop: '5px' }}>
-                  Obligatorio adjuntar la captura para continuar; también puedes elegir Pago Online Culqi.
-                </div>
+                  {tr("Obligatorio adjuntar la captura para continuar; también puedes elegir Pago Online Culqi.")} </div>
               </div>
             )}
             <input
@@ -2065,7 +2304,7 @@ const Facturas: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Facturación Portuaria</IonTitle>
+          <IonTitle>{t('Facturación Portuaria', 'Port Billing')}</IonTitle>
         </IonToolbar>
       </IonHeader>
 
@@ -2083,17 +2322,55 @@ const Facturas: React.FC = () => {
             >
               {!isClienteOFlota && (
                 <IonSegmentButton value="por_facturar">
-                  <IonLabel>Por Facturar ({visibleOpsPorFacturar.length})</IonLabel>
+                  <IonLabel>{t('Por Facturar', 'To Bill')} ({visibleOpsPorFacturar.length})</IonLabel>
                 </IonSegmentButton>
               )}
               <IonSegmentButton value="pendiente">
-                <IonLabel>Facturado ({countPendientes})</IonLabel>
+                <IonLabel>{t('Facturado', 'Billed')} ({countPendientes})</IonLabel>
+              </IonSegmentButton>
+              <IonSegmentButton value="por_validar">
+                <IonLabel>{t('Por Validar', 'Review')} ({countPorValidar})</IonLabel>
               </IonSegmentButton>
               <IonSegmentButton value="cobrada">
-                <IonLabel>Liquidado ({countCobradas})</IonLabel>
+                <IonLabel>{t('Liquidado', 'Settled')} ({countCobradas})</IonLabel>
               </IonSegmentButton>
             </IonSegment>
           </div>
+
+          {!isClienteOFlota && countPorValidar > 0 && filterEstado !== 'por_validar' && (
+            <button
+              type="button"
+              onClick={() => setFilterEstado('por_validar')}
+              style={{
+                width: '100%',
+                marginBottom: '14px',
+                padding: '10px 14px',
+                borderRadius: '12px',
+                background: '#fffbeb',
+                border: '1px solid #fcd34d',
+                color: '#92400e',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', fontWeight: 700 }}>
+                <IonIcon icon={alertCircleOutline} style={{ fontSize: '18px', color: '#d97706', flexShrink: 0 }} />
+                <span>
+                  {t(
+                    `Tienes ${countPorValidar} captura(s) de pago esperando validación.`,
+                    `You have ${countPorValidar} payment screenshot(s) awaiting review.`
+                  )}
+                </span>
+              </div>
+              <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#b45309', flexShrink: 0 }}>
+                {t('Revisar', 'Review')}
+              </span>
+            </button>
+          )}
 
           {!isClienteOFlota && workerSedesConfig.acceso_sedes !== 'TODAS_SEDES' && (
             <div
@@ -2113,13 +2390,16 @@ const Facturas: React.FC = () => {
               }}
             >
               <span>
-                Acceso limitado a tus sedes asignadas de ENAPU para consultar y emitir facturas.
+                {t(
+                  'Acceso limitado a tus sedes asignadas de ENAPU para consultar y emitir facturas.',
+                  'Access limited to your assigned ENAPU branches to view and issue invoices.'
+                )}
               </span>
               {workerSedesConfig.sedesAsignadas.length > 0 && (
                 <strong style={{ color: '#0f172a' }}>
                   {workerSedesConfig.sedesAsignadas.length === 1 && workerSedesConfig.terminal_nombre
                     ? workerSedesConfig.terminal_nombre
-                    : `${workerSedesConfig.sedesAsignadas.length} sedes autorizadas`}
+                    : t(`${workerSedesConfig.sedesAsignadas.length} sedes autorizadas`, `${workerSedesConfig.sedesAsignadas.length} authorized branches`)}
                 </strong>
               )}
             </div>
@@ -2129,14 +2409,17 @@ const Facturas: React.FC = () => {
           {loading ? (
             <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
               <IonSpinner name="crescent" color="primary" />
-              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Cargando comprobantes...</p>
+              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>{t('Cargando comprobantes...', 'Loading receipts...')}</p>
             </div>
           ) : filterEstado === 'por_facturar' && !isClienteOFlota ? (
             visibleOpsPorFacturar.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
                 {workerSedesConfig.acceso_sedes !== 'TODAS_SEDES'
-                  ? 'No hay operaciones completadas pendientes de facturar en tus sedes asignadas.'
-                  : 'No hay operaciones completadas pendientes de facturar.'}
+                  ? t(
+                      'No hay operaciones completadas pendientes de facturar en tus sedes asignadas.',
+                      'No completed operations pending billing in your assigned branches.'
+                    )
+                  : t('No hay operaciones completadas pendientes de facturar.', 'No completed operations pending billing.')}
               </div>
             ) : (
               <div className="fact-cards-stack">
@@ -2151,7 +2434,7 @@ const Facturas: React.FC = () => {
                       className="fact-card-bonito is-por-facturar"
                       key={`op-fac-${op.id_operacion}`}
                       onClick={() => abrirLiquidarOperacion(op)}
-                      title="Toca para emitir factura de esta operación"
+                      title={tr("Toca para emitir factura de esta operación")}
                     >
                       <div className="fact-cb-left">
                         <div className="fact-cb-avatar-wrap">
@@ -2201,7 +2484,7 @@ const Facturas: React.FC = () => {
                           }}
                         >
                           <IonIcon icon={receiptOutline} style={{ fontSize: '14px' }} />
-                          <span>Facturar</span>
+                          <span>{t('Facturar', 'Bill')}</span>
                         </button>
                       </div>
                     </div>
@@ -2211,7 +2494,7 @@ const Facturas: React.FC = () => {
             )
           ) : facturasAgrupadasPorFecha.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
-              No se encontraron comprobantes en esta vista.
+              {t('No se encontraron comprobantes en esta vista.', 'No receipts found in this view.')}
             </div>
           ) : (
             <div className="fact-timeline">
@@ -2226,18 +2509,22 @@ const Facturas: React.FC = () => {
                   <div className="fact-cards-stack">
                     {grupo.items.map((f) => {
                       const logo = getClientLogo(f.cliente);
-                      const isCobrada =
-                        f.estado.toLowerCase() === 'cobrada' ||
-                        f.estado.toLowerCase() === 'pagada' ||
-                        f.estado.toLowerCase() === 'pagado';
+                      const isEnValidacion = isFacturaEnValidacion(f);
+                      const isCobrada = isFacturaLiquidada(f);
+                      const isRechazada =
+                        !isCobrada &&
+                        !isEnValidacion &&
+                        (f.validacion_pago_estado || '').toLowerCase() === 'rechazado';
                       const cleanAmount = f.total.replace(/^(USD|PEN)\s*/i, '').trim();
 
                       return (
                         <div
-                          className={`fact-card-bonito ${isCobrada ? 'is-liquidado' : 'is-facturado'}`}
+                          className={`fact-card-bonito ${
+                            isCobrada ? 'is-liquidado' : isEnValidacion ? 'is-por-validar' : 'is-facturado'
+                          }`}
                           key={f.id}
                           onClick={() => abrirDetalle(f)}
-                          title="Toca para ver detalles, PDF y edición"
+                          title={tr("Toca para ver detalles, PDF y edición")}
                         >
                           {/* Lado izquierdo: Foto de perfil de la empresa + Cliente y Razón */}
                           <div className="fact-cb-left">
@@ -2269,12 +2556,34 @@ const Facturas: React.FC = () => {
                               <span className="fact-cb-amount">{cleanAmount}</span>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-                              <div className={`fact-cb-status ${isCobrada ? 'status-cobrada' : 'status-pendiente'}`}>
+                              <div
+                                className={`fact-cb-status ${
+                                  isCobrada
+                                    ? 'status-cobrada'
+                                    : isEnValidacion
+                                      ? 'status-validacion'
+                                      : 'status-pendiente'
+                                }`}
+                              >
                                 <IonIcon
-                                  icon={isCobrada ? checkmarkCircleOutline : timeOutline}
+                                  icon={
+                                    isCobrada
+                                      ? checkmarkCircleOutline
+                                      : isEnValidacion
+                                        ? alertCircleOutline
+                                        : timeOutline
+                                  }
                                   className="fact-cb-status-icon"
                                 />
-                                <span>{isCobrada ? 'Liquidado' : 'Facturado'}</span>
+                                <span>
+                                  {isCobrada
+                                    ? t('Liquidado', 'Settled')
+                                    : isEnValidacion
+                                      ? t('Por Validar', 'Pending Review')
+                                      : isRechazada
+                                        ? t('Captura rechazada', 'Rejected')
+                                        : t('Facturado', 'Billed')}
+                                </span>
                               </div>
                               <button
                                 type="button"
@@ -2296,7 +2605,7 @@ const Facturas: React.FC = () => {
                                   cursor: 'pointer',
                                 }}
                               >
-                                <span>Detalles</span>
+                                <span>{tr("Detalles")}</span>
                                 <IonIcon icon={chevronForwardOutline} style={{ fontSize: '14px' }} />
                               </button>
                             </div>
@@ -2326,7 +2635,12 @@ const Facturas: React.FC = () => {
           }
         >
           {selectedFactura && (() => {
-            const isLiquidado = selectedFactura.estado.toLowerCase() === 'cobrada';
+            const isEnValidacion = isFacturaEnValidacion(selectedFactura);
+            const isLiquidado = isFacturaLiquidada(selectedFactura);
+            const isRechazada =
+              !isLiquidado &&
+              !isEnValidacion &&
+              (selectedFactura.validacion_pago_estado || '').toLowerCase() === 'rechazado';
             return (
               <>
                 <IonHeader className="ion-no-border">
@@ -2352,7 +2666,7 @@ const Facturas: React.FC = () => {
                       type="button"
                       className="fact-detail-close"
                       onClick={() => setShowDetailModal(false)}
-                      aria-label="Cerrar detalle"
+                      aria-label={tr("Cerrar detalle")}
                     >
                       <IonIcon icon={closeOutline} />
                     </button>
@@ -2364,20 +2678,44 @@ const Facturas: React.FC = () => {
                   {/* SECCIÓN 1: RESUMEN Y DATOS */}
                   <div className="fact-detail-section">
                     <div className="fact-detail-section-head">
-                      <span className="fact-detail-section-title">1. Resumen de la Factura</span>
-                      <span className={`fact-cb-status ${isLiquidado ? 'status-cobrada' : 'status-pendiente'}`}>
+                      <span className="fact-detail-section-title">{tr("1. Resumen de la Factura")}</span>
+                      <span
+                        className={`fact-cb-status ${
+                          isLiquidado
+                            ? 'status-cobrada'
+                            : isEnValidacion
+                              ? 'status-validacion'
+                              : 'status-pendiente'
+                        }`}
+                      >
                         <IonIcon
-                          icon={isLiquidado ? checkmarkCircleOutline : timeOutline}
+                          icon={
+                            isLiquidado
+                              ? checkmarkCircleOutline
+                              : isEnValidacion
+                                ? alertCircleOutline
+                                : timeOutline
+                          }
                           className="fact-cb-status-icon"
                         />
-                        <span>{isLiquidado ? 'Liquidado' : 'Facturado'}</span>
+                        <span>
+                          {isLiquidado
+                            ? t('Liquidado', 'Settled')
+                            : isEnValidacion
+                              ? t('Por Validar', 'Pending Review')
+                              : t('Facturado', 'Billed')}
+                        </span>
                       </span>
                     </div>
 
                     <div className={`fact-detail-hero ${isLiquidado ? 'is-liquidado' : 'is-facturado'}`}>
                       <div className="fact-detail-hero-top">
                         <span className="fact-detail-amount-label">
-                          {isLiquidado ? 'Total liquidado' : 'Total facturado'}
+                          {isLiquidado
+                            ? t('Total liquidado', 'Total settled')
+                            : isEnValidacion
+                              ? t('Pago enviado para validación', 'Payment pending review')
+                              : t('Total facturado', 'Total billed')}
                         </span>
                         <span className="fact-detail-date">
                           <IonIcon icon={calendarOutline} style={{ fontSize: '14px' }} />
@@ -2389,23 +2727,23 @@ const Facturas: React.FC = () => {
 
                     <div className="fact-detail-grid">
                       <div className="fact-detail-cell">
-                        <div className="fact-detail-cell-label">Cliente Naviero</div>
+                        <div className="fact-detail-cell-label">{tr("Cliente Naviero")}</div>
                         <div className="fact-detail-cell-val">{selectedFactura.cliente}</div>
                       </div>
                       <div className="fact-detail-cell">
-                        <div className="fact-detail-cell-label">Concepto</div>
+                        <div className="fact-detail-cell-label">{tr("Concepto")}</div>
                         <div className="fact-detail-cell-val">
                           {selectedFactura.razon || 'Servicios Portuarios ENAPU'}
                         </div>
                       </div>
                       <div className="fact-detail-cell">
-                        <div className="fact-detail-cell-label">Método de Pago</div>
+                        <div className="fact-detail-cell-label">{tr("Método de Pago")}</div>
                         <div className="fact-detail-cell-val">
                           {selectedFactura.metodo_pago || (isLiquidado ? 'Pagado' : 'Pendiente de pago')}
                         </div>
                       </div>
                       <div className="fact-detail-cell">
-                        <div className="fact-detail-cell-label">Referencia</div>
+                        <div className="fact-detail-cell-label">{tr("Referencia")}</div>
                         <div className="fact-detail-cell-val">
                           {selectedFactura.referencia_pago
                             ? selectedFactura.referencia_pago
@@ -2419,8 +2757,8 @@ const Facturas: React.FC = () => {
                     {selectedFactura.comprobante_pago_url && (
                       <div
                         style={{
-                          background: '#f0fdf4',
-                          border: '1px solid #bbf7d0',
+                          background: isEnValidacion ? '#fffbeb' : isRechazada ? '#fef2f2' : '#f0fdf4',
+                          border: `1px solid ${isEnValidacion ? '#fcd34d' : isRechazada ? '#fecaca' : '#bbf7d0'}`,
                           borderRadius: '12px',
                           padding: '12px 14px',
                           display: 'flex',
@@ -2433,40 +2771,190 @@ const Facturas: React.FC = () => {
                           <img
                             src={selectedFactura.comprobante_pago_url}
                             alt="Constancia de pago"
+                            onClick={() => setProofLightboxSrc(selectedFactura.comprobante_pago_url || '')}
                             style={{
-                              width: '44px',
-                              height: '44px',
+                              width: '48px',
+                              height: '48px',
                               borderRadius: '8px',
                               objectFit: 'cover',
-                              border: '1px solid #86efac',
+                              border: `1px solid ${isEnValidacion ? '#f59e0b' : '#86efac'}`,
                               flexShrink: 0,
+                              cursor: 'pointer',
                             }}
                           />
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#15803d' }}>
-                              Captura de pago ({selectedFactura.metodo_pago || 'Comprobante'})
+                            <div
+                              style={{
+                                fontSize: '0.78rem',
+                                fontWeight: 700,
+                                color: isEnValidacion ? '#92400e' : isRechazada ? '#b91c1c' : '#15803d',
+                              }}
+                            >
+                              {tr("Captura de pago (")}{selectedFactura.metodo_pago || 'Comprobante'})
                             </div>
                             {selectedFactura.referencia_pago && (
-                              <div style={{ fontSize: '0.73rem', color: '#166534' }}>
-                                Ref: {selectedFactura.referencia_pago}
+                              <div style={{ fontSize: '0.73rem', color: '#475569' }}>
+                                {tr("Ref:")} {selectedFactura.referencia_pago}
                               </div>
                             )}
                           </div>
                         </div>
-                        <a
-                          href={selectedFactura.comprobante_pago_url}
-                          target="_blank"
-                          rel="noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => setProofLightboxSrc(selectedFactura.comprobante_pago_url || '')}
                           style={{
                             fontSize: '0.76rem',
                             fontWeight: 700,
                             color: '#0c66e4',
-                            textDecoration: 'none',
+                            background: '#ffffff',
+                            border: '1px solid #bfdbfe',
+                            borderRadius: '8px',
+                            padding: '6px 10px',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
                             flexShrink: 0,
                           }}
                         >
-                          Ver captura
-                        </a>
+                          <IonIcon icon={eyeOutline} style={{ fontSize: '14px' }} />
+                          <span>{t('Ampliar captura', 'View proof')}</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {!isClienteOFlota && isEnValidacion && (
+                      <div
+                        style={{
+                          background: '#fffbeb',
+                          border: '1px solid #fcd34d',
+                          borderRadius: '12px',
+                          padding: '14px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <IonIcon icon={shieldCheckmarkOutline} style={{ fontSize: '18px', color: '#b45309' }} />
+                          <strong style={{ fontSize: '0.86rem', color: '#78350f' }}>
+                            {t('Validación de Captura de Pago', 'Payment Screenshot Review')}
+                          </strong>
+                        </div>
+                        <p style={{ margin: 0, fontSize: '0.78rem', color: '#92400e', lineHeight: 1.4 }}>
+                          {t(
+                            'Revisa la constancia subida por la empresa antes de aprobar la liquidación. Si la imagen es falsa o ilegible, recházala para que vuelva a Facturado.',
+                            'Inspect the receipt uploaded by the company before approving settlement. Reject fake or unreadable proofs.'
+                          )}
+                        </p>
+                        <IonInput
+                          value={validacionMotivo}
+                          onIonInput={(e) => setValidacionMotivo(e.detail.value ?? '')}
+                          placeholder={t('Observación para aprobación o motivo de rechazo', 'Approval note or rejection reason')}
+                          style={{
+                            '--background': '#ffffff',
+                            '--padding-start': '12px',
+                            '--padding-end': '12px',
+                            border: '1px solid #fde68a',
+                            borderRadius: '8px',
+                            fontSize: '0.82rem',
+                          } as React.CSSProperties}
+                        />
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                          <button
+                            type="button"
+                            disabled={validandoPago}
+                            onClick={() => void handleValidarPagoFactura('aprobar')}
+                            style={{
+                              height: '40px',
+                              borderRadius: '10px',
+                              border: 'none',
+                              background: '#16a34a',
+                              color: '#ffffff',
+                              fontWeight: 700,
+                              fontSize: '0.82rem',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '6px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <IonIcon icon={checkmarkCircleOutline} style={{ fontSize: '17px' }} />
+                            <span>{validandoPago ? '...' : t('Aprobar Pago', 'Approve')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={validandoPago}
+                            onClick={() => void handleValidarPagoFactura('rechazar')}
+                            style={{
+                              height: '40px',
+                              borderRadius: '10px',
+                              border: '1px solid #fca5a5',
+                              background: '#fef2f2',
+                              color: '#b91c1c',
+                              fontWeight: 700,
+                              fontSize: '0.82rem',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '6px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <IonIcon icon={closeCircleOutline} style={{ fontSize: '17px' }} />
+                            <span>{t('Rechazar Captura', 'Reject')}</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {isClienteOFlota && isEnValidacion && (
+                      <div
+                        style={{
+                          background: '#fffbeb',
+                          border: '1px solid #fde68a',
+                          borderRadius: '12px',
+                          padding: '12px 14px',
+                          fontSize: '0.8rem',
+                          color: '#92400e',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                        }}
+                      >
+                        <IonIcon icon={alertCircleOutline} style={{ fontSize: '20px', color: '#d97706', flexShrink: 0 }} />
+                        <span>
+                          {t(
+                            'Tu captura fue enviada correctamente y está siendo verificada por el personal autorizado de ENAPU antes de pasar a Liquidado.',
+                            'Your screenshot was submitted and is being verified by authorized ENAPU staff before settling.'
+                          )}
+                        </span>
+                      </div>
+                    )}
+
+                    {isRechazada && (
+                      <div
+                        style={{
+                          background: '#fef2f2',
+                          border: '1px solid #fecaca',
+                          borderRadius: '12px',
+                          padding: '12px 14px',
+                          fontSize: '0.8rem',
+                          color: '#991b1b',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '4px',
+                        }}
+                      >
+                        <strong style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <IonIcon icon={closeCircleOutline} style={{ fontSize: '17px', color: '#dc2626' }} />
+                          <span>{t('Captura anterior rechazada por ENAPU', 'Previous screenshot rejected by ENAPU')}</span>
+                        </strong>
+                        <span>
+                          {selectedFactura.validacion_pago_motivo ||
+                            t('Sube una captura válida y legible del pago realizado para volver a enviarla.', 'Upload a valid and clear receipt screenshot to submit again.')}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -2494,8 +2982,7 @@ const Facturas: React.FC = () => {
                       }}
                     >
                       <span className="fact-detail-section-title">
-                        2. Comprobante Electrónico (PDF)
-                      </span>
+                        {tr("2. Comprobante Electrónico (PDF)")} </span>
                       <span
                         style={{
                           width: '28px',
@@ -2524,7 +3011,7 @@ const Facturas: React.FC = () => {
                               onClick={() => handleDownloadPdf(detailPdfSrc, detailPdfFilename)}
                             >
                               <IonIcon icon={downloadOutline} style={{ fontSize: '15px' }} />
-                              <span>Descargar</span>
+                              <span>{tr("Descargar")}</span>
                             </button>
                             <button
                               type="button"
@@ -2532,7 +3019,7 @@ const Facturas: React.FC = () => {
                               onClick={() => void handlePrintPdf(detailPdfSrc)}
                             >
                               <IonIcon icon={printOutline} style={{ fontSize: '15px' }} />
-                              <span>Imprimir</span>
+                              <span>{tr("Imprimir")}</span>
                             </button>
                             <button
                               type="button"
@@ -2541,7 +3028,7 @@ const Facturas: React.FC = () => {
                               onClick={() => void abrirVerPdfFactura(selectedFactura)}
                             >
                               <IonIcon icon={eyeOutline} style={{ fontSize: '15px' }} />
-                              <span>Ampliar</span>
+                              <span>{tr("Ampliar")}</span>
                             </button>
                           </div>
                         )}
@@ -2549,14 +3036,13 @@ const Facturas: React.FC = () => {
                         {loadingDetailPdf && !detailPdfSrc ? (
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '28px 16px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', color: '#64748b', fontSize: '0.84rem' }}>
                             <IonSpinner name="crescent" color="primary" />
-                            <span>Generando vista previa del PDF...</span>
+                            <span>{tr("Generando vista previa del PDF...")}</span>
                           </div>
                         ) : detailPdfSrc ? (
                           <PdfViewer src={detailPdfSrc} maxHeight="420px" />
                         ) : (
                           <div style={{ padding: '18px', textAlign: 'center', background: '#f8fafc', borderRadius: '12px', color: '#64748b', fontSize: '0.82rem' }}>
-                            No se pudo previsualizar el comprobante.
-                          </div>
+                            {tr("No se pudo previsualizar el comprobante.")} </div>
                         )}
 
                         {!isClienteOFlota && (
@@ -2573,8 +3059,7 @@ const Facturas: React.FC = () => {
                           >
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
                               <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0f172a' }}>
-                                Emisión Electrónica APISUNAT
-                              </span>
+                                {tr("Emisión Electrónica APISUNAT")} </span>
                               <span
                                 style={{
                                   fontSize: '0.7rem',
@@ -2617,7 +3102,7 @@ const Facturas: React.FC = () => {
                                   onClick={() => void handleConsultarSunatApi(selectedFactura)}
                                 >
                                   <IonIcon icon={refreshOutline} style={{ fontSize: '15px' }} />
-                                  <span>Consultar CDR</span>
+                                  <span>{tr("Consultar CDR")}</span>
                                 </button>
                               )}
 
@@ -2652,7 +3137,7 @@ const Facturas: React.FC = () => {
                   </div>
 
                   {/* SECCIÓN 3: LIQUIDAR COMPROBANTE CON CONSTANCIA DE PAGO (ESTILO OPERACIONES PORTUARIAS) */}
-                  {!isLiquidado && (
+                  {!isLiquidado && !isEnValidacion && (
                     <div className="fact-detail-section" style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
                       <div
                         style={{
@@ -2664,8 +3149,7 @@ const Facturas: React.FC = () => {
                         }}
                       >
                         <strong style={{ fontSize: '0.94rem', color: '#0f172a' }}>
-                          3. Constancia de pago y liquidación
-                        </strong>
+                          {tr("3. Constancia de pago y liquidación")} </strong>
                         <span
                           style={{
                             fontSize: '0.73rem',
@@ -2676,8 +3160,7 @@ const Facturas: React.FC = () => {
                             padding: '3px 10px',
                           }}
                         >
-                          Liquidar ahora
-                        </span>
+                          {tr("Liquidar ahora")} </span>
                       </div>
 
                       {renderPaymentProofPanel({
@@ -2689,6 +3172,8 @@ const Facturas: React.FC = () => {
                         inputId: `detail-proof-upload-${selectedFactura.id}`,
                         amountUsd: getFacturaTotalNumero(selectedFactura),
                         moneda: selectedFactura.moneda,
+                        payCurrency: liqPayCurrency,
+                        onChangePayCurrency: (c) => setLiqPayCurrency(c),
                         onUploadFile: async (file) => {
                           const url = await uploadPaymentProof(file, selectedFactura.id || Date.now());
                           setLiqComprobanteUrl(url);
@@ -2710,10 +3195,12 @@ const Facturas: React.FC = () => {
                           <IonIcon icon={checkmarkCircleOutline} style={{ fontSize: '18px' }} />
                           <span>
                             {liquidandoFactura
-                              ? 'Procesando...'
+                              ? t('Procesando...', 'Processing...')
                               : liqMetodoPago === 'Culqi'
-                                ? 'Pagar Online con Culqi y Liquidar'
-                                : 'Confirmar Pago y Liquidar'}
+                                ? t('Pagar Online con Culqi y Liquidar', 'Pay Online with Culqi')
+                                : isClienteOFlota
+                                  ? t('Enviar Captura para Validación', 'Submit Receipt for Validation')
+                                  : t('Confirmar Pago y Liquidar', 'Confirm Payment & Settle')}
                           </span>
                         </button>
                       </div>
@@ -2729,7 +3216,7 @@ const Facturas: React.FC = () => {
                         onClick={() => abrirEditar(selectedFactura)}
                       >
                         <IonIcon icon={createOutline} style={{ fontSize: '17px' }} />
-                        <span>Editar</span>
+                        <span>{tr("Editar")}</span>
                       </button>
                       <button
                         type="button"
@@ -2737,7 +3224,7 @@ const Facturas: React.FC = () => {
                         onClick={() => handleDeleteFactura(selectedFactura.id)}
                       >
                         <IonIcon icon={trashOutline} style={{ fontSize: '17px' }} />
-                        <span>Eliminar</span>
+                        <span>{tr("Eliminar")}</span>
                       </button>
                     </div>
                   )}
@@ -2763,8 +3250,8 @@ const Facturas: React.FC = () => {
                   <IonIcon icon={addOutline} />
                 </div>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>Emitir Nueva Factura</h2>
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Generar comprobante tributario por servicios portuarios</span>
+                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>{tr("Emitir Nueva Factura")}</h2>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>{tr("Generar comprobante tributario por servicios portuarios")}</span>
                 </div>
               </div>
               <IonButton fill="clear" color="medium" onClick={() => setShowCreateModal(false)}>
@@ -2776,7 +3263,7 @@ const Facturas: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Número de Factura</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Número de Factura")}</label>
                     <IonInput
                       value={formData.numero}
                       placeholder="Ej. F001-0004924"
@@ -2787,7 +3274,7 @@ const Facturas: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Moneda</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Moneda")}</label>
                     <IonSelect
                       value={formData.moneda}
                       onIonChange={(e) => setFormData({ ...formData, moneda: e.detail.value })}
@@ -2796,11 +3283,19 @@ const Facturas: React.FC = () => {
                       <IonSelectOption value="USD">USD - Dólares Americanos</IonSelectOption>
                       <IonSelectOption value="PEN">PEN - Soles Peruanos</IonSelectOption>
                     </IonSelect>
+                    {formData.moneda === 'USD' && (
+                      <div style={{ fontSize: '0.71rem', color: '#475569', marginTop: '4px' }}>
+                        {t(
+                          `SUNAT emitirá en Soles (PEN · TC ${CULQI_CONFIG.usdToPenRate}).`,
+                          `SUNAT will issue in Soles (PEN · Rate ${CULQI_CONFIG.usdToPenRate}).`
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Cliente Naviero / Empresa</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Cliente Naviero / Empresa")}</label>
                   <IonInput
                     value={formData.cliente}
                     placeholder="Ej. MAERSK PERU S.A."
@@ -2812,7 +3307,7 @@ const Facturas: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Monto Total</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Monto Total")}</label>
                     <IonInput
                       type="number"
                       step="0.01"
@@ -2825,20 +3320,20 @@ const Facturas: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Estado Cobranza</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Estado Cobranza")}</label>
                     <IonSelect
                       value={formData.estado}
                       onIonChange={(e) => setFormData({ ...formData, estado: e.detail.value })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     >
-                      <IonSelectOption value="Pendiente">Facturado (Pendiente de Pago)</IonSelectOption>
-                      <IonSelectOption value="Cobrada">Liquidado (Pagado)</IonSelectOption>
+                      <IonSelectOption value="Pendiente">{tr("Facturado (Pendiente de Pago)")}</IonSelectOption>
+                      <IonSelectOption value="Cobrada">{tr("Liquidado (Pagado)")}</IonSelectOption>
                     </IonSelect>
                   </div>
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Fecha de Emisión</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Fecha de Emisión")}</label>
                   <IonInput
                     type="date"
                     value={formData.fecha_emision}
@@ -2850,11 +3345,9 @@ const Facturas: React.FC = () => {
 
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
                   <IonButton fill="outline" color="medium" onClick={() => setShowCreateModal(false)} style={{ '--border-radius': '8px' }}>
-                    Cancelar
-                  </IonButton>
+                    {tr("Cancelar")} </IonButton>
                   <IonButton type="submit" color="primary" style={{ '--border-radius': '8px', fontWeight: 600 }}>
-                    <IonIcon slot="start" icon={saveOutline} /> Emitir Factura
-                  </IonButton>
+                    <IonIcon slot="start" icon={saveOutline} /> {tr("Emitir Factura")} </IonButton>
                 </div>
               </div>
             </form>
@@ -2879,10 +3372,10 @@ const Facturas: React.FC = () => {
             <IonToolbar>
               <IonButtons slot="start">
                 <IonButton color="medium" onClick={() => setShowEditModal(false)}>
-                  Cerrar
+                  {t('Cerrar', 'Close')}
                 </IonButton>
               </IonButtons>
-              <IonTitle>Editar Factura</IonTitle>
+              <IonTitle>{t('Editar Factura', 'Edit Invoice')}</IonTitle>
               <IonButtons slot="end">
                 <IonButton
                   color="primary"
@@ -2896,7 +3389,7 @@ const Facturas: React.FC = () => {
                   onClick={() => void handleUpdateFactura()}
                   style={{ fontWeight: 700 }}
                 >
-                  {savingEditFactura ? 'Guardando...' : 'Guardar'}
+                  {savingEditFactura ? t('Guardando...', 'Saving...') : t('Guardar', 'Save')}
                 </IonButton>
               </IonButtons>
             </IonToolbar>
@@ -2943,7 +3436,7 @@ const Facturas: React.FC = () => {
                         type="text"
                         value={editFormData.cliente}
                         onChange={(e) => setEditFormData({ ...editFormData, cliente: e.target.value })}
-                        aria-label="Cliente Naviero"
+                        aria-label={tr("Cliente Naviero")}
                         style={{
                           width: '100%',
                           border: 'none',
@@ -2977,7 +3470,7 @@ const Facturas: React.FC = () => {
                       type="text"
                       value={editFormData.numero}
                       onChange={(e) => setEditFormData({ ...editFormData, numero: e.target.value })}
-                      aria-label="Número de Factura"
+                      aria-label={tr("Número de Factura")}
                       style={{
                         border: 'none',
                         background: 'transparent',
@@ -3007,8 +3500,7 @@ const Facturas: React.FC = () => {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
-                        Estado
-                      </span>
+                        {tr("Estado")} </span>
                       <span
                         style={{
                           fontSize: '0.7rem',
@@ -3039,8 +3531,38 @@ const Facturas: React.FC = () => {
                         estado: e.detail.checked ? 'Cobrada' : 'Pendiente',
                       })
                     }
-                    aria-label="Cambiar estado de cobro"
+                    aria-label={tr("Cambiar estado de cobro")}
                   />
+                </div>
+
+                <div style={{ padding: '12px 20px', background: '#ffffff', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                    {tr('Moneda')}
+                  </span>
+                  <div style={{ display: 'inline-flex', gap: '8px' }}>
+                    {(['USD', 'PEN'] as const).map((curr) => {
+                      const active = String(editFormData.moneda || 'USD').toUpperCase() === curr;
+                      return (
+                        <button
+                          key={curr}
+                          type="button"
+                          onClick={() => setEditFormData({ ...editFormData, moneda: curr })}
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: '8px',
+                            border: active ? '1.5px solid #0c66e4' : '1px solid #cbd5e1',
+                            background: active ? '#eff6ff' : '#f8fafc',
+                            color: active ? '#0c66e4' : '#475569',
+                            fontSize: '0.76rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {curr === 'USD' ? 'USD' : 'PEN (S/)'}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Medio de pago cuando está Cobrada (Culqi online o Yape y Transferencia con captura) */}
@@ -3054,6 +3576,8 @@ const Facturas: React.FC = () => {
                     inputId: `edit-proof-upload-${editFormData.id}`,
                     amountUsd: getFacturaTotalNumero(editFormData),
                     moneda: editFormData.moneda,
+                    payCurrency: editPayCurrency,
+                    onChangePayCurrency: (c) => setEditPayCurrency(c),
                     onUploadFile: async (file) => {
                       const url = await uploadPaymentProof(file, editFormData.id || Date.now());
                       setEditFormData((prev) => ({ ...prev, comprobante_pago_url: url }));
@@ -3063,7 +3587,7 @@ const Facturas: React.FC = () => {
                   })}
 
                 <div style={{ padding: '14px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#64748b' }}>
-                  <span>Emisión: {editFormData.fecha_emision || '-'}</span>
+                  <span>{tr("Emisión:")} {editFormData.fecha_emision || '-'}</span>
                   <span>{editFormData.razon || 'Servicios Portuarios ENAPU'}</span>
                 </div>
               </div>
@@ -3089,10 +3613,10 @@ const Facturas: React.FC = () => {
             <IonToolbar>
               <IonButtons slot="start">
                 <IonButton color="medium" onClick={() => setShowLiquidarOpModal(false)}>
-                  Cerrar
+                  {t('Cerrar', 'Close')}
                 </IonButton>
               </IonButtons>
-              <IonTitle>Emitir Factura</IonTitle>
+              <IonTitle>{t('Emitir Factura', 'Issue Invoice')}</IonTitle>
               <IonButtons slot="end">
                 <IonButton
                   color="primary"
@@ -3117,7 +3641,9 @@ const Facturas: React.FC = () => {
           </IonHeader>
 
           <IonContent fullscreen className="ion-padding" style={{ '--background': '#f1f5f9' } as React.CSSProperties}>
-            {opParaFacturar && (
+            {opParaFacturar && (() => {
+              const fin = getOpFinancials(opParaFacturar, opFacturaMoneda);
+              return (
               <div style={{ maxWidth: '560px', margin: '8px auto', paddingBottom: '40px' }}>
                 <div
                   style={{
@@ -3179,7 +3705,7 @@ const Facturas: React.FC = () => {
                         type="text"
                         value={opFacturaSerie}
                         onChange={(e) => setOpFacturaSerie(e.target.value)}
-                        aria-label="Número de serie"
+                        aria-label={tr("Número de serie")}
                         style={{
                           border: 'none',
                           background: 'transparent',
@@ -3191,6 +3717,59 @@ const Facturas: React.FC = () => {
                         }}
                       />
                     </div>
+                  </div>
+
+                  {/* Selector de Moneda de Facturación: USD o Soles (PEN) */}
+                  <div
+                    style={{
+                      padding: '12px 20px',
+                      background: '#ffffff',
+                      borderBottom: '1px solid #e2e8f0',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                      {t('Moneda de Facturación', 'Billing Currency')}
+                    </span>
+                    <div style={{ display: 'inline-flex', gap: '8px' }}>
+                      {(['USD', 'PEN'] as const).map((curr) => {
+                        const activeCurr = opFacturaMoneda === curr;
+                        return (
+                          <button
+                            key={curr}
+                            type="button"
+                            onClick={() => {
+                              setOpFacturaMoneda(curr);
+                              setOpPayCurrency(curr);
+                            }}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: '8px',
+                              border: activeCurr ? '1.5px solid #0c66e4' : '1px solid #cbd5e1',
+                              background: activeCurr ? '#eff6ff' : '#f8fafc',
+                              color: activeCurr ? '#0c66e4' : '#475569',
+                              fontSize: '0.76rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {curr === 'USD' ? 'USD ($)' : 'Soles (PEN · S/)'}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {opFacturaMoneda === 'USD' && (
+                      <div style={{ width: '100%', fontSize: '0.72rem', color: '#475569', marginTop: '2px' }}>
+                        {t(
+                          `El comprobante electrónico SUNAT se emitirá en Soles (PEN · TC ${CULQI_CONFIG.usdToPenRate}).`,
+                          `The SUNAT electronic invoice will be issued in Soles (PEN · Rate ${CULQI_CONFIG.usdToPenRate}).`
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* 2. Switch bonito para Facturado / Liquidado */}
@@ -3209,8 +3788,7 @@ const Facturas: React.FC = () => {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
-                          Estado
-                        </span>
+                          {tr("Estado")} </span>
                         <span
                           style={{
                             fontSize: '0.7rem',
@@ -3238,7 +3816,7 @@ const Facturas: React.FC = () => {
                       onIonChange={(e) =>
                         setOpFacturaEstadoCobro(e.detail.checked ? 'Cobrada' : 'Pendiente')
                       }
-                      aria-label="Marcar como cobrada"
+                      aria-label={tr("Marcar como cobrada")}
                     />
                   </div>
 
@@ -3250,8 +3828,10 @@ const Facturas: React.FC = () => {
                       onChangeReferencia: (val) => setOpReferenciaPago(val),
                       comprobanteUrl: opComprobanteUrl,
                       inputId: `op-proof-upload-${opParaFacturar.id_operacion}`,
-                      amountUsd: opParaFacturar.total,
-                      moneda: 'USD',
+                      amountUsd: fin.total,
+                      moneda: opFacturaMoneda,
+                      payCurrency: opPayCurrency,
+                      onChangePayCurrency: (c) => setOpPayCurrency(c),
                       onUploadFile: async (file) => {
                         const url = await uploadPaymentProof(file, opParaFacturar.id_operacion || Date.now());
                         setOpComprobanteUrl(url);
@@ -3261,23 +3841,23 @@ const Facturas: React.FC = () => {
 
                   {/* 3. Conceptos limpios */}
                   <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {opParaFacturar.costoMuelle > 0 && (
+                    {fin.costoMuelle > 0 && (
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', paddingBottom: '8px', borderBottom: '1px solid #f1f5f9' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flexWrap: 'wrap' }}>
                           <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1e293b' }}>
                             {opParaFacturar.servicioMuelleNombre}
                           </span>
                           <span style={{ fontSize: '0.71rem', fontWeight: 600, color: '#64748b', background: '#f1f5f9', padding: '2px 7px', borderRadius: '6px' }}>
-                            {opParaFacturar.horas} h &times; USD {opParaFacturar.tarifaMuelleHora.toFixed(2)}
+                            {opParaFacturar.horas} h &times; {fin.prefix} {fin.tarifaMuelleHora.toFixed(2)}
                           </span>
                         </div>
                         <strong style={{ fontSize: '0.88rem', color: '#0f172a', flexShrink: 0 }}>
-                          USD {opParaFacturar.costoMuelle.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          {fin.prefix} {fin.costoMuelle.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </strong>
                       </div>
                     )}
 
-                    {opParaFacturar.consumos.map((c) => (
+                    {fin.consumos.map((c) => (
                       <div key={c.id_consumo} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', paddingBottom: '8px', borderBottom: '1px solid #f1f5f9' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                           <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -3288,7 +3868,7 @@ const Facturas: React.FC = () => {
                           </span>
                         </div>
                         <strong style={{ fontSize: '0.88rem', color: '#0c66e4', flexShrink: 0 }}>
-                          USD {Number(c.importe).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          {fin.prefix} {Number(c.importe).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </strong>
                       </div>
                     ))}
@@ -3296,12 +3876,12 @@ const Facturas: React.FC = () => {
                     {/* 4. Totales */}
                     <div style={{ paddingTop: '6px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#64748b' }}>
-                        <span>Subtotal</span>
-                        <span>USD {opParaFacturar.subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        <span>{tr("Subtotal")}</span>
+                        <span>{fin.prefix} {fin.subtotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#64748b' }}>
                         <span>IGV (18%)</span>
-                        <span>USD {opParaFacturar.igv.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        <span>{fin.prefix} {fin.igv.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                       <div
                         style={{
@@ -3315,16 +3895,17 @@ const Facturas: React.FC = () => {
                           alignItems: 'center',
                         }}
                       >
-                        <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0c66e4' }}>Total a Facturar</span>
+                        <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0c66e4' }}>{tr("Total a Facturar")}</span>
                         <strong style={{ fontSize: '1.16rem', fontWeight: 800, color: '#0c66e4' }}>
-                          USD {opParaFacturar.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          {fin.prefix} {fin.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </strong>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
-            )}
+              );
+            })()}
           </IonContent>
         </IonModal>
 
@@ -3370,8 +3951,7 @@ const Facturas: React.FC = () => {
                       letterSpacing: '0.03em',
                     }}
                   >
-                    Comprobante Electrónico SUNAT
-                  </div>
+                    {tr("Comprobante Electrónico SUNAT")} </div>
                   <div
                     style={{
                       fontSize: '1.02rem',
@@ -3389,7 +3969,7 @@ const Facturas: React.FC = () => {
                   type="button"
                   className="fact-detail-close"
                   onClick={() => setShowPdfModal(false)}
-                  aria-label="Cerrar visor PDF"
+                  aria-label={tr("Cerrar visor PDF")}
                 >
                   <IonIcon icon={closeOutline} />
                 </button>
@@ -3411,7 +3991,7 @@ const Facturas: React.FC = () => {
                   onClick={() => handleDownloadPdf()}
                 >
                   <IonIcon icon={downloadOutline} style={{ fontSize: '17px' }} />
-                  <span>Descargar PDF</span>
+                  <span>{tr("Descargar PDF")}</span>
                 </button>
                 <button
                   type="button"
@@ -3420,7 +4000,7 @@ const Facturas: React.FC = () => {
                   onClick={() => void handlePrintPdf()}
                 >
                   <IonIcon icon={printOutline} style={{ fontSize: '17px' }} />
-                  <span>Imprimir</span>
+                  <span>{tr("Imprimir")}</span>
                 </button>
               </div>
             </div>
@@ -3428,6 +4008,47 @@ const Facturas: React.FC = () => {
           <IonContent fullscreen className="ion-padding" style={{ '--background': '#f1f5f9' } as React.CSSProperties}>
             <div style={{ maxWidth: '860px', margin: '0 auto' }}>
               <PdfViewer src={pdfModalSrc} maxHeight="calc(100vh - 150px)" />
+            </div>
+          </IonContent>
+        </IonModal>
+
+        {/* LIGHTBOX CAPTURA DE PAGO PARA REVISIÓN */}
+        <IonModal
+          isOpen={!!proofLightboxSrc}
+          onDidDismiss={() => setProofLightboxSrc('')}
+        >
+          <IonHeader className="ion-no-border">
+            <IonToolbar>
+              <IonTitle>{t('Captura de Pago Subida', 'Uploaded Payment Proof')}</IonTitle>
+              <IonButtons slot="end">
+                <IonButton onClick={() => setProofLightboxSrc('')}>
+                  <IonIcon icon={closeOutline} />
+                </IonButton>
+              </IonButtons>
+            </IonToolbar>
+          </IonHeader>
+          <IonContent className="ion-padding" style={{ '--background': '#0f172a' } as React.CSSProperties}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: '100%',
+              }}
+            >
+              {proofLightboxSrc && (
+                <img
+                  src={proofLightboxSrc}
+                  alt={t('Constancia de pago', 'Payment receipt')}
+                  style={{
+                    maxWidth: '100%',
+                    maxHeight: '80vh',
+                    borderRadius: '12px',
+                    objectFit: 'contain',
+                    boxShadow: '0 12px 36px rgba(0, 0, 0, 0.45)',
+                  }}
+                />
+              )}
             </div>
           </IonContent>
         </IonModal>

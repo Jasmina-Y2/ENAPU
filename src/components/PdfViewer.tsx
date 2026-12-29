@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { IonSpinner } from '@ionic/react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { useLanguage } from '../context/LanguageContext';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -21,6 +22,7 @@ const decodeDataUrlToBytes = (dataUrl: string): Uint8Array => {
 };
 
 const PdfViewer: React.FC<PdfViewerProps> = ({ src, maxHeight = '460px' }) => {
+  const { tr } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -128,13 +130,13 @@ const PdfViewer: React.FC<PdfViewerProps> = ({ src, maxHeight = '460px' }) => {
       {loading && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '24px', color: '#475569', fontSize: '0.84rem' }}>
           <IonSpinner name="crescent" color="primary" />
-          <span>Cargando PDF...</span>
+          <span>{tr("Cargando PDF...")}</span>
         </div>
       )}
 
       {errorMsg && (
         <div style={{ padding: '16px', color: '#dc2626', fontSize: '0.84rem', textAlign: 'center' }}>
-          No se pudo mostrar la vista previa ({errorMsg}). Usa <strong>Abrir en pestaña</strong> o <strong>Descargar</strong>.
+          {tr("No se pudo mostrar la vista previa (")}{errorMsg}). Usa <strong>{tr("Abrir en pestaña")}</strong> o <strong>{tr("Descargar")}</strong>.
         </div>
       )}
 

@@ -42,6 +42,7 @@ import {
   eyeOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
+import { useLanguage } from '../context/LanguageContext';
 import './TiposCarga.css';
 
 export interface TipoCarga {
@@ -65,6 +66,7 @@ const tiposCargaIniciales: TipoCarga[] = [
 ];
 
 const TiposCarga: React.FC = () => {
+  const { t, tr } = useLanguage();
   const [tiposCarga, setTiposCarga] = useState<TipoCarga[]>(tiposCargaIniciales);
   const [loading, setLoading] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -235,7 +237,7 @@ const TiposCarga: React.FC = () => {
   const handleCreateCarga = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.nombre.trim()) {
-      notificar('Por favor ingrese la descripción o nombre de la carga');
+      notificar(tr("Por favor ingrese la descripción o nombre de la carga"));
       return;
     }
 
@@ -287,7 +289,7 @@ const TiposCarga: React.FC = () => {
   const handleUpdateCarga = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editFormData.nombre.trim()) {
-      notificar('El nombre o descripción de la carga es requerido');
+      notificar(tr("El nombre o descripción de la carga es requerido"));
       return;
     }
 
@@ -325,11 +327,11 @@ const TiposCarga: React.FC = () => {
         method: 'DELETE',
       });
       setTiposCarga(tiposCarga.filter((c) => c.id !== id));
-      notificar('Tipo de carga eliminado satisfactoriamente');
+      notificar(tr("Tipo de carga eliminado satisfactoriamente"));
       setShowDetailModal(false);
     } catch {
       setTiposCarga(tiposCarga.filter((c) => c.id !== id));
-      notificar('Tipo de carga eliminado');
+      notificar(tr("Tipo de carga eliminado"));
       setShowDetailModal(false);
     }
   };
@@ -352,13 +354,13 @@ const TiposCarga: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Tipos de Carga</IonTitle>
+          <IonTitle>{t('Tipos de Carga', 'Cargo Types')}</IonTitle>
           <IonButtons slot="end">
             <button
               type="button"
               className="cargas-header-add-btn"
               onClick={() => setShowCreateModal(true)}
-              title="Registrar nuevo tipo de carga"
+              title={tr("Registrar nuevo tipo de carga")}
             >
               <IonIcon icon={addOutline} />
             </button>
@@ -372,13 +374,13 @@ const TiposCarga: React.FC = () => {
           {loading ? (
             <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
               <IonSpinner name="crescent" color="primary" />
-              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Cargando catálogo de carga...</p>
+              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>{tr("Cargando catálogo de carga...")}</p>
             </div>
           ) : tiposCarga.length === 0 ? (
             <div className="cargas-empty-state">
               <IonIcon icon={cubeOutline} className="cargas-empty-icon" />
-              <h3>No se encontraron tipos de carga</h3>
-              <p>El catálogo se encuentra vacío.</p>
+              <h3>{tr("No se encontraron tipos de carga")}</h3>
+              <p>{tr("El catálogo se encuentra vacío.")}</p>
             </div>
           ) : (
             <div className="cargas-grid">
@@ -389,7 +391,7 @@ const TiposCarga: React.FC = () => {
                     className="carga-ios-card"
                     key={c.id}
                     onClick={() => abrirDetalle(c)}
-                    title="Toca para ver ficha técnica detallada"
+                    title={tr("Toca para ver ficha técnica detallada")}
                   >
                     {/* Imagen de fondo / Banner con overlay y 3 puntitos */}
                     <div
@@ -406,7 +408,7 @@ const TiposCarga: React.FC = () => {
                         type="button"
                         className="carga-card-dots-btn"
                         onClick={(e) => abrirMenuOpciones(e, c)}
-                        title="Opciones: Ver Ficha, Editar, Eliminar"
+                        title={tr("Opciones: Ver Ficha, Editar, Eliminar")}
                       >
                         <IonIcon icon={ellipsisVertical} />
                       </button>
@@ -415,34 +417,34 @@ const TiposCarga: React.FC = () => {
                     {/* Tabla de detalles estilo iOS exacto a la imagen */}
                     <div className="carga-ios-table">
                       <div className="carga-ios-row">
-                        <span className="carga-ios-label">Tipo de Carga</span>
+                        <span className="carga-ios-label">{tr("Tipo de Carga")}</span>
                         <span className="carga-ios-value blue">{c.nombre}</span>
                       </div>
 
                       <div className="carga-ios-row">
-                        <span className="carga-ios-label">Código / Categoría</span>
+                        <span className="carga-ios-label">{tr("Código / Categoría")}</span>
                         <span className="carga-ios-value">{c.codigo}</span>
                       </div>
 
                       <div className="carga-ios-row">
-                        <span className="carga-ios-label">Unidad de Medida</span>
+                        <span className="carga-ios-label">{tr("Unidad de Medida")}</span>
                         <span className="carga-ios-value">{c.unidad_medida}</span>
                       </div>
 
                       <div className="carga-ios-row">
-                        <span className="carga-ios-label">Factor de Estiba</span>
+                        <span className="carga-ios-label">{tr("Factor de Estiba")}</span>
                         <span className="carga-ios-value blue">{c.factor_estiba}</span>
                       </div>
 
                       <div className="carga-ios-row">
-                        <span className="carga-ios-label">Estado</span>
+                        <span className="carga-ios-label">{tr("Estado")}</span>
                         <span className={`carga-ios-value ${c.estado === 'Activo' ? 'green' : 'gray'}`}>
                           {c.estado}
                         </span>
                       </div>
 
                       <div className="carga-ios-row">
-                        <span className="carga-ios-label">Carga Peligrosa (IMO)</span>
+                        <span className="carga-ios-label">{tr("Carga Peligrosa (IMO)")}</span>
                         <span className={`carga-ios-value ${c.es_peligrosa ? 'danger' : 'blue'}`}>
                           {c.es_peligrosa ? '⚠️ Sí (IMO Peligrosa)' : 'No (Estándar)'}
                         </span>
@@ -473,7 +475,7 @@ const TiposCarga: React.FC = () => {
               }}
             >
               <IonIcon icon={eyeOutline} />
-              <span>Ver Ficha Técnica</span>
+              <span>{tr("Ver Ficha Técnica")}</span>
             </button>
             <button
               type="button"
@@ -484,7 +486,7 @@ const TiposCarga: React.FC = () => {
               }}
             >
               <IonIcon icon={createOutline} />
-              <span>Editar Carga</span>
+              <span>{tr("Editar Carga")}</span>
             </button>
             <button
               type="button"
@@ -495,7 +497,7 @@ const TiposCarga: React.FC = () => {
               }}
             >
               <IonIcon icon={trashOutline} />
-              <span>Eliminar</span>
+              <span>{tr("Eliminar")}</span>
             </button>
           </div>
         </IonPopover>
@@ -515,7 +517,7 @@ const TiposCarga: React.FC = () => {
                   <IonIcon icon={cubeOutline} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>Ficha de Clasificación</div>
+                  <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>{tr("Ficha de Clasificación")}</div>
                   <h2 style={{ margin: '2px 0 0 0', fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>{selectedCarga?.nombre}</h2>
                 </div>
               </div>
@@ -528,19 +530,19 @@ const TiposCarga: React.FC = () => {
               <div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '20px' }}>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Código Técnico</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Código Técnico")}</div>
                     <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0c66e4' }}>{selectedCarga.codigo}</div>
                   </div>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Unidad de Medida</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Unidad de Medida")}</div>
                     <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>{selectedCarga.unidad_medida}</div>
                   </div>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Factor Estiba</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Factor Estiba")}</div>
                     <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>{selectedCarga.factor_estiba}</div>
                   </div>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Estado</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Estado")}</div>
                     <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#059669' }}>{selectedCarga.estado}</div>
                   </div>
                 </div>
@@ -548,21 +550,18 @@ const TiposCarga: React.FC = () => {
                 <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '24px' }}>
                   <IonIcon icon={shieldCheckmarkOutline} style={{ fontSize: '24px', color: '#0c66e4' }} />
                   <div>
-                    <div style={{ fontSize: '0.72rem', color: '#0c66e4', fontWeight: 700, textTransform: 'uppercase' }}>Clasificación Oficial SIO / ENAPU</div>
+                    <div style={{ fontSize: '0.72rem', color: '#0c66e4', fontWeight: 700, textTransform: 'uppercase' }}>{tr("Clasificación Oficial SIO / ENAPU")}</div>
                     <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Regulación Portuaria Vigente &bull; ID #{selectedCarga.id}</div>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                   <IonButton fill="outline" color="danger" onClick={() => handleDeleteCarga(selectedCarga.id)} style={{ '--border-radius': '8px' }}>
-                    <IonIcon slot="start" icon={trashOutline} /> Eliminar
-                  </IonButton>
+                    <IonIcon slot="start" icon={trashOutline} /> {tr("Eliminar")} </IonButton>
                   <IonButton fill="outline" color="primary" onClick={() => abrirEditar(selectedCarga)} style={{ '--border-radius': '8px' }}>
-                    <IonIcon slot="start" icon={createOutline} /> Editar
-                  </IonButton>
+                    <IonIcon slot="start" icon={createOutline} /> {tr("Editar")} </IonButton>
                   <IonButton color="primary" style={{ '--border-radius': '8px' }} onClick={() => setShowDetailModal(false)}>
-                    Cerrar
-                  </IonButton>
+                    {tr("Cerrar")} </IonButton>
                 </div>
               </div>
             )}
@@ -584,8 +583,8 @@ const TiposCarga: React.FC = () => {
                   <IonIcon icon={addOutline} />
                 </div>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>Nuevo Tipo de Carga</h2>
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Incorporar categoría al catálogo oficial de manipuleo</span>
+                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>{tr("Nuevo Tipo de Carga")}</h2>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>{tr("Incorporar categoría al catálogo oficial de manipuleo")}</span>
                 </div>
               </div>
               <IonButton fill="clear" color="medium" onClick={() => setShowCreateModal(false)}>
@@ -596,7 +595,7 @@ const TiposCarga: React.FC = () => {
             <form onSubmit={handleCreateCarga}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Nombre / Descripción de la Carga</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Nombre / Descripción de la Carga")}</label>
                   <IonInput
                     value={formData.nombre}
                     placeholder="Ej. Carga Refrigerada (Reefer Containers)"
@@ -608,7 +607,7 @@ const TiposCarga: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Código / Categoría</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Código / Categoría")}</label>
                     <IonSelect
                       value={formData.codigo}
                       onIonChange={(e) => setFormData({ ...formData, codigo: e.detail.value })}
@@ -624,24 +623,24 @@ const TiposCarga: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Unidad de Medida</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Unidad de Medida")}</label>
                     <IonSelect
                       value={formData.unidad_medida}
                       onIonChange={(e) => setFormData({ ...formData, unidad_medida: e.detail.value })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     >
-                      <IonSelectOption value="Tonelada Métrica (TM)">Tonelada Métrica (TM)</IonSelectOption>
-                      <IonSelectOption value="TEU / Unidad">TEU / Unidad</IonSelectOption>
-                      <IonSelectOption value="Barriles / TM">Barriles / TM</IonSelectOption>
-                      <IonSelectOption value="Bultos / Pallets">Bultos / Pallets</IonSelectOption>
-                      <IonSelectOption value="Unidad Rodante">Unidad Rodante</IonSelectOption>
+                      <IonSelectOption value="Tonelada Métrica (TM)">{tr("Tonelada Métrica (TM)")}</IonSelectOption>
+                      <IonSelectOption value="TEU / Unidad">{tr("TEU / Unidad")}</IonSelectOption>
+                      <IonSelectOption value="Barriles / TM">{tr("Barriles / TM")}</IonSelectOption>
+                      <IonSelectOption value="Bultos / Pallets">{tr("Bultos / Pallets")}</IonSelectOption>
+                      <IonSelectOption value="Unidad Rodante">{tr("Unidad Rodante")}</IonSelectOption>
                     </IonSelect>
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Factor de Estiba</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Factor de Estiba")}</label>
                     <IonInput
                       value={formData.factor_estiba}
                       placeholder="Ej. 1.25"
@@ -652,38 +651,36 @@ const TiposCarga: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Estado</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Estado")}</label>
                     <IonSelect
                       value={formData.estado}
                       onIonChange={(e) => setFormData({ ...formData, estado: e.detail.value })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     >
-                      <IonSelectOption value="Activo">Activo</IonSelectOption>
-                      <IonSelectOption value="En Homologación">En Homologación</IonSelectOption>
-                      <IonSelectOption value="Inactivo">Inactivo</IonSelectOption>
+                      <IonSelectOption value="Activo">{tr("Activo")}</IonSelectOption>
+                      <IonSelectOption value="En Homologación">{tr("En Homologación")}</IonSelectOption>
+                      <IonSelectOption value="Inactivo">{tr("Inactivo")}</IonSelectOption>
                     </IonSelect>
                   </div>
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Carga Peligrosa (Código IMO)</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Carga Peligrosa (Código IMO)")}</label>
                   <IonSelect
                     value={formData.es_peligrosa ? 'si' : 'no'}
                     onIonChange={(e) => setFormData({ ...formData, es_peligrosa: e.detail.value === 'si' })}
                     style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                   >
-                    <IonSelectOption value="no">No - Carga Estándar / Segura</IonSelectOption>
-                    <IonSelectOption value="si">Sí - Mercancía Peligrosa IMO</IonSelectOption>
+                    <IonSelectOption value="no">{tr("No - Carga Estándar / Segura")}</IonSelectOption>
+                    <IonSelectOption value="si">{tr("Sí - Mercancía Peligrosa IMO")}</IonSelectOption>
                   </IonSelect>
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
                   <IonButton fill="outline" color="medium" onClick={() => setShowCreateModal(false)} style={{ '--border-radius': '8px' }}>
-                    Cancelar
-                  </IonButton>
+                    {tr("Cancelar")} </IonButton>
                   <IonButton type="submit" color="primary" style={{ '--border-radius': '8px', fontWeight: 600 }}>
-                    <IonIcon slot="start" icon={saveOutline} /> Guardar Tipo de Carga
-                  </IonButton>
+                    <IonIcon slot="start" icon={saveOutline} /> {tr("Guardar Tipo de Carga")} </IonButton>
                 </div>
               </div>
             </form>
@@ -705,8 +702,8 @@ const TiposCarga: React.FC = () => {
                   <IonIcon icon={createOutline} />
                 </div>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>Editar Tipo de Carga</h2>
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Modificar especificaciones oficiales #{editFormData.id}</span>
+                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>{tr("Editar Tipo de Carga")}</h2>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>{tr("Modificar especificaciones oficiales #")}{editFormData.id}</span>
                 </div>
               </div>
               <IonButton fill="clear" color="medium" onClick={() => setShowEditModal(false)}>
@@ -717,7 +714,7 @@ const TiposCarga: React.FC = () => {
             <form onSubmit={handleUpdateCarga}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Nombre / Descripción</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Nombre / Descripción")}</label>
                   <IonInput
                     value={editFormData.nombre}
                     onIonInput={(e) => setEditFormData({ ...editFormData, nombre: e.detail.value! })}
@@ -728,7 +725,7 @@ const TiposCarga: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Código / Categoría</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Código / Categoría")}</label>
                     <IonSelect
                       value={editFormData.codigo}
                       onIonChange={(e) => setEditFormData({ ...editFormData, codigo: e.detail.value })}
@@ -744,24 +741,24 @@ const TiposCarga: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Unidad de Medida</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Unidad de Medida")}</label>
                     <IonSelect
                       value={editFormData.unidad_medida}
                       onIonChange={(e) => setEditFormData({ ...editFormData, unidad_medida: e.detail.value })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     >
-                      <IonSelectOption value="Tonelada Métrica (TM)">Tonelada Métrica (TM)</IonSelectOption>
-                      <IonSelectOption value="TEU / Unidad">TEU / Unidad</IonSelectOption>
-                      <IonSelectOption value="Barriles / TM">Barriles / TM</IonSelectOption>
-                      <IonSelectOption value="Bultos / Pallets">Bultos / Pallets</IonSelectOption>
-                      <IonSelectOption value="Unidad Rodante">Unidad Rodante</IonSelectOption>
+                      <IonSelectOption value="Tonelada Métrica (TM)">{tr("Tonelada Métrica (TM)")}</IonSelectOption>
+                      <IonSelectOption value="TEU / Unidad">{tr("TEU / Unidad")}</IonSelectOption>
+                      <IonSelectOption value="Barriles / TM">{tr("Barriles / TM")}</IonSelectOption>
+                      <IonSelectOption value="Bultos / Pallets">{tr("Bultos / Pallets")}</IonSelectOption>
+                      <IonSelectOption value="Unidad Rodante">{tr("Unidad Rodante")}</IonSelectOption>
                     </IonSelect>
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Factor de Estiba</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Factor de Estiba")}</label>
                     <IonInput
                       value={editFormData.factor_estiba}
                       onIonInput={(e) => setEditFormData({ ...editFormData, factor_estiba: e.detail.value! })}
@@ -771,26 +768,24 @@ const TiposCarga: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Estado</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Estado")}</label>
                     <IonSelect
                       value={editFormData.estado}
                       onIonChange={(e) => setEditFormData({ ...editFormData, estado: e.detail.value })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     >
-                      <IonSelectOption value="Activo">Activo</IonSelectOption>
-                      <IonSelectOption value="En Homologación">En Homologación</IonSelectOption>
-                      <IonSelectOption value="Inactivo">Inactivo</IonSelectOption>
+                      <IonSelectOption value="Activo">{tr("Activo")}</IonSelectOption>
+                      <IonSelectOption value="En Homologación">{tr("En Homologación")}</IonSelectOption>
+                      <IonSelectOption value="Inactivo">{tr("Inactivo")}</IonSelectOption>
                     </IonSelect>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
                   <IonButton fill="outline" color="medium" onClick={() => setShowEditModal(false)} style={{ '--border-radius': '8px' }}>
-                    Cancelar
-                  </IonButton>
+                    {tr("Cancelar")} </IonButton>
                   <IonButton type="submit" color="primary" style={{ '--border-radius': '8px', fontWeight: 600 }}>
-                    <IonIcon slot="start" icon={saveOutline} /> Guardar Cambios
-                  </IonButton>
+                    <IonIcon slot="start" icon={saveOutline} /> {tr("Guardar Cambios")} </IonButton>
                 </div>
               </div>
             </form>

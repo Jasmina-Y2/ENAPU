@@ -39,6 +39,7 @@ import {
   eyeOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
+import { useLanguage } from '../context/LanguageContext';
 import './EstadosOperacion.css';
 
 export interface EstadoOperacion {
@@ -59,6 +60,7 @@ const estadosDemoIniciales: EstadoOperacion[] = [
 ];
 
 const EstadosOperacion: React.FC = () => {
+  const { t, tr } = useLanguage();
   const [estados, setEstados] = useState<EstadoOperacion[]>(estadosDemoIniciales);
   const [loading, setLoading] = useState<boolean>(false);
   const [savingEstado, setSavingEstado] = useState<boolean>(false);
@@ -242,7 +244,7 @@ const EstadosOperacion: React.FC = () => {
     e.preventDefault();
     if (savingEstado) return;
     if (!formData.nombre.trim()) {
-      notificar('Por favor ingrese el nombre de la fase');
+      notificar(tr("Por favor ingrese el nombre de la fase"));
       return;
     }
 
@@ -319,7 +321,7 @@ const EstadosOperacion: React.FC = () => {
   const handleUpdateEstado = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editFormData.nombre.trim()) {
-      notificar('El nombre de la fase es obligatorio');
+      notificar(tr("El nombre de la fase es obligatorio"));
       return;
     }
 
@@ -355,11 +357,11 @@ const EstadosOperacion: React.FC = () => {
         method: 'DELETE',
       });
       setEstados(estados.filter((e) => e.id !== id));
-      notificar('Fase operativa eliminada correctamente');
+      notificar(tr("Fase operativa eliminada correctamente"));
       setShowDetailModal(false);
     } catch {
       setEstados(estados.filter((e) => e.id !== id));
-      notificar('Fase eliminada');
+      notificar(tr("Fase eliminada"));
       setShowDetailModal(false);
     }
   };
@@ -382,13 +384,13 @@ const EstadosOperacion: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Estados de Operación</IonTitle>
+          <IonTitle>{t('Estados de Operación', 'Operation Statuses')}</IonTitle>
           <IonButtons slot="end">
             <button
               type="button"
               className="estados-header-add-btn"
               onClick={() => setShowCreateModal(true)}
-              title="Registrar nueva fase operativa"
+              title={tr("Registrar nueva fase operativa")}
             >
               <IonIcon icon={addOutline} />
             </button>
@@ -402,13 +404,13 @@ const EstadosOperacion: React.FC = () => {
           {loading ? (
             <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
               <IonSpinner name="crescent" color="primary" />
-              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>Cargando fases de operación...</p>
+              <p style={{ marginTop: '10px', fontSize: '0.9rem' }}>{tr("Cargando fases de operación...")}</p>
             </div>
           ) : estados.length === 0 ? (
             <div className="estados-empty-state">
               <IonIcon icon={listOutline} className="estados-empty-icon" />
-              <h3>No se encontraron fases de operación</h3>
-              <p>El catálogo se encuentra vacío.</p>
+              <h3>{tr("No se encontraron fases de operación")}</h3>
+              <p>{tr("El catálogo se encuentra vacío.")}</p>
             </div>
           ) : (
             <div className="estados-grid">
@@ -419,7 +421,7 @@ const EstadosOperacion: React.FC = () => {
                     className="estado-ios-card"
                     key={e.id}
                     onClick={() => abrirDetalle(e)}
-                    title="Toca para ver ficha técnica detallada"
+                    title={tr("Toca para ver ficha técnica detallada")}
                   >
                     {/* Banner con Color de fondo distintivo de la fase */}
                     <div
@@ -435,7 +437,7 @@ const EstadosOperacion: React.FC = () => {
                         type="button"
                         className="estado-card-dots-btn"
                         onClick={(evt) => abrirMenuOpciones(evt, e)}
-                        title="Opciones: Ver Ficha, Editar, Eliminar"
+                        title={tr("Opciones: Ver Ficha, Editar, Eliminar")}
                       >
                         <IonIcon icon={ellipsisVertical} />
                       </button>
@@ -444,34 +446,34 @@ const EstadosOperacion: React.FC = () => {
                     {/* Tabla de detalles estilo iOS exacto a la imagen */}
                     <div className="estado-ios-table">
                       <div className="estado-ios-row">
-                        <span className="estado-ios-label">Fase Operativa</span>
+                        <span className="estado-ios-label">{tr("Fase Operativa")}</span>
                         <span className="estado-ios-value blue">{e.nombre}</span>
                       </div>
 
                       <div className="estado-ios-row">
-                        <span className="estado-ios-label">Código Técnico</span>
+                        <span className="estado-ios-label">{tr("Código Técnico")}</span>
                         <span className="estado-ios-value">{e.codigo}</span>
                       </div>
 
                       <div className="estado-ios-row">
-                        <span className="estado-ios-label">Secuencia Operativa</span>
-                        <span className="estado-ios-value blue">Paso {e.orden} de {estados.length}</span>
+                        <span className="estado-ios-label">{tr("Secuencia Operativa")}</span>
+                        <span className="estado-ios-value blue">{tr("Paso")} {e.orden} de {estados.length}</span>
                       </div>
 
                       <div className="estado-ios-row">
-                        <span className="estado-ios-label">Estado</span>
+                        <span className="estado-ios-label">{tr("Estado")}</span>
                         <span className={`estado-ios-value ${e.estado === 'Activo' ? 'green' : 'gray'}`}>
                           {e.estado}
                         </span>
                       </div>
 
                       <div className="estado-ios-row">
-                        <span className="estado-ios-label">Descripción</span>
+                        <span className="estado-ios-label">{tr("Descripción")}</span>
                         <span className="estado-ios-value">{e.descripcion}</span>
                       </div>
 
                       <div className="estado-ios-row">
-                        <span className="estado-ios-label">Regulación / Sistema</span>
+                        <span className="estado-ios-label">{tr("Regulación / Sistema")}</span>
                         <span className="estado-ios-value blue">SIO / ENAPU Oficial</span>
                       </div>
                     </div>
@@ -500,7 +502,7 @@ const EstadosOperacion: React.FC = () => {
               }}
             >
               <IonIcon icon={eyeOutline} />
-              <span>Ver Ficha Técnica</span>
+              <span>{tr("Ver Ficha Técnica")}</span>
             </button>
             <button
               type="button"
@@ -511,7 +513,7 @@ const EstadosOperacion: React.FC = () => {
               }}
             >
               <IonIcon icon={createOutline} />
-              <span>Editar Fase</span>
+              <span>{tr("Editar Fase")}</span>
             </button>
             <button
               type="button"
@@ -522,7 +524,7 @@ const EstadosOperacion: React.FC = () => {
               }}
             >
               <IonIcon icon={trashOutline} />
-              <span>Eliminar</span>
+              <span>{tr("Eliminar")}</span>
             </button>
           </div>
         </IonPopover>
@@ -542,7 +544,7 @@ const EstadosOperacion: React.FC = () => {
                   <IonIcon icon={listOutline} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>Ficha de Fase Operativa</div>
+                  <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>{tr("Ficha de Fase Operativa")}</div>
                   <h2 style={{ margin: '2px 0 0 0', fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>{selectedEstado?.nombre}</h2>
                 </div>
               </div>
@@ -555,42 +557,39 @@ const EstadosOperacion: React.FC = () => {
               <div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '20px' }}>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Código Fase</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Código Fase")}</div>
                     <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0c66e4' }}>{selectedEstado.codigo}</div>
                   </div>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Secuencia / Orden</div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>Paso #{selectedEstado.orden}</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Secuencia / Orden")}</div>
+                    <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>{tr("Paso #")}{selectedEstado.orden}</div>
                   </div>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Estado</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Estado")}</div>
                     <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#059669' }}>{selectedEstado.estado}</div>
                   </div>
                 </div>
 
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px', marginBottom: '20px' }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Descripción Operativa</div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Descripción Operativa")}</div>
                   <div style={{ fontSize: '0.95rem', color: '#1e293b' }}>{selectedEstado.descripcion}</div>
                 </div>
 
                 <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '24px' }}>
                   <IonIcon icon={shieldCheckmarkOutline} style={{ fontSize: '24px', color: '#0c66e4' }} />
                   <div>
-                    <div style={{ fontSize: '0.72rem', color: '#0c66e4', fontWeight: 700, textTransform: 'uppercase' }}>Sistema de Información Operativo SIO</div>
+                    <div style={{ fontSize: '0.72rem', color: '#0c66e4', fontWeight: 700, textTransform: 'uppercase' }}>{tr("Sistema de Información Operativo SIO")}</div>
                     <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>Trazabilidad Cronológica Oficial &bull; ID #{selectedEstado.id}</div>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                   <IonButton fill="outline" color="danger" onClick={() => handleDeleteEstado(selectedEstado.id)} style={{ '--border-radius': '8px' }}>
-                    <IonIcon slot="start" icon={trashOutline} /> Eliminar
-                  </IonButton>
+                    <IonIcon slot="start" icon={trashOutline} /> {tr("Eliminar")} </IonButton>
                   <IonButton fill="outline" color="primary" onClick={() => abrirEditar(selectedEstado)} style={{ '--border-radius': '8px' }}>
-                    <IonIcon slot="start" icon={createOutline} /> Editar
-                  </IonButton>
+                    <IonIcon slot="start" icon={createOutline} /> {tr("Editar")} </IonButton>
                   <IonButton color="primary" style={{ '--border-radius': '8px' }} onClick={() => setShowDetailModal(false)}>
-                    Cerrar
-                  </IonButton>
+                    {tr("Cerrar")} </IonButton>
                 </div>
               </div>
             )}
@@ -612,8 +611,8 @@ const EstadosOperacion: React.FC = () => {
                   <IonIcon icon={addOutline} />
                 </div>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>Nueva Fase Operativa</h2>
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Registrar etapa en el ciclo de maniobras del buque</span>
+                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>{tr("Nueva Fase Operativa")}</h2>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>{tr("Registrar etapa en el ciclo de maniobras del buque")}</span>
                 </div>
               </div>
               <IonButton fill="clear" color="medium" onClick={() => setShowCreateModal(false)}>
@@ -624,7 +623,7 @@ const EstadosOperacion: React.FC = () => {
             <form onSubmit={handleCreateEstado}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Nombre de la Fase</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Nombre de la Fase")}</label>
                   <IonInput
                     value={formData.nombre}
                     placeholder="Ej. Inspección de Sanidad y Aduana"
@@ -636,7 +635,7 @@ const EstadosOperacion: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Código Mnemónico</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Código Mnemónico")}</label>
                     <IonInput
                       value={formData.codigo}
                       placeholder="Ej. INSP"
@@ -647,7 +646,7 @@ const EstadosOperacion: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Orden Secuencial</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Orden Secuencial")}</label>
                     <IonInput
                       type="number"
                       value={formData.orden}
@@ -659,10 +658,10 @@ const EstadosOperacion: React.FC = () => {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Descripción de la Maniobra</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Descripción de la Maniobra")}</label>
                   <IonInput
                     value={formData.descripcion}
-                    placeholder="Detalle de las acciones realizadas durante esta fase"
+                    placeholder={tr("Detalle de las acciones realizadas durante esta fase")}
                     onIonInput={(e) => setFormData({ ...formData, descripcion: e.detail.value! })}
                     style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     required
@@ -670,21 +669,20 @@ const EstadosOperacion: React.FC = () => {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Estado</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Estado")}</label>
                   <IonSelect
                     value={formData.estado}
                     onIonChange={(e) => setFormData({ ...formData, estado: e.detail.value })}
                     style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                   >
-                    <IonSelectOption value="Activo">Activo - En Uso</IonSelectOption>
-                    <IonSelectOption value="Inactivo">Inactivo - Archivado</IonSelectOption>
+                    <IonSelectOption value="Activo">{tr("Activo - En Uso")}</IonSelectOption>
+                    <IonSelectOption value="Inactivo">{tr("Inactivo - Archivado")}</IonSelectOption>
                   </IonSelect>
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
                   <IonButton fill="outline" color="medium" onClick={() => setShowCreateModal(false)} style={{ '--border-radius': '8px' }}>
-                    Cancelar
-                  </IonButton>
+                    {tr("Cancelar")} </IonButton>
                   <IonButton type="submit" color="primary" disabled={savingEstado} style={{ '--border-radius': '8px', fontWeight: 600 }}>
                     <IonIcon slot="start" icon={saveOutline} /> {savingEstado ? 'Guardando...' : 'Guardar Fase'}
                   </IonButton>
@@ -709,8 +707,8 @@ const EstadosOperacion: React.FC = () => {
                   <IonIcon icon={createOutline} />
                 </div>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>Editar Fase Operativa</h2>
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Actualizar parámetros de la fase #{editFormData.id}</span>
+                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>{tr("Editar Fase Operativa")}</h2>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>{tr("Actualizar parámetros de la fase #")}{editFormData.id}</span>
                 </div>
               </div>
               <IonButton fill="clear" color="medium" onClick={() => setShowEditModal(false)}>
@@ -721,7 +719,7 @@ const EstadosOperacion: React.FC = () => {
             <form onSubmit={handleUpdateEstado}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Nombre de la Fase</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Nombre de la Fase")}</label>
                   <IonInput
                     value={editFormData.nombre}
                     onIonInput={(e) => setEditFormData({ ...editFormData, nombre: e.detail.value! })}
@@ -732,7 +730,7 @@ const EstadosOperacion: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Código Mnemónico</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Código Mnemónico")}</label>
                     <IonInput
                       value={editFormData.codigo}
                       onIonInput={(e) => setEditFormData({ ...editFormData, codigo: e.detail.value!.toUpperCase() })}
@@ -742,7 +740,7 @@ const EstadosOperacion: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Orden Secuencial</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Orden Secuencial")}</label>
                     <IonInput
                       type="number"
                       value={editFormData.orden}
@@ -754,7 +752,7 @@ const EstadosOperacion: React.FC = () => {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Descripción</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Descripción")}</label>
                   <IonInput
                     value={editFormData.descripcion}
                     onIonInput={(e) => setEditFormData({ ...editFormData, descripcion: e.detail.value! })}
@@ -764,24 +762,22 @@ const EstadosOperacion: React.FC = () => {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Estado</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Estado")}</label>
                   <IonSelect
                     value={editFormData.estado}
                     onIonChange={(e) => setEditFormData({ ...editFormData, estado: e.detail.value })}
                     style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                   >
-                    <IonSelectOption value="Activo">Activo - En Uso</IonSelectOption>
-                    <IonSelectOption value="Inactivo">Inactivo - Archivado</IonSelectOption>
+                    <IonSelectOption value="Activo">{tr("Activo - En Uso")}</IonSelectOption>
+                    <IonSelectOption value="Inactivo">{tr("Inactivo - Archivado")}</IonSelectOption>
                   </IonSelect>
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
                   <IonButton fill="outline" color="medium" onClick={() => setShowEditModal(false)} style={{ '--border-radius': '8px' }}>
-                    Cancelar
-                  </IonButton>
+                    {tr("Cancelar")} </IonButton>
                   <IonButton type="submit" color="primary" style={{ '--border-radius': '8px', fontWeight: 600 }}>
-                    <IonIcon slot="start" icon={saveOutline} /> Guardar Cambios
-                  </IonButton>
+                    <IonIcon slot="start" icon={saveOutline} /> {tr("Guardar Cambios")} </IonButton>
                 </div>
               </div>
             </form>

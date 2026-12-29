@@ -34,6 +34,7 @@ import {
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { NotificacionLlegada, useFleet } from '../context/FleetContext';
 
 export interface NotificacionLogItem {
@@ -101,6 +102,7 @@ const formatLogShortDate = (iso?: string): string => {
 
 const SolicitudesFlota: React.FC = () => {
   const { user } = useAuth();
+  const { t, tr } = useLanguage();
   const location = useLocation();
   const { getLlegadasEmpresa, marcarLlegadaLeida } = useFleet();
 
@@ -221,13 +223,13 @@ const SolicitudesFlota: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Notificaciones</IonTitle>
+          <IonTitle>{t('Notificaciones', 'Notifications')}</IonTitle>
           <IonButtons slot="end">
             {activeTab === 'log' && unreadLogCount > 0 && (
               <button
                 type="button"
                 onClick={() => void marcarTodasLogsLeidas()}
-                title="Marcar todas como leídas"
+                title={tr("Marcar todas como leídas")}
                 style={{
                   background: 'transparent',
                   border: 'none',
@@ -246,7 +248,7 @@ const SolicitudesFlota: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void cargarNotificacionesLog()}
-                title="Actualizar"
+                title={tr("Actualizar")}
                 style={{
                   background: 'transparent',
                   border: 'none',
@@ -275,10 +277,10 @@ const SolicitudesFlota: React.FC = () => {
                 style={{ '--background': '#e2e8f0', borderRadius: '10px' } as React.CSSProperties}
               >
                 <IonSegmentButton value="log">
-                  <IonLabel>Movimientos ({logItems.length})</IonLabel>
+                  <IonLabel>{tr("Movimientos (")}{logItems.length})</IonLabel>
                 </IonSegmentButton>
                 <IonSegmentButton value="arribos">
-                  <IonLabel>Arribos ({llegadas.length})</IonLabel>
+                  <IonLabel>{tr("Arribos (")}{llegadas.length})</IonLabel>
                 </IonSegmentButton>
               </IonSegment>
             </div>
@@ -291,7 +293,7 @@ const SolicitudesFlota: React.FC = () => {
                   <IonSearchbar
                     value={logSearch}
                     onIonInput={(e) => setLogSearch(e.detail.value || '')}
-                    placeholder="Buscar movimiento, usuario o módulo..."
+                    placeholder={tr("Buscar movimiento, usuario o módulo...")}
                     style={{ '--background': '#ffffff', '--border-radius': '10px', padding: 0 } as React.CSSProperties}
                   />
                 </div>
@@ -320,7 +322,7 @@ const SolicitudesFlota: React.FC = () => {
                     interface="popover"
                     value={accionFilter}
                     onIonChange={(e) => setAccionFilter(e.detail.value || 'TODOS')}
-                    aria-label="Filtrar por acción"
+                    aria-label={tr("Filtrar por acción")}
                     style={{
                       fontSize: '0.8rem',
                       fontWeight: 700,
@@ -330,10 +332,10 @@ const SolicitudesFlota: React.FC = () => {
                       minHeight: '36px',
                     } as React.CSSProperties}
                   >
-                    <IonSelectOption value="TODOS">Todos</IonSelectOption>
-                    <IonSelectOption value="CREAR">Creaciones</IonSelectOption>
-                    <IonSelectOption value="EDITAR">Ediciones</IonSelectOption>
-                    <IonSelectOption value="ELIMINAR">Eliminaciones</IonSelectOption>
+                    <IonSelectOption value="TODOS">{tr("Todos")}</IonSelectOption>
+                    <IonSelectOption value="CREAR">{tr("Creaciones")}</IonSelectOption>
+                    <IonSelectOption value="EDITAR">{tr("Ediciones")}</IonSelectOption>
+                    <IonSelectOption value="ELIMINAR">{tr("Eliminaciones")}</IonSelectOption>
                   </IonSelect>
                 </div>
               </div>
@@ -354,8 +356,7 @@ const SolicitudesFlota: React.FC = () => {
                     fontSize: '0.86rem',
                   }}
                 >
-                  Sin movimientos registrados todavía.
-                </div>
+                  {tr("Sin movimientos registrados todavía.")} </div>
               ) : (
                 <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', overflow: 'hidden' }}>
                   {filteredLogs.map((log, idx) => {
@@ -444,17 +445,17 @@ const SolicitudesFlota: React.FC = () => {
                   style={{ '--background': '#e2e8f0', borderRadius: '10px', flex: 1 } as React.CSSProperties}
                 >
                   <IonSegmentButton value="todas">
-                    <IonLabel>Todas ({llegadas.length})</IonLabel>
+                    <IonLabel>{tr("Todas (")}{llegadas.length})</IonLabel>
                   </IonSegmentButton>
                   <IonSegmentButton value="no_leidas">
-                    <IonLabel>Sin leer ({unreadCount})</IonLabel>
+                    <IonLabel>{tr("Sin leer (")}{unreadCount})</IonLabel>
                   </IonSegmentButton>
                 </IonSegment>
                 {unreadCount > 0 && (
                   <button
                     type="button"
                     onClick={marcarTodasLeidas}
-                    title="Marcar todas leídas"
+                    title={tr("Marcar todas leídas")}
                     style={{
                       padding: '8px 10px',
                       borderRadius: '9px',
@@ -561,8 +562,7 @@ const SolicitudesFlota: React.FC = () => {
                           cursor: 'pointer',
                         }}
                       >
-                        Ver Recorrido
-                      </button>
+                        {tr("Ver Recorrido")} </button>
                     </div>
                   ))}
                 </div>
@@ -601,7 +601,7 @@ const SolicitudesFlota: React.FC = () => {
                     type="button"
                     onClick={() => setSelectedLog(null)}
                     style={{ width: '32px', height: '32px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#f8fafc', color: '#475569', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-                    aria-label="Cerrar"
+                    aria-label={tr("Cerrar")}
                   >
                     <IonIcon icon={closeOutline} style={{ fontSize: '18px' }} />
                   </button>
@@ -615,13 +615,13 @@ const SolicitudesFlota: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 12px' }}>
-                    <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Usuario</div>
+                    <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{tr("Usuario")}</div>
                     <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>
                       {selectedLog.usuario_nombre || 'Sistema'}
                     </div>
                   </div>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 12px' }}>
-                    <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Fecha</div>
+                    <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{tr("Fecha")}</div>
                     <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>
                       {formatLogShortDate(selectedLog.fecha_registro)}
                     </div>
@@ -663,7 +663,7 @@ const SolicitudesFlota: React.FC = () => {
                   </div>
                   <div>
                     <h2 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 700, color: '#0f172a' }}>
-                      Recorrido de {selectedLlegada.flotaNombre}
+                      {tr("Recorrido de")} {selectedLlegada.flotaNombre}
                     </h2>
                     <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
                       {selectedLlegada.naveNombre} ({selectedLlegada.imo}) &bull; {selectedLlegada.puertoDestino}
@@ -673,7 +673,7 @@ const SolicitudesFlota: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedLlegada(null)}
-                  aria-label="Cerrar"
+                  aria-label={tr("Cerrar")}
                   style={{
                     width: '34px',
                     height: '34px',

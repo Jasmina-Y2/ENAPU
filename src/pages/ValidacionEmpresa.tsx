@@ -24,6 +24,7 @@ import {
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 import { useAuth, VerificacionDoc, VerificacionDocItem } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import PdfViewer from '../components/PdfViewer';
 import {
   dataUrlToBlobUrl,
@@ -94,6 +95,7 @@ const compressImageFile = (file: File, maxSize = 1280, quality = 0.82): Promise<
   });
 
 const ValidacionEmpresa: React.FC = () => {
+  const { t, tr } = useLanguage();
   const {
     user,
     submitVerificationDocument,
@@ -192,7 +194,7 @@ const ValidacionEmpresa: React.FC = () => {
       rawData = await loadVerificationFileData(user.id_usuario);
     }
     if (!rawData) {
-      notificar('No se encontró la vista previa del documento en este navegador.');
+      notificar(tr("No se encontró la vista previa del documento en este navegador."));
       return;
     }
 
@@ -219,7 +221,7 @@ const ValidacionEmpresa: React.FC = () => {
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      notificar('El documento debe ser menor a 10MB');
+      notificar(tr("El documento debe ser menor a 10MB"));
       return;
     }
 
@@ -294,7 +296,7 @@ const ValidacionEmpresa: React.FC = () => {
       submitVerificationDocument(updatedDoc);
       notificar(`"${file.name}" adjuntado correctamente.`);
     } catch {
-      notificar('No se pudo adjuntar el documento');
+      notificar(tr("No se pudo adjuntar el documento"));
     } finally {
       setUploadingSlot(null);
     }
@@ -302,7 +304,7 @@ const ValidacionEmpresa: React.FC = () => {
 
   const handleEnviarSolicitud = async () => {
     if (!fichaRucDoc || !vigenciaDoc || !dniRepDoc) {
-      notificar('Debes subir los 3 documentos: Ficha RUC, Vigencia de Poder y DNI del Representante Legal');
+      notificar(tr("Debes subir los 3 documentos: Ficha RUC, Vigencia de Poder y DNI del Representante Legal"));
       return;
     }
 
@@ -418,7 +420,7 @@ const ValidacionEmpresa: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Validación de Empresa</IonTitle>
+          <IonTitle>{t('Validación de Empresa', 'Company Verification')}</IonTitle>
         </IonToolbar>
       </IonHeader>
 
@@ -429,7 +431,7 @@ const ValidacionEmpresa: React.FC = () => {
               <div className="pm-card-header" style={{ justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <IonIcon icon={documentTextOutline} />
-                  <span>Validación de Titularidad — Solicitud al Administrador</span>
+                  <span>{tr("Validación de Titularidad — Solicitud al Administrador")}</span>
                 </div>
                 {showResubmitForm && (
                   <button
@@ -438,8 +440,7 @@ const ValidacionEmpresa: React.FC = () => {
                     style={{ padding: '4px 10px', fontSize: '0.78rem' }}
                     onClick={() => setShowResubmitForm(false)}
                   >
-                    Volver al estado
-                  </button>
+                    {tr("Volver al estado")} </button>
                 )}
               </div>
 
@@ -459,8 +460,7 @@ const ValidacionEmpresa: React.FC = () => {
                   <IonIcon icon={alertCircleOutline} style={{ color: '#dc2626', fontSize: '20px', flexShrink: 0, marginTop: '2px' }} />
                   <div>
                     <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#dc2626' }}>
-                      Observación previa del Administrador
-                    </div>
+                      {tr("Observación previa del Administrador")} </div>
                     <div style={{ fontSize: '0.82rem', color: '#991b1b', marginTop: '2px' }}>
                       {user?.verificacion_motivo || 'Corrige y actualiza tus documentos para volver a enviar la solicitud.'}
                     </div>
@@ -470,12 +470,12 @@ const ValidacionEmpresa: React.FC = () => {
 
               <div className="pm-list">
                 <div className="pm-item">
-                  <div className="pm-label">Estado de cuenta</div>
+                  <div className="pm-label">{tr("Estado de cuenta")}</div>
                   <div className="pm-value">
                     {isAccountActivated ? (
-                      <span className="pm-status-text">Activado</span>
+                      <span className="pm-status-text">{tr("Activado")}</span>
                     ) : (
-                      <span className="pm-status-text inactive">Desactivado</span>
+                      <span className="pm-status-text inactive">{tr("Desactivado")}</span>
                     )}
                   </div>
                 </div>
@@ -526,7 +526,7 @@ const ValidacionEmpresa: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openItemPreview(uploaded, slot.title, slot.key)}
-                            title="Ver documento"
+                            title={tr("Ver documento")}
                             style={{
                               width: '32px',
                               height: '32px',
@@ -606,8 +606,7 @@ const ValidacionEmpresa: React.FC = () => {
 
                 <div className="pm-item" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
                   <label className="pm-label" style={{ width: 'auto' }}>
-                    Nota para el Administrador (opcional)
-                  </label>
+                    {tr("Nota para el Administrador (opcional)")} </label>
                   <input
                     type="text"
                     value={empresaComentario}
@@ -630,8 +629,7 @@ const ValidacionEmpresa: React.FC = () => {
                 {solicitudEnviada && (
                   <div className="pm-item" style={{ borderBottom: 'none', paddingBottom: '2px' }}>
                     <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
-                      Al actualizar y reenviar, tu solicitud volverá al Administrador para una nueva aprobación.
-                    </span>
+                      {tr("Al actualizar y reenviar, tu solicitud volverá al Administrador para una nueva aprobación.")} </span>
                   </div>
                 )}
 
@@ -642,8 +640,7 @@ const ValidacionEmpresa: React.FC = () => {
                       className="pm-btn-outline"
                       onClick={() => setShowResubmitForm(false)}
                     >
-                      Cancelar
-                    </button>
+                      {tr("Cancelar")} </button>
                   )}
                   <button
                     type="button"
@@ -713,11 +710,10 @@ const ValidacionEmpresa: React.FC = () => {
                       </div>
                       <div>
                         <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#dc2626' }}>
-                          Solicitud de Validación Rechazada
-                          {user?.verificacion_respuesta_fecha ? ` (${user.verificacion_respuesta_fecha})` : ''}
+                          {tr("Solicitud de Validación Rechazada")} {user?.verificacion_respuesta_fecha ? ` (${user.verificacion_respuesta_fecha})` : ''}
                         </div>
                         <div style={{ fontSize: '0.84rem', color: '#991b1b', marginTop: '4px', lineHeight: 1.45 }}>
-                          <strong>Motivo del Administrador:</strong>{' '}
+                          <strong>{tr("Motivo del Administrador:")}</strong>{' '}
                           {user?.verificacion_motivo ||
                             'Documentación con observaciones. Revisa los archivos adjuntos y vuelve a enviar tu solicitud.'}
                         </div>
@@ -729,8 +725,7 @@ const ValidacionEmpresa: React.FC = () => {
                       className="pm-btn-primary"
                       onClick={openUpdateForm}
                     >
-                      Corregir y Reenviar
-                    </button>
+                      {tr("Corregir y Reenviar")} </button>
                   </div>
                 </div>
               )}
@@ -744,7 +739,7 @@ const ValidacionEmpresa: React.FC = () => {
                   }}
                 >
                   <div style={{ padding: '12px 16px', fontSize: '0.84rem', color: '#0f172a' }}>
-                    <strong style={{ color: '#0c66e4' }}>Nota del Administrador:</strong>{' '}
+                    <strong style={{ color: '#0c66e4' }}>{tr("Nota del Administrador:")}</strong>{' '}
                     {user.verificacion_motivo}
                   </div>
                 </div>
@@ -753,23 +748,23 @@ const ValidacionEmpresa: React.FC = () => {
               <div className="pm-card">
                 <div className="pm-card-header">
                   <IonIcon icon={shieldCheckmarkOutline} />
-                  <span>Estado y Aprobación de la Empresa</span>
+                  <span>{tr("Estado y Aprobación de la Empresa")}</span>
                 </div>
 
                 <div className="pm-list">
                   <div className="pm-item">
-                    <div className="pm-label">Estado de cuenta</div>
+                    <div className="pm-label">{tr("Estado de cuenta")}</div>
                     <div className="pm-value">
                       {isAccountActivated ? (
-                        <span className="pm-status-text">Activado</span>
+                        <span className="pm-status-text">{tr("Activado")}</span>
                       ) : (
-                        <span className="pm-status-text inactive">Desactivado</span>
+                        <span className="pm-status-text inactive">{tr("Desactivado")}</span>
                       )}
                     </div>
                   </div>
 
                   <div className="pm-item">
-                    <div className="pm-label">Empresa</div>
+                    <div className="pm-label">{tr("Empresa")}</div>
                     <div className="pm-value" style={{ fontWeight: 600 }}>
                       {user?.empresa_nombre || user?.razon_social || user?.nombres_apellidos}
                       {user?.ruc ? ` • RUC ${user.ruc}` : ''}
@@ -778,7 +773,7 @@ const ValidacionEmpresa: React.FC = () => {
 
                   {currentDoc?.codigoVerificacionSunarp && (
                     <div className="pm-item">
-                      <div className="pm-label">Partida y SUNARP</div>
+                      <div className="pm-label">{tr("Partida y SUNARP")}</div>
                       <div className="pm-value">{currentDoc.codigoVerificacionSunarp}</div>
                     </div>
                   )}
@@ -861,7 +856,7 @@ const ValidacionEmpresa: React.FC = () => {
                     className="pm-btn-primary"
                     onClick={openUpdateForm}
                   >
-                    {isRejected ? 'Corregir y Reenviar' : 'Actualizar y Reenviar'}
+                    {isRejected ? tr("Corregir y Reenviar") : 'Actualizar y Reenviar'}
                   </button>
                 </div>
               </div>
@@ -870,7 +865,7 @@ const ValidacionEmpresa: React.FC = () => {
                 <div className="pm-card">
                   <div className="pm-card-header">
                     <IonIcon icon={documentTextOutline} />
-                    <span>Documentación Enviada</span>
+                    <span>{tr("Documentación Enviada")}</span>
                   </div>
 
                   <div className="pm-list">
@@ -882,7 +877,7 @@ const ValidacionEmpresa: React.FC = () => {
                               {entry.label}: {entry.item.nombreArchivo}
                             </div>
                             <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
-                              Subido el {entry.item.fechaSubida}
+                              {tr("Subido el")} {entry.item.fechaSubida}
                             </div>
                           </div>
                           <button
@@ -899,8 +894,7 @@ const ValidacionEmpresa: React.FC = () => {
                               cursor: 'pointer',
                             }}
                           >
-                            Ver Documento
-                          </button>
+                            {tr("Ver Documento")} </button>
                         </div>
                       ) : null
                     )}
@@ -924,7 +918,7 @@ const ValidacionEmpresa: React.FC = () => {
                 type="button"
                 className="pm-modal-close-btn"
                 onClick={() => setPreviewModal((prev) => ({ ...prev, open: false }))}
-                title="Cerrar"
+                title={tr("Cerrar")}
               >
                 <IonIcon icon={closeOutline} />
               </button>
@@ -956,16 +950,14 @@ const ValidacionEmpresa: React.FC = () => {
                   className="pm-btn-primary"
                   style={{ textDecoration: 'none' }}
                 >
-                  Descargar
-                </a>
+                  {tr("Descargar")} </a>
               )}
               <button
                 type="button"
                 className="pm-btn-secondary"
                 onClick={() => setPreviewModal((prev) => ({ ...prev, open: false }))}
               >
-                Cerrar
-              </button>
+                {tr("Cerrar")} </button>
             </div>
           </div>
         </IonModal>

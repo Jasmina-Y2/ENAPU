@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { App as CapacitorApp } from '@capacitor/app';
 import jsQR from 'jsqr';
 import {
   IonButtons,
@@ -52,7 +53,8 @@ import {
 } from 'ionicons/icons';
 import { AuthUser, useAuth } from '../context/AuthContext';
 import { useFleet } from '../context/FleetContext';
-import { ENDPOINTS } from '../config/api';
+import { useLanguage } from '../context/LanguageContext';
+import { CULQI_CONFIG, ENDPOINTS } from '../config/api';
 import PdfViewer from '../components/PdfViewer';
 import {
   dataUrlToBlobUrl,
@@ -60,6 +62,27 @@ import {
   loadVerificationFileData,
   loadVerificationSlotData,
 } from '../utils/docStorage';
+import {
+  OfflineOpAction,
+  SyncProgressInfo,
+  applyPendingQueueToOpsList,
+  discardSyncActionById,
+  enqueueOpsSyncAction,
+  fetchWithTimeout,
+  getAutoSyncableQueueCount,
+  getErroredOpIdsSet,
+  getPendingOpIdsSet,
+  isLikelyNetworkError,
+  loadConsumosFromCache,
+  loadOpsOfflineCache,
+  loadOpsSyncQueue,
+  removeTempConsumoFromSyncQueue,
+  removeTempOpFromSyncQueue,
+  retryErroredOpsInQueue,
+  saveConsumosToCache,
+  saveOpsOfflineCache,
+  syncOperacionesOfflineQueue,
+} from '../utils/operacionesOffline';
 import './Operaciones.css';
 
 // Modelos tipados unificados
@@ -107,6 +130,7 @@ interface CatalogoServicio {
   categoria?: string;
   unidad_cobro?: string;
   tarifa_base: number | string;
+  tarifa_pen?: number | string;
 }
 
 interface OperacionConsumo {
@@ -531,25 +555,56 @@ const DEFAULT_ESTADOS: CatalogoEstado[] = [
 const Operaciones: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t, tr } = useLanguage();
   const { user, empresas, registeredAccounts } = useAuth();
   const { naves: fleetNaves, solicitudes: fleetSolicitudes } = useFleet();
 
-  // Catálogos reactivos (naves de base de datos + flotas activas creadas)
-  const [catalogoTerminales, setCatalogoTerminales] = useState<CatalogoTerminal[]>(DEFAULT_TERMINALES);
-  const [catalogoMuelles, setCatalogoMuelles] = useState<CatalogoMuelle[]>([]);
-  const [catalogoNaves, setCatalogoNaves] = useState<CatalogoNave[]>([]);
-  const [loadingNaves, setLoadingNaves] = useState<boolean>(true);
-  const [catalogoClientes, setCatalogoClientes] = useState<CatalogoCliente[]>(DEFAULT_CLIENTES);
-  const [catalogoTiposCarga, setCatalogoTiposCarga] = useState<CatalogoTipoCarga[]>(DEFAULT_TIPOS_CARGA);
-  const [catalogoEstados, setCatalogoEstados] = useState<CatalogoEstado[]>(DEFAULT_ESTADOS);
+  // Catálogos reactivos (con respaldo offline para zonas sin conexión)
+  const initialOfflineCache = useRef(loadOpsOfflineCache()).current;
+  const [catalogoTerminales, setCatalogoTerminales] = useState<CatalogoTerminal[]>(
+    initialOfflineCache?.terminales?.length ? initialOfflineCache.terminales : DEFAULT_TERMINALES
+  );
+  const [catalogoMuelles, setCatalogoMuelles] = useState<CatalogoMuelle[]>(
+    initialOfflineCache?.muelles?.length ? initialOfflineCache.muelles : []
+  );
+  const [catalogoNaves, setCatalogoNaves] = useState<CatalogoNave[]>(
+    initialOfflineCache?.naves?.length ? initialOfflineCache.naves : []
+  );
+  const [loadingNaves, setLoadingNaves] = useState<boolean>(!initialOfflineCache?.operaciones?.length);
+  const [catalogoClientes, setCatalogoClientes] = useState<CatalogoCliente[]>(
+    initialOfflineCache?.clientes?.length ? initialOfflineCache.clientes : DEFAULT_CLIENTES
+  );
+  const [catalogoTiposCarga, setCatalogoTiposCarga] = useState<CatalogoTipoCarga[]>(
+    initialOfflineCache?.tiposCarga?.length ? initialOfflineCache.tiposCarga : DEFAULT_TIPOS_CARGA
+  );
+  const [catalogoEstados, setCatalogoEstados] = useState<CatalogoEstado[]>(
+    initialOfflineCache?.estados?.length ? initialOfflineCache.estados : DEFAULT_ESTADOS
+  );
   const [backendUsuarios, setBackendUsuarios] = useState<AuthUser[]>([]);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const [userMuelleAccess, setUserMuelleAccess] = useState<{
     acceso_sedes: 'TODAS_SEDES' | 'MULTIPLES_SEDES' | 'SOLO_UNA_SEDE';
     id_terminal: number | null;
     sedesAsignadas: number[];
-  } | null>(null);
+  } | null>(() =>
+    initialOfflineCache?.cachedUserId &&
+    user?.id_usuario &&
+    Number(initialOfflineCache.cachedUserId) === Number(user.id_usuario)
+      ? (initialOfflineCache.userMuelleAccess ?? null)
+      : null
+  );
   const [brokenPhotoUrls, setBrokenPhotoUrls] = useState<Record<string, boolean>>({});
+
+  // Estado de conectividad y cola de sincronización offline
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+  const [pendingQueue, setPendingQueue] = useState<OfflineOpAction[]>(() => loadOpsSyncQueue());
+  const [syncingOffline, setSyncingOffline] = useState<boolean>(false);
+  const [syncProgress, setSyncProgress] = useState<SyncProgressInfo | null>(null);
+  const [syncDoneBanner, setSyncDoneBanner] = useState<{ count: number } | null>(null);
+  const isSyncingRef = useRef<boolean>(false);
+  const syncDoneTimerRef = useRef<number | null>(null);
 
   // Escáner QR y búsqueda de nave (solo por nombre o matrícula)
   const [naveQuery, setNaveQuery] = useState<string>('');
@@ -562,8 +617,15 @@ const Operaciones: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animFrameRef = useRef<number | null>(null);
 
-  // Lista principal de operaciones
-  const [operaciones, setOperaciones] = useState<OperacionItem[]>([
+  // Lista principal de operaciones (precargada con caché offline si existe)
+  const [operaciones, setOperaciones] = useState<OperacionItem[]>(() =>
+    initialOfflineCache?.operaciones?.length
+      ? applyPendingQueueToOpsList(
+          initialOfflineCache.operaciones as OperacionItem[],
+          initialOfflineCache.operaciones as OperacionItem[],
+          loadOpsSyncQueue()
+        )
+      : [
     {
       id: 1,
       id_terminal: 1,
@@ -674,7 +736,9 @@ const Operaciones: React.FC = () => {
   const [selectedOp, setSelectedOp] = useState<OperacionItem | null>(null);
   const [showDetailModal, setShowDetailModal] = useState<boolean>(false);
   const [detailTab, setDetailTab] = useState<'datos' | 'consumos'>('datos');
-  const [catalogoServicios, setCatalogoServicios] = useState<CatalogoServicio[]>([]);
+  const [catalogoServicios, setCatalogoServicios] = useState<CatalogoServicio[]>(
+    initialOfflineCache?.servicios?.length ? initialOfflineCache.servicios : []
+  );
   const [detailConsumos, setDetailConsumos] = useState<OperacionConsumo[]>([]);
   const [loadingConsumos, setLoadingConsumos] = useState<boolean>(false);
   const [savingConsumo, setSavingConsumo] = useState<boolean>(false);
@@ -701,6 +765,7 @@ const Operaciones: React.FC = () => {
   const [showFacturarModal, setShowFacturarModal] = useState<boolean>(false);
   const [opToFacturar, setOpToFacturar] = useState<OperacionItem | null>(null);
   const [facturaSerie, setFacturaSerie] = useState<string>('F001-0004925');
+  const [facturaMoneda, setFacturaMoneda] = useState<'USD' | 'PEN'>('USD');
   const [facturaEstadoCobro, setFacturaEstadoCobro] = useState<'Pendiente' | 'Cobrada'>('Pendiente');
 
   // Resolutor local + backend de cuenta/foto de empresa para tarjetas y detalle
@@ -799,40 +864,54 @@ const Operaciones: React.FC = () => {
       catalogoServicios.find((s) =>
         String(s.descripcion || '').toLowerCase().includes('uso de muelle')
       ) || catalogoServicios.find((s) => Number(s.id_servicio) === 1);
+    const usd = srv ? Number(srv.tarifa_base || 45.5) : 45.5;
+    const pen =
+      srv?.tarifa_pen !== undefined && srv?.tarifa_pen !== null && srv?.tarifa_pen !== ''
+        ? Number(srv.tarifa_pen)
+        : Math.round(usd * CULQI_CONFIG.usdToPenRate * 100) / 100;
     return {
       id_servicio: srv ? Number(srv.id_servicio) : 1,
       descripcion: srv?.descripcion || 'Uso de Muelle y Amarradero',
-      tarifaPorHora: srv ? Number(srv.tarifa_base || 45.5) : 45.5,
+      tarifaPorHora: usd,
+      tarifaPorHoraPen: pen,
     };
   };
 
-  const calcularEstadiaYTarifa = (op: OperacionItem) => {
+  const calcularEstadiaYTarifa = (op: OperacionItem, moneda: 'USD' | 'PEN' = facturaMoneda) => {
     let horas = 1;
     if (op.fecha_atraque && op.fecha_zarpe) {
       const tAtraque = new Date(op.fecha_atraque).getTime();
       const tZarpe = new Date(op.fecha_zarpe).getTime();
       if (!isNaN(tAtraque) && !isNaN(tZarpe) && tZarpe > tAtraque) {
-        const diffMs = tZarpe - tAtraque;
-        horas = Math.max(0.5, Math.round((diffMs / (1000 * 60 * 60)) * 10) / 10);
+        horas = Math.max(0.5, Math.round((diffMsOr(tZarpe, tAtraque) / (1000 * 60 * 60)) * 10) / 10);
       }
     } else if (op.fecha_atraque) {
       const tAtraque = new Date(op.fecha_atraque).getTime();
       const tNow = Date.now();
       if (!isNaN(tAtraque) && tNow > tAtraque) {
-        const diffMs = tNow - tAtraque;
-        horas = Math.max(0.5, Math.round((diffMs / (1000 * 60 * 60)) * 10) / 10);
+        horas = Math.max(0.5, Math.round((diffMsOr(tNow, tAtraque) / (1000 * 60 * 60)) * 10) / 10);
       }
     }
 
+    function diffMsOr(a: number, b: number) {
+      return a - b;
+    }
+
     const muelleSrv = getMuelleService();
-    const tarifaPorHora = muelleSrv.tarifaPorHora;
+    const isPen = moneda === 'PEN';
+    const tarifaPorHora = isPen ? muelleSrv.tarifaPorHoraPen : muelleSrv.tarifaPorHora;
     const costoMuelle = Math.round(horas * tarifaPorHora * 100) / 100;
-    const costoExtras = Math.round((Number(op.servicios_total) || 0) * 100) / 100;
+    const extrasUsd = Math.round((Number(op.servicios_total) || 0) * 100) / 100;
+    const costoExtras = isPen
+      ? Math.round(extrasUsd * CULQI_CONFIG.usdToPenRate * 100) / 100
+      : extrasUsd;
     const subtotal = Math.round((costoMuelle + costoExtras) * 100) / 100;
     const igv = Math.round(subtotal * 0.18 * 100) / 100;
     const total = Math.round((subtotal + igv) * 100) / 100;
 
     return {
+      moneda,
+      prefix: isPen ? 'S/' : 'USD',
       horas,
       idServicioMuelle: muelleSrv.id_servicio,
       servicioMuelleNombre: muelleSrv.descripcion,
@@ -849,6 +928,7 @@ const Operaciones: React.FC = () => {
     setOpToFacturar(op);
     const correlativo = String(Math.floor(1000000 + Math.random() * 9000000)).slice(0, 7);
     setFacturaSerie(`F001-${correlativo}`);
+    setFacturaMoneda('USD');
     setFacturaEstadoCobro('Pendiente');
     setShowFacturarModal(true);
   };
@@ -857,8 +937,8 @@ const Operaciones: React.FC = () => {
     e.preventDefault();
     if (!opToFacturar) return;
 
-    const calculo = calcularEstadiaYTarifa(opToFacturar);
-    const totalFormatted = `USD ${calculo.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const calculo = calcularEstadiaYTarifa(opToFacturar, facturaMoneda);
+    const totalFormatted = `${facturaMoneda} ${calculo.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     // 1. Guardar de forma real en la Base de Datos (Neon DB) mediante POST /api/factura
     let idFacturaGenerada: number | null = null;
@@ -871,7 +951,7 @@ const Operaciones: React.FC = () => {
         id_cliente: clienteId,
         serie_numero: facturaSerie,
         fecha_emision: new Date().toISOString(),
-        moneda: 'USD',
+        moneda: facturaMoneda,
         subtotal: calculo.subtotal,
         igv: calculo.igv,
         total: calculo.total,
@@ -909,15 +989,24 @@ const Operaciones: React.FC = () => {
           .catch(() => null);
         if (consJson?.success && Array.isArray(consJson.data)) {
           for (const extra of consJson.data) {
+            const qtyExtra = Number(extra.cantidad || 1);
+            const rateUsd = Number(extra.tarifa_unitaria || 0);
+            const srvMatch = catalogoServicios.find((s) => Number(s.id_servicio) === Number(extra.id_servicio));
+            const ratePen =
+              srvMatch?.tarifa_pen !== undefined && srvMatch?.tarifa_pen !== null && srvMatch?.tarifa_pen !== ''
+                ? Number(srvMatch.tarifa_pen)
+                : Math.round(rateUsd * CULQI_CONFIG.usdToPenRate * 100) / 100;
+            const rateFinal = facturaMoneda === 'PEN' ? ratePen : rateUsd;
+            const impFinal = Math.round(qtyExtra * rateFinal * 100) / 100;
             await fetch(ENDPOINTS.DETALLE_FACTURA, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 id_factura: idFacturaGenerada,
                 id_servicio: Number(extra.id_servicio),
-                cantidad: Number(extra.cantidad || 1),
-                tarifa_unitaria: Number(extra.tarifa_unitaria || 0),
-                importe: Number(extra.importe || 0),
+                cantidad: qtyExtra,
+                tarifa_unitaria: rateFinal,
+                importe: impFinal,
               }),
             }).catch(() => {});
           }
@@ -981,192 +1070,388 @@ const Operaciones: React.FC = () => {
     return catalogoMuelles;
   };
 
-  // Carga inicial unificada desde la base de datos (PostgreSQL Neon)
-  useEffect(() => {
-    const fetchCatalogosYOperaciones = async () => {
-      setLoadingNaves(true);
-      try {
-        const [termRes, muelleRes, naveRes, cliRes, cargaRes, estRes, opsRes, facRes, usuRes, servRes, sedesRes] = await Promise.all([
-          fetch(ENDPOINTS.TERMINAL).then((r) => r.json()).catch(() => ({ data: [] })),
-          fetch(ENDPOINTS.MUELLE).then((r) => r.json()).catch(() => ({ data: [] })),
-          fetch(ENDPOINTS.NAVE).then((r) => r.json()).catch(() => ({ data: [] })),
-          fetch(ENDPOINTS.CLIENTE).then((r) => r.json()).catch(() => ({ data: [] })),
-          fetch(ENDPOINTS.TIPO_CARGA).then((r) => r.json()).catch(() => ({ data: [] })),
-          fetch(ENDPOINTS.ESTADO_OPERACION).then((r) => r.json()).catch(() => ({ data: [] })),
-          fetch(ENDPOINTS.OPERACION_PORTUARIA).then((r) => r.json()).catch(() => ({ data: [] })),
-          fetch(ENDPOINTS.FACTURA).then((r) => r.json()).catch(() => ({ data: [] })),
-          fetch(ENDPOINTS.USUARIO).then((r) => r.json()).catch(() => ({ data: [] })),
-          fetch(ENDPOINTS.SERVICIO).then((r) => r.json()).catch(() => ({ data: [] })),
-          user?.id_usuario
-            ? fetch(`${ENDPOINTS.MENU}/sedes/${user.id_usuario}`).then((r) => r.json()).catch(() => null)
-            : Promise.resolve(null),
-        ]);
+  // Carga inicial unificada + sincronización offline/online
+  const fetchCatalogosYOperaciones = async () => {
+    setLoadingNaves(true);
+    try {
+      const [termRes, muelleRes, naveRes, cliRes, cargaRes, estRes, opsRes, facRes, usuRes, servRes, sedesRes] = await Promise.all([
+        fetch(ENDPOINTS.TERMINAL).then((r) => r.json()).catch(() => null),
+        fetch(ENDPOINTS.MUELLE, { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+        fetch(ENDPOINTS.NAVE, { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+        fetch(ENDPOINTS.CLIENTE).then((r) => r.json()).catch(() => null),
+        fetch(ENDPOINTS.TIPO_CARGA).then((r) => r.json()).catch(() => null),
+        fetch(ENDPOINTS.ESTADO_OPERACION).then((r) => r.json()).catch(() => null),
+        fetch(ENDPOINTS.OPERACION_PORTUARIA, { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+        fetch(ENDPOINTS.FACTURA, { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+        fetch(ENDPOINTS.USUARIO).then((r) => r.json()).catch(() => null),
+        fetch(ENDPOINTS.SERVICIO).then((r) => r.json()).catch(() => null),
+        user?.id_usuario
+          ? fetch(`${ENDPOINTS.MENU}/sedes/${user.id_usuario}`).then((r) => r.json()).catch(() => null)
+          : Promise.resolve(null),
+      ]);
 
-        if (servRes && Array.isArray(servRes.data) && servRes.data.length > 0) {
-          setCatalogoServicios(servRes.data);
-        }
+      const cachePatch: Record<string, any> = {};
 
-        let latestAccess = userMuelleAccess;
-        if (sedesRes && sedesRes.success && sedesRes.data?.usuario) {
-          const sedesArr: number[] = Array.isArray(sedesRes.data.sedesAsignadas)
-            ? sedesRes.data.sedesAsignadas
-                .map((id: unknown) => Number(id))
-                .filter((id: number) => Number.isInteger(id) && id > 0)
-            : [];
-          const rawAcceso =
-            sedesRes.data.usuario.acceso_sedes ||
-            (user?.rol === 'Administrador' && !sedesRes.data.usuario.id_terminal && sedesArr.length === 0
+      if (servRes?.success && Array.isArray(servRes.data) && servRes.data.length > 0) {
+        setCatalogoServicios(servRes.data);
+        cachePatch.servicios = servRes.data;
+      }
+
+      let latestAccess = userMuelleAccess;
+      if (sedesRes && sedesRes.success && sedesRes.data?.usuario) {
+        const sedesArr: number[] = Array.isArray(sedesRes.data.sedesAsignadas)
+          ? sedesRes.data.sedesAsignadas
+              .map((id: unknown) => Number(id))
+              .filter((id: number) => Number.isInteger(id) && id > 0)
+          : [];
+        const rawAcceso =
+          sedesRes.data.usuario.acceso_sedes ||
+          (user?.rol === 'Administrador' && !sedesRes.data.usuario.id_terminal && sedesArr.length === 0
+            ? 'TODAS_SEDES'
+            : 'SOLO_UNA_SEDE');
+        latestAccess = {
+          acceso_sedes:
+            rawAcceso === 'TODAS_SEDES'
               ? 'TODAS_SEDES'
-              : 'SOLO_UNA_SEDE');
-          latestAccess = {
-            acceso_sedes:
-              rawAcceso === 'TODAS_SEDES'
-                ? 'TODAS_SEDES'
-                : sedesArr.length > 1
-                  ? 'MULTIPLES_SEDES'
-                  : 'SOLO_UNA_SEDE',
-            id_terminal: sedesRes.data.usuario.id_terminal ?? user?.id_terminal ?? null,
-            sedesAsignadas: sedesArr,
-          };
-          setUserMuelleAccess(latestAccess);
-        }
+              : sedesArr.length > 1
+                ? 'MULTIPLES_SEDES'
+                : 'SOLO_UNA_SEDE',
+          id_terminal: sedesRes.data.usuario.id_terminal ?? user?.id_terminal ?? null,
+          sedesAsignadas: sedesArr,
+        };
+        setUserMuelleAccess(latestAccess);
+        cachePatch.cachedUserId = user?.id_usuario ?? null;
+        cachePatch.userMuelleAccess = latestAccess;
+      }
 
-        const rawOpsForMuelles: OperacionItem[] =
-          opsRes && Array.isArray(opsRes.data)
-            ? opsRes.data.map((o: any) => ({
-                id: Number(o.id_operacion || 0),
-                id_terminal: Number(o.id_terminal || 0),
-                muelle: o.muelle || '',
-                estado: o.estado_nombre || o.estado || '',
-              })) as OperacionItem[]
-            : [];
+      const rawOpsForMuelles: OperacionItem[] =
+        opsRes && Array.isArray(opsRes.data)
+          ? opsRes.data.map((o: any) => ({
+              id: Number(o.id_operacion || 0),
+              id_terminal: Number(o.id_terminal || 0),
+              muelle: o.muelle || '',
+              estado: o.estado_nombre || o.estado || '',
+            })) as OperacionItem[]
+          : [];
 
-        if (muelleRes && Array.isArray(muelleRes.data) && muelleRes.data.length > 0) {
-          setCatalogoMuelles(muelleRes.data);
-          const poolMuelles = filterMuellesByUserTerminal(muelleRes.data, latestAccess);
-          const availMuelles = poolMuelles.filter(
-            (m) => !isMuelleEnOperacion(m, rawOpsForMuelles) && !isMuelleMantenimiento(m)
-          );
-          const firstMuelle = availMuelles.find((m) => m.estado === 'Disponible') || availMuelles[0];
-          if (firstMuelle?.nombre) {
-            setFormState((prev) => {
-              const currentValid = availMuelles.find(
-                (m) => (prev.id_muelle ? Number(m.id_muelle) === Number(prev.id_muelle) : m.nombre === prev.muelle)
-              );
-              const chosen = currentValid || firstMuelle;
-              return {
-                ...prev,
-                id_muelle: chosen.id_muelle,
-                muelle: chosen.nombre,
-              };
-            });
-          } else {
-            setFormState((prev) => ({ ...prev, id_muelle: 0, muelle: '' }));
-          }
-        }
-        if (usuRes && Array.isArray(usuRes.data)) {
-          setBackendUsuarios(usuRes.data);
-        }
-
-        if (termRes && Array.isArray(termRes.data) && termRes.data.length > 0) {
-          setCatalogoTerminales(termRes.data);
-        }
-        if (naveRes && Array.isArray(naveRes.data)) {
-          setCatalogoNaves(naveRes.data);
-          if (naveRes.data.length > 0) {
-            const firstNave = naveRes.data[0];
-            setFormState((prev) => ({
-              ...prev,
-              id_nave: firstNave.id_nave,
-              id_cliente: firstNave.id_cliente || prev.id_cliente,
-            }));
-          }
-        }
-        setLoadingNaves(false);
-        if (cliRes && Array.isArray(cliRes.data) && cliRes.data.length > 0) {
-          setCatalogoClientes(cliRes.data);
-        }
-        if (cargaRes && Array.isArray(cargaRes.data) && cargaRes.data.length > 0) {
-          setCatalogoTiposCarga(cargaRes.data);
-        }
-        if (estRes && Array.isArray(estRes.data) && estRes.data.length > 0) {
-          setCatalogoEstados(dedupeEstadosCatalogo(estRes.data));
-        }
-
-        const facturasDB = facRes && facRes.success && Array.isArray(facRes.data) ? facRes.data : [];
-        const mapPublishedAt: Record<string, number> = {};
-
-        if (opsRes && Array.isArray(opsRes.data) && opsRes.data.length > 0) {
-          const opsMapeadas: OperacionItem[] = opsRes.data.map((row: any) => {
-            const rawFecha = row.fecha_atraque || row.fecha_arribo || '';
-            const fechaCorta = rawFecha.includes('T') ? rawFecha.split('T')[0] : rawFecha;
-            const ton = parseFloat(row.toneladas) || 0;
-
-            const matchedFac = facturasDB.find((f: any) => Number(f.id_operacion) === Number(row.id_operacion));
-
-            const isFacturado = Boolean(matchedFac);
-            const facNumero = matchedFac?.serie_numero;
-            const facEstado = matchedFac?.estado_cobranza || 'Pendiente';
-            const facTotal = matchedFac
-              ? `USD ${parseFloat(matchedFac.total || '0').toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-              : undefined;
-            const idFac = matchedFac?.id_factura;
-
+      if (muelleRes?.success && Array.isArray(muelleRes.data) && muelleRes.data.length > 0) {
+        setCatalogoMuelles(muelleRes.data);
+        cachePatch.muelles = muelleRes.data;
+        const poolMuelles = filterMuellesByUserTerminal(muelleRes.data, latestAccess);
+        const availMuelles = poolMuelles.filter(
+          (m) => !isMuelleEnOperacion(m, rawOpsForMuelles) && !isMuelleMantenimiento(m)
+        );
+        const firstMuelle = availMuelles.find((m) => m.estado === 'Disponible') || availMuelles[0];
+        if (firstMuelle?.nombre) {
+          setFormState((prev) => {
+            const currentValid = availMuelles.find(
+              (m) => (prev.id_muelle ? Number(m.id_muelle) === Number(prev.id_muelle) : m.nombre === prev.muelle)
+            );
+            const chosen = currentValid || firstMuelle;
             return {
-              id: row.id_operacion,
-              id_terminal: row.id_terminal,
-              terminal: row.terminal_nombre || 'Terminal General',
-              terminal_departamento: row.terminal_departamento || '',
-              terminal_tipo_via: row.terminal_tipo_via || '',
-              id_nave: row.id_nave,
-              nave: row.nombre_nave || 'Nave Portuaria',
-              tipo_nave: row.tipo_nave || 'Carga General',
-              matricula: row.matricula || 'S/M',
-              bandera: row.bandera || 'Perú',
-              id_cliente: row.id_cliente,
-              cliente: row.cliente_nombre || 'Cliente General',
-              id_tipo_carga: row.id_tipo_carga,
-              tipo_carga: row.tipo_carga_nombre || 'Carga General',
-              id_estado: row.id_estado,
-              estado: row.estado_nombre ? (row.estado_nombre === 'Cancelado' ? 'Facturado' : (row.estado_nombre === 'En Operación' ? 'En Proceso' : row.estado_nombre)) : 'En Proceso',
-              tipo_mov: row.tipo_operacion || 'Descarga',
-              muelle: row.muelle || 'Muelle 1',
-              tm: `${ton.toLocaleString()} TM`,
-              toneladas_num: ton,
-              fecha: fechaCorta || '2026-11-06',
-              fecha_arribo: row.fecha_arribo ? row.fecha_arribo.slice(0, 16) : '',
-              fecha_atraque: row.fecha_atraque ? row.fecha_atraque.slice(0, 16) : '',
-              fecha_zarpe: row.fecha_zarpe ? row.fecha_zarpe.slice(0, 16) : '',
-              observaciones: row.observaciones || '',
-              usuario_nombre: row.usuario_nombre || user?.nombres_apellidos || 'Operador de Muelle',
-              published_at: mapPublishedAt[String(row.id_operacion)],
-              facturado: isFacturado,
-              factura_numero: facNumero,
-              factura_estado: facEstado,
-              factura_total: facTotal,
-              id_factura: idFac,
-              servicios_count: Number(row.servicios_count || 0),
-              servicios_total: Number(row.servicios_total || 0),
+              ...prev,
+              id_muelle: chosen.id_muelle,
+              muelle: chosen.nombre,
             };
           });
-          setOperaciones(opsMapeadas);
+        } else {
+          setFormState((prev) => ({ ...prev, id_muelle: 0, muelle: '' }));
         }
-      } catch (err) {
-        // En caso de modo sin red, se mantienen los catálogos locales seguros
-      } finally {
-        setLoadingNaves(false);
+      }
+      if (usuRes?.success && Array.isArray(usuRes.data)) {
+        setBackendUsuarios(usuRes.data);
+      }
+
+      if (termRes?.success && Array.isArray(termRes.data) && termRes.data.length > 0) {
+        setCatalogoTerminales(termRes.data);
+        cachePatch.terminales = termRes.data;
+      }
+      if (naveRes?.success && Array.isArray(naveRes.data)) {
+        setCatalogoNaves(naveRes.data);
+        cachePatch.naves = naveRes.data;
+        if (naveRes.data.length > 0) {
+          const firstNave = naveRes.data[0];
+          setFormState((prev) => ({
+            ...prev,
+            id_nave: firstNave.id_nave,
+            id_cliente: firstNave.id_cliente || prev.id_cliente,
+          }));
+        }
+      }
+      setLoadingNaves(false);
+      if (cliRes?.success && Array.isArray(cliRes.data) && cliRes.data.length > 0) {
+        setCatalogoClientes(cliRes.data);
+        cachePatch.clientes = cliRes.data;
+      }
+      if (cargaRes?.success && Array.isArray(cargaRes.data) && cargaRes.data.length > 0) {
+        setCatalogoTiposCarga(cargaRes.data);
+        cachePatch.tiposCarga = cargaRes.data;
+      }
+      if (estRes?.success && Array.isArray(estRes.data) && estRes.data.length > 0) {
+        const dedupedEstados = dedupeEstadosCatalogo(estRes.data);
+        setCatalogoEstados(dedupedEstados);
+        cachePatch.estados = dedupedEstados;
+      }
+
+      const facturasDB = facRes && facRes.success && Array.isArray(facRes.data) ? facRes.data : [];
+      const mapPublishedAt: Record<string, number> = {};
+
+      if (opsRes?.success && Array.isArray(opsRes.data)) {
+        const opsMapeadas: OperacionItem[] = opsRes.data.map((row: any) => {
+          const rawFecha = row.fecha_atraque || row.fecha_arribo || '';
+          const fechaCorta = rawFecha.includes('T') ? rawFecha.split('T')[0] : rawFecha;
+          const ton = parseFloat(row.toneladas) || 0;
+
+          const matchedFac = facturasDB.find((f: any) => Number(f.id_operacion) === Number(row.id_operacion));
+
+          const isFacturado = Boolean(matchedFac);
+          const facNumero = matchedFac?.serie_numero;
+          const facEstado = matchedFac?.estado_cobranza || 'Pendiente';
+          const facTotal = matchedFac
+            ? `USD ${parseFloat(matchedFac.total || '0').toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            : undefined;
+          const idFac = matchedFac?.id_factura;
+
+          return {
+            id: row.id_operacion,
+            id_terminal: row.id_terminal,
+            terminal: row.terminal_nombre || 'Terminal General',
+            terminal_departamento: row.terminal_departamento || '',
+            terminal_tipo_via: row.terminal_tipo_via || '',
+            id_nave: row.id_nave,
+            nave: row.nombre_nave || 'Nave Portuaria',
+            tipo_nave: row.tipo_nave || 'Carga General',
+            matricula: row.matricula || 'S/M',
+            bandera: row.bandera || 'Perú',
+            id_cliente: row.id_cliente,
+            cliente: row.cliente_nombre || 'Cliente General',
+            id_tipo_carga: row.id_tipo_carga,
+            tipo_carga: row.tipo_carga_nombre || 'Carga General',
+            id_estado: row.id_estado,
+            estado: row.estado_nombre ? (row.estado_nombre === 'Cancelado' ? 'Facturado' : (row.estado_nombre === 'En Operación' ? 'En Proceso' : row.estado_nombre)) : 'En Proceso',
+            tipo_mov: row.tipo_operacion || 'Descarga',
+            muelle: row.muelle || 'Muelle 1',
+            tm: `${ton.toLocaleString()} TM`,
+            toneladas_num: ton,
+            fecha: fechaCorta || '2026-11-06',
+            fecha_arribo: row.fecha_arribo ? row.fecha_arribo.slice(0, 16) : '',
+            fecha_atraque: row.fecha_atraque ? row.fecha_atraque.slice(0, 16) : '',
+            fecha_zarpe: row.fecha_zarpe ? row.fecha_zarpe.slice(0, 16) : '',
+            observaciones: row.observaciones || '',
+            usuario_nombre: row.usuario_nombre || user?.nombres_apellidos || 'Operador de Muelle',
+            published_at: mapPublishedAt[String(row.id_operacion)],
+            facturado: isFacturado,
+            factura_numero: facNumero,
+            factura_estado: facEstado,
+            factura_total: facTotal,
+            id_factura: idFac,
+            servicios_count: Number(row.servicios_count || 0),
+            servicios_total: Number(row.servicios_total || 0),
+          };
+        });
+        const queueNow = loadOpsSyncQueue();
+        const prevCachedOps = (loadOpsOfflineCache()?.operaciones as OperacionItem[] | undefined) || undefined;
+        const mergedOps = applyPendingQueueToOpsList(opsMapeadas, prevCachedOps, queueNow);
+        setOperaciones(mergedOps);
+        cachePatch.operaciones = mergedOps;
+      }
+
+      if (Object.keys(cachePatch).length > 0) {
+        saveOpsOfflineCache(cachePatch);
+      }
+    } catch {
+      // Sin red: mantener catálogos y operaciones de caché offline
+    } finally {
+      setLoadingNaves(false);
+    }
+  };
+
+  const runSyncOfflineQueue = async (showFeedback = false, includeErrored = false) => {
+    if (isSyncingRef.current) return;
+    if (includeErrored) {
+      const retried = retryErroredOpsInQueue();
+      setPendingQueue(retried);
+    }
+
+    const queueBefore = loadOpsSyncQueue();
+    if (queueBefore.length === 0) {
+      if (showFeedback) {
+        notificar(tr("Todas las operaciones ya están sincronizadas."));
+      }
+      return;
+    }
+
+    const syncableTotal = includeErrored
+      ? queueBefore.length
+      : getAutoSyncableQueueCount(queueBefore);
+    if (syncableTotal === 0) {
+      if (showFeedback) {
+        notificar(tr("Hay cambios pendientes con error de validación. Pulsa Reintentar."));
+      }
+      return;
+    }
+
+    isSyncingRef.current = true;
+    if (syncDoneTimerRef.current) {
+      window.clearTimeout(syncDoneTimerRef.current);
+      syncDoneTimerRef.current = null;
+    }
+    setSyncDoneBanner(null);
+    setSyncingOffline(true);
+    setSyncProgress({
+      current: 0,
+      total: syncableTotal,
+      percent: 6,
+      currentLabel: 'Verificando conexión con el servidor...',
+    });
+
+    try {
+      try {
+        const healthResp = await fetchWithTimeout(
+          ENDPOINTS.HEALTH,
+          { cache: 'no-store' },
+          6000
+        );
+        if (!healthResp.ok) {
+          setIsOnline(false);
+          setSyncProgress(null);
+          if (showFeedback) notificar(tr("Servidor temporalmente inaccesible. Se reintentará automáticamente."));
+          return;
+        }
+        setIsOnline(true);
+      } catch {
+        setIsOnline(false);
+        setSyncProgress(null);
+        if (showFeedback) notificar(tr("Aún no hay conexión a internet. Se subirá automáticamente al detectar señal."));
+        return;
+      }
+
+      const res = await syncOperacionesOfflineQueue(
+        {
+          OPERACION_PORTUARIA: ENDPOINTS.OPERACION_PORTUARIA,
+          OPERACION_SERVICIO: ENDPOINTS.OPERACION_SERVICIO,
+          NAVE: ENDPOINTS.NAVE,
+        },
+        {
+          includeErrored,
+          onProgress: (info) => setSyncProgress(info),
+        }
+      );
+      setPendingQueue(loadOpsSyncQueue());
+
+      if (res.syncedCount > 0) {
+        setSyncProgress({
+          current: syncableTotal,
+          total: syncableTotal,
+          percent: 100,
+          currentLabel: 'Subida completada',
+        });
+        setSyncDoneBanner({ count: res.syncedCount });
+        syncDoneTimerRef.current = window.setTimeout(() => {
+          setSyncDoneBanner(null);
+          setSyncProgress(null);
+        }, 3200);
+        await fetchCatalogosYOperaciones();
+        notificar(
+          res.syncedCount === 1
+            ? 'Conexión detectada: 1 cambio guardado sin conexión se subió correctamente.'
+            : `Conexión detectada: ${res.syncedCount} cambios guardados sin conexión se subieron correctamente.`
+        );
+      } else if (res.failedMessages.length > 0) {
+        setSyncProgress(null);
+        notificar(res.failedMessages[0]);
+      } else if (res.stoppedByNetwork) {
+        setSyncProgress(null);
+        if (showFeedback) {
+          notificar(tr("Se perdió la conexión durante la subida. Se reintentará automáticamente."));
+        }
+      } else {
+        setSyncProgress(null);
+      }
+    } finally {
+      setSyncingOffline(false);
+      isSyncingRef.current = false;
+    }
+  };
+
+  useEffect(() => {
+    const isOpsRoute = location.pathname === '/operaciones' || !location.pathname;
+    if (!isOpsRoute) return;
+    const qNow = loadOpsSyncQueue();
+    setPendingQueue(qNow);
+    if (getAutoSyncableQueueCount(qNow) > 0) {
+      void runSyncOfflineQueue(false).then(() => fetchCatalogosYOperaciones());
+    } else {
+      void fetchCatalogosYOperaciones();
+    }
+  }, [user, location.pathname]);
+
+  useEffect(() => {
+    const retryTimers: number[] = [];
+    const scheduleFollowUpSync = () => {
+      const t1 = window.setTimeout(() => {
+        if (getAutoSyncableQueueCount(loadOpsSyncQueue()) > 0) {
+          void runSyncOfflineQueue(false);
+        }
+      }, 1500);
+      const t2 = window.setTimeout(() => {
+        if (getAutoSyncableQueueCount(loadOpsSyncQueue()) > 0) {
+          void runSyncOfflineQueue(false);
+        }
+      }, 4000);
+      retryTimers.push(t1, t2);
+    };
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      void runSyncOfflineQueue(false);
+      scheduleFollowUpSync();
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && getAutoSyncableQueueCount(loadOpsSyncQueue()) > 0) {
+        void runSyncOfflineQueue(false);
       }
     };
 
-    if (location.pathname === '/operaciones' || !location.pathname) {
-      fetchCatalogosYOperaciones();
-    }
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    let capHandle: { remove: () => Promise<void> } | null = null;
+    try {
+      void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+        if (isActive && getAutoSyncableQueueCount(loadOpsSyncQueue()) > 0) {
+          void runSyncOfflineQueue(false);
+        }
+      }).then((h) => {
+        capHandle = h;
+      });
+    } catch {}
+
+    const syncInterval = window.setInterval(() => {
+      if (getAutoSyncableQueueCount(loadOpsSyncQueue()) > 0) {
+        void runSyncOfflineQueue(false);
+      }
+    }, 5_000);
+
     const tickTimer = window.setInterval(() => setNowTick(Date.now()), 60_000);
     return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      void capHandle?.remove();
+      retryTimers.forEach((id) => window.clearTimeout(id));
+      if (syncDoneTimerRef.current) {
+        window.clearTimeout(syncDoneTimerRef.current);
+      }
+      window.clearInterval(syncInterval);
       window.clearInterval(tickTimer);
       detenerCamaraQR();
     };
-  }, [user, location.pathname]);
+  }, [user?.id_usuario]);
 
   // ========================================================
   // FORMULARIO UNIFICADO DE REGISTRO (HORA PERÚ - AMERICA/LIMA)
@@ -1268,6 +1553,14 @@ const Operaciones: React.FC = () => {
 
   const cargarConsumosDeOperacion = async (idOperacion: number) => {
     setLoadingConsumos(true);
+    const cachedConsumos = loadConsumosFromCache(idOperacion) as OperacionConsumo[];
+    if (idOperacion < 0 || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      setDetailConsumos(cachedConsumos);
+      syncOpServiciosSummary(idOperacion, cachedConsumos);
+      setLoadingConsumos(false);
+      return;
+    }
+
     try {
       const json = await fetch(`${ENDPOINTS.OPERACION_SERVICIO}?id_operacion=${idOperacion}`).then((r) => r.json());
       if (json?.success && Array.isArray(json.data)) {
@@ -1287,13 +1580,16 @@ const Operaciones: React.FC = () => {
           observacion: r.observacion || '',
           fecha_registro: r.fecha_registro || '',
         }));
-        setDetailConsumos(mapped);
-        syncOpServiciosSummary(idOperacion, mapped);
+        const pendingLocalConsumos = cachedConsumos.filter((c) => Number(c.id_consumo) < 0);
+        const combined = [...pendingLocalConsumos, ...mapped];
+        saveConsumosToCache(idOperacion, combined);
+        setDetailConsumos(combined);
+        syncOpServiciosSummary(idOperacion, combined);
       } else {
-        setDetailConsumos([]);
+        setDetailConsumos(cachedConsumos);
       }
     } catch {
-      setDetailConsumos([]);
+      setDetailConsumos(cachedConsumos);
     } finally {
       setLoadingConsumos(false);
     }
@@ -1305,27 +1601,89 @@ const Operaciones: React.FC = () => {
     const qty = parseFloat(consumoForm.cantidad);
     const rate = parseFloat(consumoForm.tarifa_unitaria);
     if (!Number.isFinite(qty) || qty <= 0) {
-      notificar('Ingresa una cantidad válida mayor a 0 (ej. kW, horas o unidades).');
+      notificar(tr("Ingresa una cantidad válida mayor a 0 (ej. kW, horas o unidades)."));
       return;
     }
     if (!Number.isFinite(rate) || rate < 0) {
-      notificar('Ingresa una tarifa unitaria válida.');
+      notificar(tr("Ingresa una tarifa unitaria válida."));
       return;
     }
 
+    const payloadConsumo = {
+      id_operacion: selectedOp.id,
+      id_servicio: Number(consumoForm.id_servicio),
+      cantidad: qty,
+      tarifa_unitaria: rate,
+      observacion: consumoForm.observacion.trim() || null,
+    };
+
+    const queueLocalConsumo = () => {
+      const srvObj = catalogoServicios.find((s) => Number(s.id_servicio) === Number(consumoForm.id_servicio));
+      const tempConsumoId = -Date.now();
+      const nuevoOffline: OperacionConsumo = {
+        id_consumo: tempConsumoId,
+        id_operacion: selectedOp.id,
+        id_servicio: Number(consumoForm.id_servicio),
+        servicio_descripcion: srvObj?.descripcion || 'Servicio Portuario',
+        servicio_categoria: srvObj?.categoria || '',
+        unidad_cobro: srvObj?.unidad_cobro || 'Unidad',
+        cantidad: qty,
+        tarifa_unitaria: rate,
+        importe: Math.round(qty * rate * 100) / 100,
+        observacion: consumoForm.observacion.trim() || '',
+        fecha_registro: new Date().toISOString(),
+      };
+      const nextQueue = enqueueOpsSyncAction({
+        id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        type: 'ADD_CONSUMO',
+        tempConsumoId,
+        opId: selectedOp.id,
+        payloadBackend: payloadConsumo,
+        createdAt: Date.now(),
+        label: `${nuevoOffline.servicio_descripcion} (${selectedOp.nave})`,
+      });
+      setPendingQueue(nextQueue);
+      const nextList = [nuevoOffline, ...detailConsumos];
+      setDetailConsumos(nextList);
+      saveConsumosToCache(selectedOp.id, nextList);
+      syncOpServiciosSummary(selectedOp.id, nextList);
+      saveOpsOfflineCache({
+        operaciones: operaciones.map((o) =>
+          o.id === selectedOp.id
+            ? {
+                ...o,
+                servicios_count: nextList.length,
+                servicios_total: nextList.reduce((acc, item) => acc + (Number(item.importe) || 0), 0),
+              }
+            : o
+        ),
+      });
+      setConsumoForm((prev) => ({
+        ...prev,
+        cantidad: '1',
+        observacion: '',
+      }));
+      notificar(`Sin conexión: "${nuevoOffline.servicio_descripcion}" guardado y pendiente de subir.`);
+    };
+
     setSavingConsumo(true);
     try {
-      const resp = await fetch(ENDPOINTS.OPERACION_SERVICIO, {
+      if (selectedOp.id < 0 || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        queueLocalConsumo();
+        return;
+      }
+
+      const rawResp = await fetchWithTimeout(ENDPOINTS.OPERACION_SERVICIO, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id_operacion: selectedOp.id,
-          id_servicio: Number(consumoForm.id_servicio),
-          cantidad: qty,
-          tarifa_unitaria: rate,
-          observacion: consumoForm.observacion.trim() || null,
-        }),
-      }).then((r) => r.json());
+        body: JSON.stringify(payloadConsumo),
+      });
+      if (rawResp.status >= 500) {
+        setIsOnline(false);
+        queueLocalConsumo();
+        return;
+      }
+      const resp = await rawResp.json().catch(() => null);
 
       if (!resp?.success || !resp.data) {
         notificar(resp?.message || resp?.error || 'No se pudo agregar el consumo.');
@@ -1349,6 +1707,7 @@ const Operaciones: React.FC = () => {
 
       const nextList = [nuevo, ...detailConsumos];
       setDetailConsumos(nextList);
+      saveConsumosToCache(selectedOp.id, nextList);
       syncOpServiciosSummary(selectedOp.id, nextList);
       setConsumoForm((prev) => ({
         ...prev,
@@ -1356,8 +1715,13 @@ const Operaciones: React.FC = () => {
         observacion: '',
       }));
       notificar(`"${nuevo.servicio_descripcion}" agregado (USD ${nuevo.importe.toFixed(2)})`);
-    } catch {
-      notificar('Error de conexión al agregar el consumo.');
+    } catch (err) {
+      if (isLikelyNetworkError(err)) {
+        setIsOnline(false);
+        queueLocalConsumo();
+      } else {
+        notificar(tr("Error al agregar el consumo."));
+      }
     } finally {
       setSavingConsumo(false);
     }
@@ -1365,18 +1729,57 @@ const Operaciones: React.FC = () => {
 
   const handleDeleteConsumo = async (idConsumo: number) => {
     if (!selectedOp) return;
-    try {
-      const resp = await fetch(`${ENDPOINTS.OPERACION_SERVICIO}/${idConsumo}`, {
-        method: 'DELETE',
-      }).then((r) => r.json());
-      if (resp?.success) {
-        const nextList = detailConsumos.filter((c) => c.id_consumo !== idConsumo);
-        setDetailConsumos(nextList);
-        syncOpServiciosSummary(selectedOp.id, nextList);
-        notificar('Consumo eliminado de la operación.');
+    const removeLocalAndQueue = (shouldEnqueue: boolean) => {
+      if (idConsumo < 0) {
+        const nextQ = removeTempConsumoFromSyncQueue(idConsumo);
+        setPendingQueue(nextQ);
+      } else if (shouldEnqueue) {
+        const nextQ = enqueueOpsSyncAction({
+          id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          type: 'DELETE_CONSUMO',
+          opId: selectedOp.id,
+          consumoId: idConsumo,
+          createdAt: Date.now(),
+          label: `Eliminar consumo #${idConsumo}`,
+        });
+        setPendingQueue(nextQ);
       }
-    } catch {
-      notificar('No se pudo eliminar el consumo.');
+      const nextList = detailConsumos.filter((c) => c.id_consumo !== idConsumo);
+      setDetailConsumos(nextList);
+      saveConsumosToCache(selectedOp.id, nextList);
+      syncOpServiciosSummary(selectedOp.id, nextList);
+      notificar(
+        idConsumo < 0 || shouldEnqueue
+          ? 'Consumo eliminado localmente; pendiente de sincronizar.'
+          : 'Consumo eliminado de la operación.'
+      );
+    };
+
+    if (idConsumo < 0 || selectedOp.id < 0 || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      removeLocalAndQueue(idConsumo > 0);
+      return;
+    }
+
+    try {
+      const rawResp = await fetchWithTimeout(`${ENDPOINTS.OPERACION_SERVICIO}/${idConsumo}`, {
+        method: 'DELETE',
+      });
+      if (rawResp.status >= 500) {
+        setIsOnline(false);
+        removeLocalAndQueue(true);
+        return;
+      }
+      const resp = await rawResp.json().catch(() => ({}));
+      if (resp?.success) {
+        removeLocalAndQueue(false);
+      }
+    } catch (err) {
+      if (isLikelyNetworkError(err)) {
+        setIsOnline(false);
+        removeLocalAndQueue(true);
+      } else {
+        notificar(tr("No se pudo eliminar el consumo."));
+      }
     }
   };
 
@@ -1443,22 +1846,64 @@ const Operaciones: React.FC = () => {
       observaciones: detailEditState.observaciones,
     };
 
-    try {
-      const resp = await fetch(`${ENDPOINTS.OPERACION_PORTUARIA}/${selectedOp.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payloadBackend),
-      }).then((r) => r.json());
-
-      if (resp && resp.success === false) {
-        notificar(resp.message || resp.error || 'No se pudo actualizar la operación.');
-        setSavingDetailQuick(false);
-        return;
+    let savedOfflineQuick = false;
+    if (selectedOp.id < 0 || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      const nextQ = enqueueOpsSyncAction({
+        id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        type: 'UPDATE_OP',
+        opId: selectedOp.id,
+        payloadBackend,
+        createdAt: Date.now(),
+        label: selectedOp.nave,
+      });
+      setPendingQueue(nextQ);
+      savedOfflineQuick = true;
+    } else {
+      try {
+        const rawResp = await fetchWithTimeout(`${ENDPOINTS.OPERACION_PORTUARIA}/${selectedOp.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payloadBackend),
+        });
+        if (rawResp.status >= 500) {
+          setIsOnline(false);
+          const nextQ = enqueueOpsSyncAction({
+            id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            type: 'UPDATE_OP',
+            opId: selectedOp.id,
+            payloadBackend,
+            createdAt: Date.now(),
+            label: selectedOp.nave,
+          });
+          setPendingQueue(nextQ);
+          savedOfflineQuick = true;
+        } else {
+          const resp = await rawResp.json().catch(() => null);
+          if (resp && resp.success === false) {
+            notificar(resp.message || resp.error || 'No se pudo actualizar la operación.');
+            setSavingDetailQuick(false);
+            return;
+          }
+        }
+      } catch (err) {
+        if (isLikelyNetworkError(err)) {
+          setIsOnline(false);
+          const nextQ = enqueueOpsSyncAction({
+            id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            type: 'UPDATE_OP',
+            opId: selectedOp.id,
+            payloadBackend,
+            createdAt: Date.now(),
+            label: selectedOp.nave,
+          });
+          setPendingQueue(nextQ);
+          savedOfflineQuick = true;
+        } else {
+          notificar(tr("Error al actualizar la operación."));
+          setSavingDetailQuick(false);
+          return;
+        }
       }
-    } catch {
-      notificar('Error de conexión al actualizar la operación.');
-      setSavingDetailQuick(false);
-      return;
     }
 
     const updatedOp: OperacionItem = {
@@ -1473,12 +1918,20 @@ const Operaciones: React.FC = () => {
       observaciones: detailEditState.observaciones,
     };
 
-    setOperaciones((prev) => prev.map((op) => (op.id === selectedOp.id ? updatedOp : op)));
+    const nextOps = operaciones.map((op) => (op.id === selectedOp.id ? updatedOp : op));
+    setOperaciones(nextOps);
+    saveOpsOfflineCache({ operaciones: nextOps });
     setSelectedOp(updatedOp);
-    void refreshMuellesFromDB();
+    if (!savedOfflineQuick) {
+      void refreshMuellesFromDB();
+    }
     setSavingDetailQuick(false);
     setShowDetailModal(false);
-    notificar(`Operación de ${selectedOp.nave} actualizada correctamente`);
+    notificar(
+      savedOfflineQuick
+        ? `Sin conexión: Cambios de ${selectedOp.nave} guardados localmente para subir al volver internet.`
+        : `Operación de ${selectedOp.nave} actualizada correctamente`
+    );
   };
 
   const abrirEditar = (op: OperacionItem) => {
@@ -2022,7 +2475,7 @@ const Operaciones: React.FC = () => {
       setQrScannedMsg(
         `El código QR leído (${targetNaveName || targetMatricula || trimmed}) no corresponde a ninguna nave registrada en la base de datos.`
       );
-      notificar('La nave del QR no existe en la base de datos.');
+      notificar(tr("La nave del QR no existe en la base de datos."));
       return;
     }
 
@@ -2141,7 +2594,7 @@ const Operaciones: React.FC = () => {
     let idNaveFinal = Number(formState.id_nave);
     let naveObjFinal = mergedNaves.find((n) => Number(n.id_nave) === idNaveFinal);
     if (!naveObjFinal) {
-      notificar('Debes seleccionar una nave o escanear su QR. Si no existe, regístrala primero en Clientes y Flotas.');
+      notificar(tr("Debes seleccionar una nave o escanear su QR. Si no existe, regístrala primero en Clientes y Flotas."));
       return;
     }
 
@@ -2155,7 +2608,7 @@ const Operaciones: React.FC = () => {
       formState.id_muelle ? Number(m.id_muelle) === Number(formState.id_muelle) : m.nombre === formState.muelle
     );
     if (catalogoMuelles.length > 0 && (muellesPermitidos.length === 0 || !selectedMuelleCheck)) {
-      notificar('No tienes acceso habilitado al muelle seleccionado. Solicita permiso de sede.');
+      notificar(tr("No tienes acceso habilitado al muelle seleccionado. Solicita permiso de sede."));
       return;
     }
     const activeOpOnSelected = findActiveOperacionOnMuelle(
@@ -2174,47 +2627,66 @@ const Operaciones: React.FC = () => {
       return;
     }
 
-    // Si proviene de Mis Flotas y aún no existía en la tabla nave de Neon DB, sincronizarla ahora
+    // Si proviene de Mis Flotas y aún no existía en la tabla nave de Neon DB, sincronizarla ahora si hay red
+    let naveToCreateOffline:
+      | {
+          id_cliente?: number | null;
+          nombre_nave: string;
+          matricula: string;
+          tipo_nave: string;
+          trb?: number;
+          bandera?: string;
+        }
+      | undefined;
+
     if (naveObjFinal.isLocalFlota || idNaveFinal <= 0) {
-      try {
-        const respSync = await fetch(ENDPOINTS.NAVE, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id_cliente: idClienteFinal || naveObjFinal.id_cliente || null,
-            nombre_nave: naveObjFinal.nombre_nave,
-            matricula: naveObjFinal.matricula,
-            tipo_nave: naveObjFinal.tipo_nave,
-            trb: naveObjFinal.trb || 10000,
-            bandera: naveObjFinal.bandera || 'Perú',
-          }),
-        }).then((r) => r.json());
-        if (respSync && respSync.data && respSync.data.id_nave) {
-          idNaveFinal = Number(respSync.data.id_nave);
-          naveObjFinal = {
-            ...naveObjFinal,
-            id_nave: idNaveFinal,
-            isLocalFlota: false,
-          };
-          setCatalogoNaves((prev) => [naveObjFinal!, ...prev]);
-        } else {
-          // Si ya existía por matrícula o nombre en DB, resolver su id_nave real
-          const freshNaves = await cargarNavesDesdeDB();
-          const matchedExisting = freshNaves.find(
-            (n) =>
-              (naveObjFinal?.matricula && n.matricula.toLowerCase() === naveObjFinal.matricula.toLowerCase()) ||
-              n.nombre_nave.toLowerCase() === naveObjFinal?.nombre_nave.toLowerCase()
-          );
-          if (matchedExisting?.id_nave) {
-            idNaveFinal = Number(matchedExisting.id_nave);
-            naveObjFinal = matchedExisting;
+      const candidateNavePayload = {
+        id_cliente: idClienteFinal || naveObjFinal.id_cliente || null,
+        nombre_nave: naveObjFinal.nombre_nave,
+        matricula: naveObjFinal.matricula,
+        tipo_nave: naveObjFinal.tipo_nave,
+        trb: naveObjFinal.trb || 10000,
+        bandera: naveObjFinal.bandera || 'Perú',
+      };
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        naveToCreateOffline = candidateNavePayload;
+      } else {
+        try {
+          const respSync = await fetchWithTimeout(ENDPOINTS.NAVE, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(candidateNavePayload),
+          }).then((r) => r.json());
+          if (respSync && respSync.data && respSync.data.id_nave) {
+            idNaveFinal = Number(respSync.data.id_nave);
+            naveObjFinal = {
+              ...naveObjFinal,
+              id_nave: idNaveFinal,
+              isLocalFlota: false,
+            };
+            setCatalogoNaves((prev) => [naveObjFinal!, ...prev]);
+          } else {
+            const freshNaves = await cargarNavesDesdeDB();
+            const matchedExisting = freshNaves.find(
+              (n) =>
+                (naveObjFinal?.matricula && n.matricula.toLowerCase() === naveObjFinal.matricula.toLowerCase()) ||
+                n.nombre_nave.toLowerCase() === naveObjFinal?.nombre_nave.toLowerCase()
+            );
+            if (matchedExisting?.id_nave) {
+              idNaveFinal = Number(matchedExisting.id_nave);
+              naveObjFinal = matchedExisting;
+            }
+          }
+        } catch (err) {
+          if (isLikelyNetworkError(err)) {
+            setIsOnline(false);
+            naveToCreateOffline = candidateNavePayload;
           }
         }
-      } catch {
-        // Intentar respaldo buscando naves existentes
       }
-      if (idNaveFinal <= 0) {
-        notificar('No se pudo vincular la nave con la base de datos. Inténtalo nuevamente.');
+      if (idNaveFinal <= 0 && !naveToCreateOffline) {
+        notificar(tr("No se pudo vincular la nave con la base de datos. Inténtalo nuevamente."));
         return;
       }
     }
@@ -2257,23 +2729,38 @@ const Operaciones: React.FC = () => {
       observaciones: formState.observaciones,
     };
 
-    let idGenerado = Date.now() % 10000;
+    let idGenerado = -Date.now();
+    let savedOfflineCreate = false;
 
-    try {
-      const respOp = await fetch(ENDPOINTS.OPERACION_PORTUARIA, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payloadBackend),
-      }).then((r) => r.json());
-
-      if (!respOp || !respOp.success || !respOp.data?.id_operacion) {
-        notificar(respOp?.message || respOp?.error || 'No se pudo guardar la operación en la base de datos.');
-        return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      savedOfflineCreate = true;
+    } else {
+      try {
+        const rawResp = await fetchWithTimeout(ENDPOINTS.OPERACION_PORTUARIA, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payloadBackend),
+        });
+        if (rawResp.status >= 500) {
+          setIsOnline(false);
+          savedOfflineCreate = true;
+        } else {
+          const respOp = await rawResp.json().catch(() => null);
+          if (!respOp || !respOp.success || !respOp.data?.id_operacion) {
+            notificar(respOp?.message || respOp?.error || 'No se pudo guardar la operación en la base de datos.');
+            return;
+          }
+          idGenerado = Number(respOp.data.id_operacion);
+        }
+      } catch (err) {
+        if (isLikelyNetworkError(err)) {
+          setIsOnline(false);
+          savedOfflineCreate = true;
+        } else {
+          notificar(tr("Error al guardar la operación en la base de datos."));
+          return;
+        }
       }
-      idGenerado = respOp.data.id_operacion;
-    } catch {
-      notificar('Error de conexión al guardar la operación en la base de datos.');
-      return;
     }
 
     const publishedNowMs = Date.now();
@@ -2308,8 +2795,26 @@ const Operaciones: React.FC = () => {
       published_at: publishedNowMs,
     };
 
-    setOperaciones([nuevaOperacion, ...operaciones]);
-    void refreshMuellesFromDB();
+    if (savedOfflineCreate) {
+      const nextQueue = enqueueOpsSyncAction({
+        id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        type: 'CREATE_OP',
+        tempId: idGenerado,
+        payloadBackend,
+        localSnapshot: nuevaOperacion,
+        naveToCreate: naveToCreateOffline,
+        createdAt: Date.now(),
+        label: `${naveObjFinal?.nombre_nave || 'Nave'} · ${formState.muelle}`,
+      });
+      setPendingQueue(nextQueue);
+    }
+
+    const nextOpsList = [nuevaOperacion, ...operaciones];
+    setOperaciones(nextOpsList);
+    saveOpsOfflineCache({ operaciones: nextOpsList });
+    if (!savedOfflineCreate) {
+      void refreshMuellesFromDB();
+    }
     setPreviewDetailTarget(null);
     setShowCreateModal(false);
 
@@ -2325,7 +2830,11 @@ const Operaciones: React.FC = () => {
     });
     setQrScannedMsg(null);
 
-    notificar(`Operación para ${nuevaOperacion.nave} registrada exitosamente`);
+    notificar(
+      savedOfflineCreate
+        ? `Sin conexión: Operación de ${nuevaOperacion.nave} guardada localmente. Se subirá al volver internet.`
+        : `Operación para ${nuevaOperacion.nave} registrada exitosamente`
+    );
   };
 
   // 2. ACTUALIZAR OPERACIÓN UNIFICADA (PUT)
@@ -2355,48 +2864,78 @@ const Operaciones: React.FC = () => {
       observaciones: editFormState.observaciones,
     };
 
-    try {
-      await fetch(`${ENDPOINTS.OPERACION_PORTUARIA}/${editFormState.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payloadBackend),
-      });
-    } catch (err) {
-      // Manejo offline
+    let savedOfflineUpdate = false;
+    if (editFormState.id < 0 || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      savedOfflineUpdate = true;
+    } else {
+      try {
+        const rawResp = await fetchWithTimeout(`${ENDPOINTS.OPERACION_PORTUARIA}/${editFormState.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payloadBackend),
+        });
+        if (rawResp.status >= 500) {
+          setIsOnline(false);
+          savedOfflineUpdate = true;
+        }
+      } catch (err) {
+        if (isLikelyNetworkError(err)) {
+          setIsOnline(false);
+          savedOfflineUpdate = true;
+        }
+      }
     }
 
-    setOperaciones((prev) =>
-      prev.map((op) => {
-        if (op.id !== editFormState.id) return op;
-        return {
-          ...op,
-          id_nave: Number(editFormState.id_nave),
-          nave: naveObj.nombre_nave,
-          tipo_nave: naveObj.tipo_nave,
-          matricula: naveObj.matricula,
-          bandera: naveObj.bandera,
-          id_cliente: Number(editFormState.id_cliente),
-          cliente: cliObj.razon_social,
-          id_tipo_carga: Number(editFormState.id_tipo_carga),
-          tipo_carga: cargaObj.descripcion,
-          id_estado: Number(editFormState.id_estado),
-          estado: estObj.nombre,
-          tipo_mov: editFormState.tipo_operacion,
-          muelle: editFormState.muelle,
-          tm: `${toneladasNum.toLocaleString()} TM`,
-          toneladas_num: toneladasNum,
-          fecha: fechaBase,
-          fecha_arribo: editFormState.fecha_arribo,
-          fecha_atraque: editFormState.fecha_atraque,
-          fecha_zarpe: editFormState.fecha_zarpe,
-          observaciones: editFormState.observaciones,
-        };
-      })
-    );
+    if (savedOfflineUpdate) {
+      const nextQ = enqueueOpsSyncAction({
+        id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        type: 'UPDATE_OP',
+        opId: editFormState.id,
+        payloadBackend,
+        createdAt: Date.now(),
+        label: naveObj?.nombre_nave || `Operación #${editFormState.id}`,
+      });
+      setPendingQueue(nextQ);
+    }
+
+    const nextOps = operaciones.map((op) => {
+      if (op.id !== editFormState.id) return op;
+      return {
+        ...op,
+        id_nave: Number(editFormState.id_nave),
+        nave: naveObj.nombre_nave,
+        tipo_nave: naveObj.tipo_nave,
+        matricula: naveObj.matricula,
+        bandera: naveObj.bandera,
+        id_cliente: Number(editFormState.id_cliente),
+        cliente: cliObj.razon_social,
+        id_tipo_carga: Number(editFormState.id_tipo_carga),
+        tipo_carga: cargaObj.descripcion,
+        id_estado: Number(editFormState.id_estado),
+        estado: estObj.nombre,
+        tipo_mov: editFormState.tipo_operacion,
+        muelle: editFormState.muelle,
+        tm: `${toneladasNum.toLocaleString()} TM`,
+        toneladas_num: toneladasNum,
+        fecha: fechaBase,
+        fecha_arribo: editFormState.fecha_arribo,
+        fecha_atraque: editFormState.fecha_atraque,
+        fecha_zarpe: editFormState.fecha_zarpe,
+        observaciones: editFormState.observaciones,
+      };
+    });
+    setOperaciones(nextOps);
+    saveOpsOfflineCache({ operaciones: nextOps });
 
     setShowEditModal(false);
-    void refreshMuellesFromDB();
-    notificar(`Maniobra de ${naveObj.nombre_nave} actualizada correctamente`);
+    if (!savedOfflineUpdate) {
+      void refreshMuellesFromDB();
+    }
+    notificar(
+      savedOfflineUpdate
+        ? `Sin conexión: Edición de ${naveObj.nombre_nave} guardada para sincronizar.`
+        : `Maniobra de ${naveObj.nombre_nave} actualizada correctamente`
+    );
   };
 
   // 3. ELIMINAR OPERACIÓN (DELETE)
@@ -2404,17 +2943,53 @@ const Operaciones: React.FC = () => {
     if (!window.confirm('¿Confirma que desea eliminar este registro de operación portuaria?')) {
       return;
     }
-    try {
-      await fetch(`${ENDPOINTS.OPERACION_PORTUARIA}/${id}`, { method: 'DELETE' });
-    } catch (err) {
-      // Manejo offline
+    let deletedOffline = false;
+    if (id < 0) {
+      const nextQ = removeTempOpFromSyncQueue(id);
+      setPendingQueue(nextQ);
+      deletedOffline = true;
+    } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      deletedOffline = true;
+    } else {
+      try {
+        const rawResp = await fetchWithTimeout(`${ENDPOINTS.OPERACION_PORTUARIA}/${id}`, { method: 'DELETE' });
+        if (rawResp.status >= 500) {
+          setIsOnline(false);
+          deletedOffline = true;
+        }
+      } catch (err) {
+        if (isLikelyNetworkError(err)) {
+          setIsOnline(false);
+          deletedOffline = true;
+        }
+      }
     }
 
-    setOperaciones((prev) => prev.filter((op) => op.id !== id));
-    void refreshMuellesFromDB();
+    if (deletedOffline && id > 0) {
+      const targetOp = operaciones.find((o) => o.id === id);
+      const nextQ = enqueueOpsSyncAction({
+        id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        type: 'DELETE_OP',
+        opId: id,
+        createdAt: Date.now(),
+        label: targetOp?.nave || `Operación #${id}`,
+      });
+      setPendingQueue(nextQ);
+    }
+
+    const nextOps = operaciones.filter((op) => op.id !== id);
+    setOperaciones(nextOps);
+    saveOpsOfflineCache({ operaciones: nextOps });
+    if (!deletedOffline) {
+      void refreshMuellesFromDB();
+    }
     setShowDetailModal(false);
     setShowEditModal(false);
-    notificar('Operación portuaria eliminada');
+    notificar(
+      deletedOffline && id > 0
+        ? 'Sin conexión: Eliminación en cola para sincronizar.'
+        : 'Operación portuaria eliminada'
+    );
   };
 
   // Formateo claro de fecha/hora Perú y tiempo transcurrido desde publicación
@@ -2571,6 +3146,10 @@ const Operaciones: React.FC = () => {
   const canWorkerFacturarOp = (op: OperacionItem): boolean =>
     !isClienteOFlota && canWorkerAccessOpTerminal(op);
 
+  const pendingOpIds = getPendingOpIdsSet(pendingQueue);
+  const erroredOpIds = getErroredOpIdsSet(pendingQueue);
+  const erroredActions = pendingQueue.filter((q) => q.syncStatus === 'error');
+
   const visibleOperaciones =
     isClienteOFlota || isWorkerAllSedes
       ? operaciones
@@ -2584,12 +3163,12 @@ const Operaciones: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Operaciones Portuarias</IonTitle>
+          <IonTitle>{t('Operaciones Portuarias', 'Port Operations')}</IonTitle>
           <IonButtons slot="end">
             <button
               type="button"
               onClick={abrirCrearModal}
-              title="Nueva Operación"
+              title={tr("Nueva Operación")}
               style={{
                 background: '#0c66e4',
                 border: '1px solid #0c66e4',
@@ -2614,6 +3193,166 @@ const Operaciones: React.FC = () => {
 
       <IonContent fullscreen className="ion-padding">
         <div className="op-page-container">
+          {(!isOnline || pendingQueue.length > 0 || syncingOffline || syncDoneBanner) && (
+            <div
+              style={{
+                marginBottom: '12px',
+                padding: '12px 14px',
+                borderRadius: '10px',
+                background: syncDoneBanner
+                  ? '#f0fdf4'
+                  : erroredActions.length > 0
+                    ? '#fef2f2'
+                    : '#f8fafc',
+                border: syncDoneBanner
+                  ? '1px solid #86efac'
+                  : erroredActions.length > 0
+                    ? '1px solid #fecaca'
+                    : '1px solid #cbd5e1',
+                fontSize: '0.78rem',
+                color: '#0f172a',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                  <strong style={{ fontSize: '0.82rem', color: '#0f172a' }}>
+                    {syncingOffline
+                      ? `${t('Subiendo operaciones', 'Uploading operations')} (${syncProgress?.current || 0} ${t('de', 'of')} ${syncProgress?.total || pendingQueue.length}) · ${syncProgress?.percent || 0}%`
+                      : syncDoneBanner
+                        ? `${t('Subida completada', 'Upload completed')} (${syncDoneBanner.count} ${syncDoneBanner.count === 1 ? t('cambio sincronizado', 'change synced') : t('cambios sincronizados', 'changes synced')}) · 100%`
+                        : erroredActions.length > 0
+                          ? `${erroredActions.length} ${erroredActions.length === 1 ? t('cambio requiere atención', 'change requires attention') : t('cambios requieren atención', 'changes require attention')}`
+                          : !isOnline
+                            ? t('Modo sin conexión activo', 'Offline mode active')
+                            : `${pendingQueue.length} ${pendingQueue.length === 1 ? t('cambio pendiente', 'pending change') : t('cambios pendientes', 'pending changes')}`}
+                  </strong>
+                  <span style={{ fontSize: '0.73rem', color: '#475569' }}>
+                    {syncingOffline
+                      ? syncProgress?.currentLabel || t('Enviando datos al servidor...', 'Sending data to server...')
+                      : syncDoneBanner
+                        ? t('Todos los registros pendientes ya están guardados en el servidor.', 'All pending records are now saved on the server.')
+                        : !isOnline
+                          ? t('Puedes crear, editar y registrar consumos. Todo se subirá al volver internet.', 'You can create, edit, and record consumptions. Everything will upload once internet returns.')
+                          : t('Se detectó conexión. Pulsa sincronizar si deseas subir los cambios ahora.', 'Connection detected. Tap sync to upload changes now.')}
+                  </span>
+                </div>
+
+                {pendingQueue.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={syncingOffline}
+                    onClick={() => void runSyncOfflineQueue(true, erroredActions.length > 0)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: erroredActions.length > 0 ? '#dc2626' : '#0c66e4',
+                      color: '#ffffff',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: syncingOffline ? 'wait' : 'pointer',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {syncingOffline
+                      ? t('Subiendo...', 'Uploading...')
+                      : erroredActions.length > 0
+                        ? t('Reintentar subida', 'Retry upload')
+                        : t('Sincronizar ahora', 'Sync now')}
+                  </button>
+                )}
+              </div>
+
+              {(syncingOffline || syncDoneBanner) && syncProgress && (
+                <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={syncProgress.percent}
+                    style={{
+                      width: '100%',
+                      height: '8px',
+                      borderRadius: '999px',
+                      background: '#e2e8f0',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${Math.max(6, Math.min(100, syncProgress.percent))}%`,
+                        height: '100%',
+                        borderRadius: '999px',
+                        background: syncDoneBanner ? '#16a34a' : '#0c66e4',
+                        transition: 'width 260ms ease',
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {erroredActions.length > 0 && !syncingOffline && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {erroredActions.map((act) => (
+                    <div
+                      key={act.id}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        background: '#ffffff',
+                        border: '1px solid #fecaca',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', minWidth: 0 }}>
+                        <strong style={{ fontSize: '0.75rem', color: '#991b1b' }}>{act.label}</strong>
+                        <span style={{ fontSize: '0.72rem', color: '#b91c1c' }}>
+                          {act.lastError || 'El servidor rechazó este registro.'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextQ = discardSyncActionById(act.id);
+                          setPendingQueue(nextQ);
+                          void fetchCatalogosYOperaciones();
+                        }}
+                        style={{
+                          padding: '4px 10px',
+                          borderRadius: '6px',
+                          border: '1px solid #fecaca',
+                          background: '#fef2f2',
+                          color: '#b91c1c',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {t('Descartar', 'Discard')}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {!isClienteOFlota && !isWorkerAllSedes && (
             <div
               style={{
@@ -2632,13 +3371,16 @@ const Operaciones: React.FC = () => {
               }}
             >
               <span>
-                Mostrando únicamente operaciones de tus sedes asignadas de ENAPU.
+                {t(
+                  'Mostrando únicamente operaciones de tus sedes asignadas de ENAPU.',
+                  'Showing only operations from your assigned ENAPU branches.'
+                )}
               </span>
               {workerAllowedTerminalIds.size > 0 && (
                 <strong style={{ color: '#0f172a' }}>
                   {workerAllowedTerminalIds.size === 1
-                    ? '1 sede autorizada'
-                    : `${workerAllowedTerminalIds.size} sedes autorizadas`}
+                    ? t('1 sede autorizada', '1 authorized branch')
+                    : t(`${workerAllowedTerminalIds.size} sedes autorizadas`, `${workerAllowedTerminalIds.size} authorized branches`)}
                 </strong>
               )}
             </div>
@@ -2647,8 +3389,11 @@ const Operaciones: React.FC = () => {
           {visibleOperaciones.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
               {!isClienteOFlota && !isWorkerAllSedes
-                ? 'No hay operaciones portuarias registradas en tus sedes asignadas.'
-                : 'No hay operaciones portuarias registradas.'}
+                ? t(
+                    'No hay operaciones portuarias registradas en tus sedes asignadas.',
+                    'No port operations registered in your assigned branches.'
+                  )
+                : t('No hay operaciones portuarias registradas.', 'No port operations registered.')}
             </div>
           ) : (
             <div className="op-grid">
@@ -2668,7 +3413,7 @@ const Operaciones: React.FC = () => {
                     className="op-card"
                     key={op.id}
                     onClick={() => abrirDetalle(op)}
-                    title="Toca para ver detalles y editar tiempos/estado"
+                    title={tr("Toca para ver detalles y editar tiempos/estado")}
                   >
                     <img
                       className="op-card-bg-img"
@@ -2680,38 +3425,51 @@ const Operaciones: React.FC = () => {
                     <div className="op-card-inner">
                       <div className="op-card-top-row" style={{ alignItems: 'center' }}>
                         <h3 className="op-client-title" style={{ minWidth: 0 }}>{op.cliente}</h3>
-                        <span className="op-published-pill">{haceCuanto}</span>
+                        <span
+                          className="op-published-pill"
+                          style={
+                            erroredOpIds.has(op.id)
+                              ? { background: '#fef2f2', color: '#b91c1c', borderColor: '#fecaca' }
+                              : undefined
+                          }
+                        >
+                          {erroredOpIds.has(op.id)
+                            ? t('Error al subir', 'Upload error')
+                            : op.id < 0 || pendingOpIds.has(op.id)
+                              ? t('Pendiente sincronizar', 'Pending sync')
+                              : haceCuanto}
+                        </span>
                       </div>
 
                       <div className="op-times-grid">
                         <div className="op-time-box is-atraque">
-                          <span className="op-time-label">Atraque</span>
+                          <span className="op-time-label">{t('Atraque', 'Berthing')}</span>
                           <span className={`op-time-val ${!atraqueLabel ? 'is-pending' : ''}`}>
-                            {atraqueLabel || 'Pendiente'}
+                            {atraqueLabel || t('Pendiente', 'Pending')}
                           </span>
                         </div>
 
                         <div className="op-time-box">
-                          <span className="op-time-label">Zarpe</span>
+                          <span className="op-time-label">{t('Zarpe', 'Sailing')}</span>
                           <span className={`op-time-val ${!zarpeLabel ? 'is-pending' : ''}`}>
-                            {zarpeLabel || 'Pendiente'}
+                            {zarpeLabel || t('Pendiente', 'Pending')}
                           </span>
                         </div>
 
                         <div className="op-time-box">
-                          <span className="op-time-label">Tipo de Carga</span>
+                          <span className="op-time-label">{t('Tipo de Carga', 'Cargo Type')}</span>
                           <span className="op-time-val">{op.tipo_carga}</span>
                         </div>
 
                         <div className="op-time-box">
-                          <span className="op-time-label">Estado</span>
+                          <span className="op-time-label">{t('Estado', 'Status')}</span>
                           <span className={`op-status-text-only ${statusClass}`}>
                             {op.estado}
                           </span>
                         </div>
 
                         <div className="op-time-box is-full">
-                          <span className="op-time-label">Muelle Ocupado</span>
+                          <span className="op-time-label">{t('Muelle Ocupado', 'Occupied Berth')}</span>
                           <span className="op-time-val" style={{ color: '#0c66e4' }}>
                             {op.muelle}
                           </span>
@@ -2767,10 +3525,10 @@ const Operaciones: React.FC = () => {
                               fontWeight: 700,
                               cursor: 'pointer',
                             }}
-                            title="Ir a Facturación Portuaria para emitir factura"
+                            title={tr("Ir a Facturación Portuaria para emitir factura")}
                           >
                             <IonIcon icon={receiptOutline} style={{ fontSize: '15px' }} />
-                            <span>Facturar</span>
+                            <span>{tr("Facturar")}</span>
                           </button>
                         )}
                         <button
@@ -2781,7 +3539,7 @@ const Operaciones: React.FC = () => {
                             abrirDetalle(op);
                           }}
                         >
-                          <span>Detalles</span>
+                          <span>{tr("Detalles")}</span>
                           <IonIcon icon={chevronForwardOutline} style={{ fontSize: '15px' }} />
                         </button>
                       </div>
@@ -2814,10 +3572,10 @@ const Operaciones: React.FC = () => {
             <IonToolbar>
               <IonButtons slot="start">
                 <IonButton color="medium" onClick={() => setShowDetailModal(false)}>
-                  Cerrar
+                  {t('Cerrar', 'Close')}
                 </IonButton>
               </IonButtons>
-              <IonTitle>Detalle de Operación</IonTitle>
+              <IonTitle>{t('Detalle de Operación', 'Operation Details')}</IonTitle>
               <IonButtons slot="end">
                 <IonButton
                   color="primary"
@@ -2825,7 +3583,7 @@ const Operaciones: React.FC = () => {
                   onClick={handleSaveDetailQuickEdit}
                   style={{ fontWeight: 700 }}
                 >
-                  {savingDetailQuick ? 'Guardando...' : 'Guardar'}
+                  {savingDetailQuick ? t('Guardando...', 'Saving...') : t('Guardar', 'Save')}
                 </IonButton>
               </IonButtons>
             </IonToolbar>
@@ -2887,7 +3645,7 @@ const Operaciones: React.FC = () => {
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '14px' }}>
                         <div>
                           <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                            Operación #{selectedOp.id}
+                            {tr("Operación #")}{selectedOp.id}
                           </div>
                           <strong style={{ fontSize: '1.12rem', color: '#ffffff' }}>{selectedOp.nave}</strong>
                         </div>
@@ -2928,8 +3686,7 @@ const Operaciones: React.FC = () => {
                           </div>
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>
-                              Embarcación
-                            </div>
+                              {tr("Embarcación")} </div>
                             <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                               {selectedOp.nave}
                             </div>
@@ -2989,8 +3746,7 @@ const Operaciones: React.FC = () => {
                           )}
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>
-                              Empresa / Cliente
-                            </div>
+                              {tr("Empresa / Cliente")} </div>
                             <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                               {selectedOp.cliente}
                             </div>
@@ -3009,7 +3765,7 @@ const Operaciones: React.FC = () => {
                           const detVia = selectedOp.terminal_tipo_via || detailMuelleMeta.tipoVia;
                           return (
                             <div style={{ background: 'rgba(255, 255, 255, 0.92)', border: '1px solid rgba(255, 255, 255, 0.7)', borderRadius: '8px', padding: '8px 10px' }}>
-                              <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Muelle</span>
+                              <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("Muelle")}</span>
                               <strong style={{ fontSize: '0.8rem', color: '#0c66e4', display: 'block' }}>{selectedOp.muelle}</strong>
                               <span style={{ fontSize: '0.69rem', fontWeight: 600, color: '#334155', display: 'block', marginTop: '2px' }}>
                                 {detSede}
@@ -3018,22 +3774,22 @@ const Operaciones: React.FC = () => {
                               </span>
                               {(detailMuelleMeta.eslora || detailMuelleMeta.calado) && (
                                 <span style={{ fontSize: '0.66rem', color: '#64748b', display: 'block' }}>
-                                  Calado {detailMuelleMeta.calado || '-'} · Eslora {detailMuelleMeta.eslora || '-'}
+                                  {tr("Calado")} {detailMuelleMeta.calado || '-'} {tr("· Eslora")} {detailMuelleMeta.eslora || '-'}
                                 </span>
                               )}
                             </div>
                           );
                         })()}
                         <div style={{ background: 'rgba(255, 255, 255, 0.92)', border: '1px solid rgba(255, 255, 255, 0.7)', borderRadius: '8px', padding: '8px 10px' }}>
-                          <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Maniobra</span>
+                          <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("Maniobra")}</span>
                           <strong style={{ fontSize: '0.8rem', color: '#0f172a' }}>{selectedOp.tipo_mov}</strong>
                         </div>
                         <div style={{ background: 'rgba(255, 255, 255, 0.92)', border: '1px solid rgba(255, 255, 255, 0.7)', borderRadius: '8px', padding: '8px 10px' }}>
-                          <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Volumen</span>
+                          <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("Volumen")}</span>
                           <strong style={{ fontSize: '0.8rem', color: '#0f172a' }}>{selectedOp.tm}</strong>
                         </div>
                         <div style={{ background: 'rgba(255, 255, 255, 0.92)', border: '1px solid rgba(255, 255, 255, 0.7)', borderRadius: '8px', padding: '8px 10px' }}>
-                          <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Operador</span>
+                          <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("Operador")}</span>
                           <strong style={{ fontSize: '0.8rem', color: '#0f172a' }}>{selectedOp.usuario_nombre}</strong>
                         </div>
                       </div>
@@ -3058,11 +3814,9 @@ const Operaciones: React.FC = () => {
                         <IonIcon icon={receiptOutline} style={{ fontSize: '22px', color: '#0c66e4' }} />
                         <div>
                           <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
-                            Operación completada y lista para facturar
-                          </div>
+                            {tr("Operación completada y lista para facturar")} </div>
                           <div style={{ fontSize: '0.74rem', color: '#475569' }}>
-                            Liquida la estadía en muelle y tonelaje desde Facturación Portuaria.
-                          </div>
+                            {tr("Liquida la estadía en muelle y tonelaje desde Facturación Portuaria.")} </div>
                         </div>
                       </div>
                       <button
@@ -3086,7 +3840,7 @@ const Operaciones: React.FC = () => {
                         }}
                       >
                         <IonIcon icon={receiptOutline} style={{ fontSize: '16px' }} />
-                        <span>Facturar en Facturas</span>
+                        <span>{tr("Facturar en Facturas")}</span>
                       </button>
                     </div>
                   )}
@@ -3098,11 +3852,11 @@ const Operaciones: React.FC = () => {
                     style={{ '--background': '#e2e8f0', borderRadius: '10px' } as React.CSSProperties}
                   >
                     <IonSegmentButton value="datos">
-                      <IonLabel>Datos y Horarios</IonLabel>
+                      <IonLabel>{tr("Datos y Horarios")}</IonLabel>
                     </IonSegmentButton>
                     <IonSegmentButton value="consumos">
                       <IonLabel>
-                        Servicios / Consumos ({detailConsumos.length})
+                        {tr("Servicios / Consumos (")}{detailConsumos.length})
                       </IonLabel>
                     </IonSegmentButton>
                   </IonSegment>
@@ -3145,10 +3899,9 @@ const Operaciones: React.FC = () => {
                               >
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                                   <strong style={{ fontSize: '0.94rem', color: '#0f172a' }}>
-                                    Elige un servicio o producto
-                                  </strong>
+                                    {tr("Elige un servicio o producto")} </strong>
                                   <span style={{ fontSize: '0.73rem', fontWeight: 700, color: '#0c66e4', background: '#eff6ff', borderRadius: '999px', padding: '3px 10px' }}>
-                                    Extra: USD {totalExtras.toFixed(2)}
+                                    {tr("Extra: USD")} {totalExtras.toFixed(2)}
                                   </span>
                                 </div>
 
@@ -3234,7 +3987,7 @@ const Operaciones: React.FC = () => {
                                 >
                                   <div style={{ minWidth: '170px', flex: 1 }}>
                                     <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                                      Cantidad ({selectedSrv?.unidad_cobro || 'Unidad'})
+                                      {tr("Cantidad (")}{selectedSrv?.unidad_cobro || 'Unidad'})
                                     </label>
                                     <IonInput
                                       type="number"
@@ -3282,15 +4035,14 @@ const Operaciones: React.FC = () => {
                               </form>
                             ) : (
                               <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '12px 16px', fontSize: '0.82rem', color: '#475569' }}>
-                                Operación facturada: consumos en modo lectura.
-                              </div>
+                                {tr("Operación facturada: consumos en modo lectura.")} </div>
                             )}
 
                             {/* Lista minimalista de consumos con imagen y rango horario */}
                             <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '16px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
                                 <strong style={{ fontSize: '0.92rem', color: '#0f172a' }}>
-                                  Consumos agregados ({detailConsumos.length})
+                                  {tr("Consumos agregados (")}{detailConsumos.length})
                                 </strong>
                                 <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0c66e4' }}>
                                   USD {totalExtras.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -3303,8 +4055,7 @@ const Operaciones: React.FC = () => {
                                 </div>
                               ) : detailConsumos.length === 0 ? (
                                 <div style={{ padding: '18px', textAlign: 'center', color: '#64748b', fontSize: '0.82rem', background: '#f8fafc', borderRadius: '10px', border: '1px dashed #cbd5e1' }}>
-                                  Aún no hay servicios agregados. Elige arriba uno (ej. kW de energía) y pulsa Agregar.
-                                </div>
+                                  {tr("Aún no hay servicios agregados. Elige arriba uno (ej. kW de energía) y pulsa Agregar.")} </div>
                               ) : (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                   {detailConsumos.map((c) => {
@@ -3353,7 +4104,7 @@ const Operaciones: React.FC = () => {
                                             <button
                                               type="button"
                                               onClick={() => handleDeleteConsumo(c.id_consumo)}
-                                              title="Quitar consumo"
+                                              title={tr("Quitar consumo")}
                                               style={{
                                                 width: '28px',
                                                 height: '28px',
@@ -3387,9 +4138,8 @@ const Operaciones: React.FC = () => {
                   <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px' }}>
                     <div style={{ marginBottom: '12px' }}>
                       <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                        Estado
-                      </div>
-                      <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>Estado de la Operación</strong>
+                        {tr("Estado")} </div>
+                      <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{tr("Estado de la Operación")}</strong>
                     </div>
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
@@ -3447,9 +4197,8 @@ const Operaciones: React.FC = () => {
                   <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px' }}>
                     <div style={{ marginBottom: '12px' }}>
                       <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                        Carga
-                      </div>
-                      <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>Tipo de Carga</strong>
+                        {tr("Carga")} </div>
+                      <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{tr("Tipo de Carga")}</strong>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '8px' }}>
@@ -3511,9 +4260,8 @@ const Operaciones: React.FC = () => {
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
                       <div>
                         <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                          Horarios
-                        </div>
-                        <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>Arribo, Atraque y Zarpe</strong>
+                          {tr("Horarios")} </div>
+                        <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{tr("Arribo, Atraque y Zarpe")}</strong>
                       </div>
                       <span
                         style={{
@@ -3530,7 +4278,7 @@ const Operaciones: React.FC = () => {
                         }}
                       >
                         <IonIcon icon={timeOutline} style={{ fontSize: '13px' }} />
-                        <span>Hora Perú (UTC-5) · Estadía: {estadiaHoras} hrs</span>
+                        <span>{tr("Hora Perú (UTC-5) · Estadía:")} {estadiaHoras} hrs</span>
                       </span>
                     </div>
 
@@ -3538,8 +4286,7 @@ const Operaciones: React.FC = () => {
                       <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '2px' }}>
                           <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a' }}>
-                            1. Arribo (Bahía)
-                          </label>
+                            {tr("1. Arribo (Bahía)")} </label>
                           <button
                             type="button"
                             onClick={() =>
@@ -3559,12 +4306,10 @@ const Operaciones: React.FC = () => {
                               cursor: 'pointer',
                             }}
                           >
-                            Ahora Perú
-                          </button>
+                            {tr("Ahora Perú")} </button>
                         </div>
                         <div style={{ fontSize: '0.7rem', color: '#64748b', marginBottom: '6px', lineHeight: 1.3 }}>
-                          Llegada a bahía antes de atracar.
-                        </div>
+                          {tr("Llegada a bahía antes de atracar.")} </div>
                         <IonInput
                           type="datetime-local"
                           value={detailEditState.fecha_arribo}
@@ -3576,8 +4321,7 @@ const Operaciones: React.FC = () => {
                       <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: '10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '2px' }}>
                           <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0c66e4' }}>
-                            2. Atraque (Muelle)
-                          </label>
+                            {tr("2. Atraque (Muelle)")} </label>
                           <button
                             type="button"
                             onClick={() =>
@@ -3597,12 +4341,10 @@ const Operaciones: React.FC = () => {
                               cursor: 'pointer',
                             }}
                           >
-                            Ahora Perú
-                          </button>
+                            {tr("Ahora Perú")} </button>
                         </div>
                         <div style={{ fontSize: '0.7rem', color: '#1e40af', marginBottom: '6px', lineHeight: 1.3 }}>
-                          Amarre al muelle (inicio de estadía).
-                        </div>
+                          {tr("Amarre al muelle (inicio de estadía).")} </div>
                         <IonInput
                           type="datetime-local"
                           value={detailEditState.fecha_atraque}
@@ -3614,8 +4356,7 @@ const Operaciones: React.FC = () => {
                       <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '2px' }}>
                           <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a' }}>
-                            3. Zarpe (Salida)
-                          </label>
+                            {tr("3. Zarpe (Salida)")} </label>
                           <button
                             type="button"
                             onClick={() =>
@@ -3635,8 +4376,7 @@ const Operaciones: React.FC = () => {
                               cursor: 'pointer',
                             }}
                           >
-                            Ahora Perú
-                          </button>
+                            {tr("Ahora Perú")} </button>
                         </div>
                         <div style={{ fontSize: '0.7rem', color: '#64748b', marginBottom: '6px', lineHeight: 1.3 }}>
                           {detailEditState.fecha_zarpe
@@ -3654,11 +4394,10 @@ const Operaciones: React.FC = () => {
 
                     <div>
                       <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
-                        Observaciones de Muelle (opcional)
-                      </label>
+                        {tr("Observaciones de Muelle (opcional)")} </label>
                       <IonInput
                         value={detailEditState.observaciones}
-                        placeholder="Agregar nota de muelle o zarpe..."
+                        placeholder={tr("Agregar nota de muelle o zarpe...")}
                         onIonInput={(e) => setDetailEditState({ ...detailEditState, observaciones: e.detail.value! })}
                         style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '4px 10px', background: '#ffffff' }}
                       />
@@ -3695,12 +4434,12 @@ const Operaciones: React.FC = () => {
             <IonToolbar>
               <IonButtons slot="start">
                 <IonButton color="medium" onClick={() => setShowCreateModal(false)}>
-                  Cancelar
+                  {t('Cancelar', 'Cancel')}
                 </IonButton>
               </IonButtons>
-              <IonTitle>Nueva Operación Portuaria</IonTitle>
+              <IonTitle>{t('Nueva Operación Portuaria', 'New Port Operation')}</IonTitle>
               <IonButtons slot="end">
-                <IonButton onClick={() => setShowCreateModal(false)} aria-label="Cerrar">
+                <IonButton onClick={() => setShowCreateModal(false)} aria-label={tr("Cerrar")}>
                   <IonIcon icon={closeOutline} style={{ fontSize: '22px' }} />
                 </IonButton>
               </IonButtons>
@@ -3717,11 +4456,9 @@ const Operaciones: React.FC = () => {
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                       <div>
                         <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                          Embarcación
-                        </div>
+                          {tr("Embarcación")} </div>
                         <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#0f172a' }}>
-                          Buscar Nave o Escanear QR
-                        </div>
+                          {tr("Buscar Nave o Escanear QR")} </div>
                       </div>
 
                       <button
@@ -3742,7 +4479,7 @@ const Operaciones: React.FC = () => {
                         }}
                       >
                         <IonIcon icon={qrCodeOutline} style={{ fontSize: '16px' }} />
-                        <span>Escanear QR</span>
+                        <span>{tr("Escanear QR")}</span>
                       </button>
                     </div>
 
@@ -3766,7 +4503,7 @@ const Operaciones: React.FC = () => {
                     {loadingNaves && mergedNaves.length === 0 ? (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '14px 4px', color: '#475569', fontSize: '0.84rem' }}>
                         <IonSpinner name="crescent" style={{ width: '18px', height: '18px', color: '#0c66e4' }} />
-                        <span>Cargando naves...</span>
+                        <span>{tr("Cargando naves...")}</span>
                       </div>
                     ) : (() => {
                       const qNave = naveQuery.trim().toLowerCase();
@@ -3787,7 +4524,7 @@ const Operaciones: React.FC = () => {
                               type="text"
                               value={naveQuery}
                               onChange={(e) => setNaveQuery(e.target.value)}
-                              placeholder="Buscar nave por nombre o matrícula..."
+                              placeholder={tr("Buscar nave por nombre o matrícula...")}
                               style={{
                                 width: '100%',
                                 boxSizing: 'border-box',
@@ -3804,7 +4541,7 @@ const Operaciones: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setNaveQuery('')}
-                                aria-label="Limpiar búsqueda"
+                                aria-label={tr("Limpiar búsqueda")}
                                 style={{
                                   position: 'absolute',
                                   right: '8px',
@@ -3826,7 +4563,7 @@ const Operaciones: React.FC = () => {
 
                           <div
                             role="listbox"
-                            aria-label="Naves disponibles"
+                            aria-label={tr("Naves disponibles")}
                             style={{
                               maxHeight: '165px',
                               overflowY: 'auto',
@@ -3841,7 +4578,7 @@ const Operaciones: React.FC = () => {
                           >
                             {navesFiltradas.length === 0 ? (
                               <div style={{ padding: '14px 12px', textAlign: 'center', fontSize: '0.82rem', color: '#64748b', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                                <span>No se encontró esa nave. Si aún no existe, créala en Clientes y Flotas.</span>
+                                <span>{tr("No se encontró esa nave. Si aún no existe, créala en Clientes y Flotas.")}</span>
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -3863,7 +4600,7 @@ const Operaciones: React.FC = () => {
                                   }}
                                 >
                                   <IonIcon icon={boatOutline} />
-                                  <span>Ir a Clientes y Flotas</span>
+                                  <span>{tr("Ir a Clientes y Flotas")}</span>
                                 </button>
                               </div>
                             ) : (
@@ -4005,7 +4742,7 @@ const Operaciones: React.FC = () => {
                                   </div>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#0c66e4', fontSize: '0.74rem', fontWeight: 700, flexShrink: 0 }}>
-                                  <span>Ver detalle</span>
+                                  <span>{tr("Ver detalle")}</span>
                                   <IonIcon icon={chevronForwardOutline} style={{ fontSize: '15px' }} />
                                 </div>
                               </div>
@@ -4060,9 +4797,8 @@ const Operaciones: React.FC = () => {
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
                           <div>
                             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                              Empresa
-                            </div>
-                            <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>Cliente</strong>
+                              {tr("Empresa")} </div>
+                            <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{tr("Cliente")}</strong>
                           </div>
                           {isEmpresaLocked && (
                             <span
@@ -4080,7 +4816,7 @@ const Operaciones: React.FC = () => {
                               }}
                             >
                               <IonIcon icon={shieldCheckmarkOutline} style={{ fontSize: '13px' }} />
-                              <span>Fijada por la flota</span>
+                              <span>{tr("Fijada por la flota")}</span>
                             </span>
                           )}
                         </div>
@@ -4191,7 +4927,7 @@ const Operaciones: React.FC = () => {
                             </div>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#0c66e4', fontSize: '0.74rem', fontWeight: 700, flexShrink: 0 }}>
-                            <span>Ver detalle</span>
+                            <span>{tr("Ver detalle")}</span>
                             <IonIcon icon={chevronForwardOutline} style={{ fontSize: '15px' }} />
                           </div>
                         </div>
@@ -4225,9 +4961,8 @@ const Operaciones: React.FC = () => {
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                           <div>
                             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                              Atraque
-                            </div>
-                            <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>Muelle</strong>
+                              {tr("Atraque")} </div>
+                            <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{tr("Muelle")}</strong>
                           </div>
                           <span
                             style={{
@@ -4270,7 +5005,7 @@ const Operaciones: React.FC = () => {
                                 cursor: 'pointer',
                               }}
                             >
-                              Todos ({muellesLista.length})
+                              {tr("Todos (")}{muellesLista.length})
                             </button>
                             {sedeOptions.map((sede) => {
                               const activeFilter = muelleTerminalFilter === sede.id;
@@ -4309,8 +5044,7 @@ const Operaciones: React.FC = () => {
                               lineHeight: 1.4,
                             }}
                           >
-                            No tienes acceso habilitado a ningún muelle en este momento. Solicita asignación de sede/terminal al Administrador para seleccionar un frente de atraque.
-                          </div>
+                            {tr("No tienes acceso habilitado a ningún muelle en este momento. Solicita asignación de sede/terminal al Administrador para seleccionar un frente de atraque.")} </div>
                         ) : (
                           <div
                             style={{
@@ -4442,20 +5176,20 @@ const Operaciones: React.FC = () => {
                                     </div>
                                     {m.tipo_estructura && (
                                       <div style={{ fontSize: '0.67rem', color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                        Estructura: {m.tipo_estructura}
+                                        {tr("Estructura:")} {m.tipo_estructura}
                                       </div>
                                     )}
                                     <div style={{ fontSize: '0.67rem', color: '#475569' }}>
-                                      Calado: {m.calado || '-'} · Eslora: {m.eslora || '-'}
+                                      {tr("Calado:")} {m.calado || '-'} {tr("· Eslora:")} {m.eslora || '-'}
                                     </div>
                                     {m.operaciones && (
                                       <div style={{ fontSize: '0.65rem', color: '#64748b', lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                                        Cargas: {m.operaciones}
+                                        {tr("Cargas:")} {m.operaciones}
                                       </div>
                                     )}
                                     {activeOp && (
                                       <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#b91c1c', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                        Nave en muelle: {activeOp.nave}
+                                        {tr("Nave en muelle:")} {activeOp.nave}
                                       </div>
                                     )}
                                   </div>
@@ -4472,9 +5206,8 @@ const Operaciones: React.FC = () => {
                   <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px' }}>
                     <div style={{ marginBottom: '12px' }}>
                       <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                        Maniobra
-                      </div>
-                      <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>Maniobra Portuaria</strong>
+                        {tr("Maniobra")} </div>
+                      <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{tr("Maniobra Portuaria")}</strong>
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
                       {MANIOBRA_VISUAL_OPTIONS.map((opt) => {
@@ -4533,13 +5266,12 @@ const Operaciones: React.FC = () => {
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
                             <div>
                               <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                                Carga
-                              </div>
-                              <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>Tipo de Carga</strong>
+                                {tr("Carga")} </div>
+                              <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{tr("Tipo de Carga")}</strong>
                             </div>
                             {suggestedId && activeNaveForCargo?.tipo_nave && (
                               <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0c66e4', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '999px', padding: '2px 9px' }}>
-                                Sugerido para {activeNaveForCargo.tipo_nave}
+                                {tr("Sugerido para")} {activeNaveForCargo.tipo_nave}
                               </span>
                             )}
                           </div>
@@ -4577,8 +5309,7 @@ const Operaciones: React.FC = () => {
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                                       {isSuggested && (
                                         <span style={{ fontSize: '0.64rem', fontWeight: 700, color: '#0c66e4', background: '#ffffff', border: '1px solid #bfdbfe', borderRadius: '999px', padding: '1px 6px' }}>
-                                          Sugerido
-                                        </span>
+                                          {tr("Sugerido")} </span>
                                       )}
                                       {isSelected && (
                                         <IonIcon icon={checkmarkCircleOutline} style={{ color: '#0c66e4', fontSize: '18px', flexShrink: 0 }} />
@@ -4614,9 +5345,8 @@ const Operaciones: React.FC = () => {
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
                             <div>
                               <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                                Operación
-                              </div>
-                              <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>Cantidad y Horarios</strong>
+                                {tr("Operación")} </div>
+                              <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{tr("Cantidad y Horarios")}</strong>
                             </div>
                             <span
                               style={{
@@ -4633,17 +5363,16 @@ const Operaciones: React.FC = () => {
                               }}
                             >
                               <IonIcon icon={timeOutline} style={{ fontSize: '13px' }} />
-                              <span>Hora Perú (UTC-5) · Inicia En Proceso</span>
+                              <span>{tr("Hora Perú (UTC-5) · Inicia En Proceso")}</span>
                             </span>
                           </div>
 
                           <div style={{ marginBottom: '14px' }}>
                             <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
-                              {cargoVisual.unit === 'TEU' ? 'Cantidad (TEUs / TM)' : 'Toneladas (TM)'}
+                              {cargoVisual.unit === 'TEU' ? 'Cantidad (TEUs / TM)' : tr("Toneladas (TM)")}
                             </label>
                             <div style={{ fontSize: '0.71rem', color: '#64748b', marginBottom: '6px' }}>
-                              Volumen total de carga declarada para la maniobra (base del cálculo operativo y tarifario).
-                            </div>
+                              {tr("Volumen total de carga declarada para la maniobra (base del cálculo operativo y tarifario).")} </div>
                             <IonInput
                               type="number"
                               value={formState.toneladas}
@@ -4657,11 +5386,9 @@ const Operaciones: React.FC = () => {
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginBottom: '12px' }}>
                             <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px' }}>
                               <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', display: 'block', marginBottom: '2px' }}>
-                                1. Arribo (Llegada a bahía)
-                              </label>
+                                {tr("1. Arribo (Llegada a bahía)")} </label>
                               <div style={{ fontSize: '0.7rem', color: '#64748b', marginBottom: '6px', lineHeight: 1.3 }}>
-                                Hora en que la nave llega al puerto/bahía antes de entrar al muelle. No factura estadía.
-                              </div>
+                                {tr("Hora en que la nave llega al puerto/bahía antes de entrar al muelle. No factura estadía.")} </div>
                               <IonInput
                                 type="datetime-local"
                                 value={formState.fecha_arribo}
@@ -4672,10 +5399,9 @@ const Operaciones: React.FC = () => {
 
                             <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: '10px' }}>
                               <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0c66e4', display: 'block', marginBottom: '2px' }}>
-                                2. Atraque (Amarre en muelle)
-                              </label>
+                                {tr("2. Atraque (Amarre en muelle)")} </label>
                               <div style={{ fontSize: '0.7rem', color: '#1e40af', marginBottom: '6px', lineHeight: 1.3 }}>
-                                Hora de amarre al muelle. Desde aquí inicia el cobro de estadía (USD {getMuelleService().tarifaPorHora.toFixed(2)}/h).
+                                {tr("Hora de amarre al muelle. Desde aquí inicia el cobro de estadía (USD")} {getMuelleService().tarifaPorHora.toFixed(2)}/h).
                               </div>
                               <IonInput
                                 type="datetime-local"
@@ -4687,11 +5413,9 @@ const Operaciones: React.FC = () => {
 
                             <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px' }}>
                               <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', display: 'block', marginBottom: '2px' }}>
-                                3. Zarpe (Salida · opcional)
-                              </label>
+                                {tr("3. Zarpe (Salida · opcional)")} </label>
                               <div style={{ fontSize: '0.7rem', color: '#64748b', marginBottom: '6px', lineHeight: 1.3 }}>
-                                Hora en que suelta amarras y cierra estadía. Déjalo vacío si recién inicia.
-                              </div>
+                                {tr("Hora en que suelta amarras y cierra estadía. Déjalo vacío si recién inicia.")} </div>
                               <IonInput
                                 type="datetime-local"
                                 value={formState.fecha_zarpe}
@@ -4703,11 +5427,10 @@ const Operaciones: React.FC = () => {
 
                           <div>
                             <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
-                              Observaciones de Muelle (opcional)
-                            </label>
+                              {tr("Observaciones de Muelle (opcional)")} </label>
                             <IonInput
                               value={formState.observaciones}
-                              placeholder="Ej. Cuadrilla asignada, grúa pórtico 2, práctico a bordo..."
+                              placeholder={tr("Ej. Cuadrilla asignada, grúa pórtico 2, práctico a bordo...")}
                               onIonInput={(e) => setFormState({ ...formState, observaciones: e.detail.value! })}
                               style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '4px 10px', background: '#ffffff' }}
                             />
@@ -4733,8 +5456,7 @@ const Operaciones: React.FC = () => {
                         cursor: 'pointer',
                       }}
                     >
-                      Cancelar
-                    </button>
+                      {tr("Cancelar")} </button>
                     <button
                       type="submit"
                       style={{
@@ -4752,7 +5474,7 @@ const Operaciones: React.FC = () => {
                       }}
                     >
                       <IonIcon icon={saveOutline} style={{ fontSize: '18px' }} />
-                      <span>Guardar Operación</span>
+                      <span>{tr("Guardar Operación")}</span>
                     </button>
                   </div>
 
@@ -4780,8 +5502,8 @@ const Operaciones: React.FC = () => {
                   <IonIcon icon={createOutline} />
                 </div>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>Edición Unificada de Operación</h2>
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Corrección y actualización integral de Maniobra #{editFormState.id}</span>
+                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>{tr("Edición Unificada de Operación")}</h2>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>{tr("Corrección y actualización integral de Maniobra #")}{editFormState.id}</span>
                 </div>
               </div>
               <IonButton fill="clear" color="medium" onClick={() => setShowEditModal(false)}>
@@ -4801,11 +5523,11 @@ const Operaciones: React.FC = () => {
                     <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '16px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                         <span style={{ background: '#0c66e4', color: '#ffffff', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>1</span>
-                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Control de Nave y Buque</strong>
+                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>{tr("Control de Nave y Buque")}</strong>
                       </div>
 
                       <div style={{ marginBottom: '12px' }}>
-                        <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Seleccionar Buque Registrado</label>
+                        <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Seleccionar Buque Registrado")}</label>
                         <IonSelect
                           value={editFormState.id_nave}
                           onIonChange={(e) => setEditFormState({ ...editFormState, id_nave: e.detail.value })}
@@ -4823,19 +5545,19 @@ const Operaciones: React.FC = () => {
                       {currentShip && (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 14px' }}>
                           <div>
-                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Matrícula / IMO</span>
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("Matrícula / IMO")}</span>
                             <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#0f172a' }}>{currentShip.matricula || 'IMO-9482103'}</span>
                           </div>
                           <div>
-                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Bandera</span>
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("Bandera")}</span>
                             <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#0f172a' }}>{currentShip.bandera || 'Perú'}</span>
                           </div>
                           <div>
-                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Tipo Buque</span>
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("Tipo Buque")}</span>
                             <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#0f172a' }}>{currentShip.tipo_nave || 'Portacontenedores'}</span>
                           </div>
                           <div>
-                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>TRB (Registro)</span>
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("TRB (Registro)")}</span>
                             <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0c66e4' }}>{currentShip.trb || '15,000'}</span>
                           </div>
                         </div>
@@ -4846,12 +5568,12 @@ const Operaciones: React.FC = () => {
                     <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '16px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                         <span style={{ background: '#0c66e4', color: '#ffffff', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>2</span>
-                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Muelle y Cliente / Armador</strong>
+                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>{tr("Muelle y Cliente / Armador")}</strong>
                       </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
                         <div>
-                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Muelle / Frente de Atraque</label>
+                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Muelle / Frente de Atraque")}</label>
                           <IonSelect
                             value={editFormState.muelle}
                             onIonChange={(e) => setEditFormState({ ...editFormState, muelle: e.detail.value })}
@@ -4879,8 +5601,8 @@ const Operaciones: React.FC = () => {
                                   <IonSelectOption value="Muelle 2">Muelle 2</IonSelectOption>
                                   <IonSelectOption value="Muelle Fluvial 1">Muelle Fluvial 1</IonSelectOption>
                                   <IonSelectOption value="Muelle Fluvial 2">Muelle Fluvial 2</IonSelectOption>
-                                  <IonSelectOption value="Muelle Marginal">Muelle Marginal</IonSelectOption>
-                                  <IonSelectOption value="Frente de Atraque Norte">Frente de Atraque Norte</IonSelectOption>
+                                  <IonSelectOption value="Muelle Marginal">{tr("Muelle Marginal")}</IonSelectOption>
+                                  <IonSelectOption value="Frente de Atraque Norte">{tr("Frente de Atraque Norte")}</IonSelectOption>
                                 </>
                               );
                             })()}
@@ -4888,7 +5610,7 @@ const Operaciones: React.FC = () => {
                         </div>
 
                         <div>
-                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Cliente / Armador</label>
+                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Cliente / Armador")}</label>
                           <IonSelect
                             value={editFormState.id_cliente}
                             onIonChange={(e) => setEditFormState({ ...editFormState, id_cliente: e.detail.value })}
@@ -4908,12 +5630,12 @@ const Operaciones: React.FC = () => {
                     <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '16px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                         <span style={{ background: '#0c66e4', color: '#ffffff', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>3</span>
-                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Tipo de Carga y Maniobra</strong>
+                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>{tr("Tipo de Carga y Maniobra")}</strong>
                       </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
                         <div>
-                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Tipo de Carga</label>
+                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Tipo de Carga")}</label>
                           <IonSelect
                             value={editFormState.id_tipo_carga}
                             onIonChange={(e) => setEditFormState({ ...editFormState, id_tipo_carga: e.detail.value })}
@@ -4928,21 +5650,21 @@ const Operaciones: React.FC = () => {
                         </div>
 
                         <div>
-                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Tipo de Maniobra</label>
+                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Tipo de Maniobra")}</label>
                           <IonSelect
                             value={editFormState.tipo_operacion}
                             onIonChange={(e) => setEditFormState({ ...editFormState, tipo_operacion: e.detail.value })}
                             style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px 12px', background: '#ffffff' }}
                           >
-                            <IonSelectOption value="Descarga">Descarga</IonSelectOption>
-                            <IonSelectOption value="Embarque">Embarque</IonSelectOption>
-                            <IonSelectOption value="Transbordo">Transbordo</IonSelectOption>
-                            <IonSelectOption value="Tránsito">Tránsito / Cabotaje</IonSelectOption>
+                            <IonSelectOption value="Descarga">{tr("Descarga")}</IonSelectOption>
+                            <IonSelectOption value="Embarque">{tr("Embarque")}</IonSelectOption>
+                            <IonSelectOption value="Transbordo">{tr("Transbordo")}</IonSelectOption>
+                            <IonSelectOption value="Tránsito">{tr("Tránsito / Cabotaje")}</IonSelectOption>
                           </IonSelect>
                         </div>
 
                         <div>
-                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Carga Total (TM)</label>
+                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Carga Total (TM)")}</label>
                           <IonInput
                             type="number"
                             value={editFormState.toneladas}
@@ -4959,11 +5681,11 @@ const Operaciones: React.FC = () => {
                     <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '16px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                         <span style={{ background: '#0c66e4', color: '#ffffff', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>4</span>
-                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>Estado Operativo y Bitácora de Horarios</strong>
+                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>{tr("Estado Operativo y Bitácora de Horarios")}</strong>
                       </div>
 
                       <div style={{ marginBottom: '12px' }}>
-                        <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Estado de la Maniobra</label>
+                        <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Estado de la Maniobra")}</label>
                         <IonSelect
                           value={editFormState.id_estado}
                           onIonChange={(e) => {
@@ -4986,7 +5708,7 @@ const Operaciones: React.FC = () => {
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', marginBottom: '12px' }}>
                         <div>
-                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>Fecha/Hora Arribo</label>
+                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>{tr("Fecha/Hora Arribo")}</label>
                           <IonInput
                             type="datetime-local"
                             value={editFormState.fecha_arribo}
@@ -4996,7 +5718,7 @@ const Operaciones: React.FC = () => {
                         </div>
 
                         <div>
-                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>Fecha/Hora Atraque</label>
+                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>{tr("Fecha/Hora Atraque")}</label>
                           <IonInput
                             type="datetime-local"
                             value={editFormState.fecha_atraque}
@@ -5006,7 +5728,7 @@ const Operaciones: React.FC = () => {
                         </div>
 
                         <div>
-                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>Fecha/Hora Zarpe (Estimada)</label>
+                          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>{tr("Fecha/Hora Zarpe (Estimada)")}</label>
                           <IonInput
                             type="datetime-local"
                             value={editFormState.fecha_zarpe}
@@ -5017,10 +5739,10 @@ const Operaciones: React.FC = () => {
                       </div>
 
                       <div>
-                        <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>Observaciones de Muelle</label>
+                        <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>{tr("Observaciones de Muelle")}</label>
                         <IonInput
                           value={editFormState.observaciones}
-                          placeholder="Ej. Corrección de calado, cambio de cuadrilla, ajuste de tonelaje..."
+                          placeholder={tr("Ej. Corrección de calado, cambio de cuadrilla, ajuste de tonelaje...")}
                           onIonInput={(e) => setEditFormState({ ...editFormState, observaciones: e.detail.value! })}
                           style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 10px', background: '#ffffff' }}
                         />
@@ -5030,11 +5752,9 @@ const Operaciones: React.FC = () => {
                     {/* Botones de acción */}
                     <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '8px' }}>
                       <IonButton fill="outline" color="medium" onClick={() => setShowEditModal(false)} style={{ '--border-radius': '8px' }}>
-                        Cancelar
-                      </IonButton>
+                        {tr("Cancelar")} </IonButton>
                       <IonButton type="submit" color="primary" style={{ '--border-radius': '8px', fontWeight: 700 }}>
-                        <IonIcon slot="start" icon={saveOutline} /> Guardar Cambios
-                      </IonButton>
+                        <IonIcon slot="start" icon={saveOutline} /> {tr("Guardar Cambios")} </IonButton>
                     </div>
                   </div>
                 </form>
@@ -5057,11 +5777,9 @@ const Operaciones: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '14px', borderBottom: '1px solid #e2e8f0', marginBottom: '18px' }}>
               <div>
                 <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>
-                  Liquidación y Facturación de Operación
-                </h2>
+                  {tr("Liquidación y Facturación de Operación")} </h2>
                 <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                  Cálculo automático de estadía portuaria entre atraque y zarpe
-                </span>
+                  {tr("Cálculo automático de estadía portuaria entre atraque y zarpe")} </span>
               </div>
               <IonButton fill="clear" color="medium" onClick={() => setShowFacturarModal(false)}>
                 <IonIcon icon={closeOutline} style={{ fontSize: '26px' }} />
@@ -5069,24 +5787,60 @@ const Operaciones: React.FC = () => {
             </div>
 
             {opToFacturar && (() => {
-              const calculo = calcularEstadiaYTarifa(opToFacturar);
+              const calculo = calcularEstadiaYTarifa(opToFacturar, facturaMoneda);
 
               return (
                 <form onSubmit={handleEmitirFactura}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
+                    {/* Selector de Moneda de Facturación (USD o Soles) */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 14px' }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>
+                        {t('Moneda de Facturación', 'Billing Currency')}
+                      </span>
+                      <div style={{ display: 'inline-flex', gap: '8px' }}>
+                        {(['USD', 'PEN'] as const).map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => setFacturaMoneda(m)}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: '8px',
+                              border: facturaMoneda === m ? '1.5px solid #0c66e4' : '1px solid #cbd5e1',
+                              background: facturaMoneda === m ? '#eff6ff' : '#ffffff',
+                              color: facturaMoneda === m ? '#0c66e4' : '#475569',
+                              fontSize: '0.76rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {m === 'USD' ? 'USD ($)' : 'Soles (PEN · S/)'}
+                          </button>
+                        ))}
+                      </div>
+                      {facturaMoneda === 'USD' && (
+                        <div style={{ width: '100%', fontSize: '0.72rem', color: '#475569', marginTop: '2px' }}>
+                          {t(
+                            `El comprobante electrónico SUNAT se emitirá en Soles (PEN · TC ${CULQI_CONFIG.usdToPenRate}).`,
+                            `The SUNAT electronic invoice will be issued in Soles (PEN · Rate ${CULQI_CONFIG.usdToPenRate}).`
+                          )}
+                        </div>
+                      )}
+                    </div>
+
                     {/* Resumen del Buque y Cliente */}
                     <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px' }}>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                         <div>
-                          <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Nave / Buque</span>
+                          <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("Nave / Buque")}</span>
                           <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{opToFacturar.nave}</strong>
                           <span style={{ fontSize: '0.76rem', color: '#64748b', display: 'block' }}>{opToFacturar.tipo_nave} &bull; {opToFacturar.matricula}</span>
                         </div>
                         <div>
-                          <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Cliente / Armador</span>
+                          <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("Cliente / Armador")}</span>
                           <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{opToFacturar.cliente}</strong>
-                          <span style={{ fontSize: '0.76rem', color: '#64748b', display: 'block' }}>Frente: {opToFacturar.muelle} ({opToFacturar.terminal})</span>
+                          <span style={{ fontSize: '0.76rem', color: '#64748b', display: 'block' }}>{tr("Frente:")} {opToFacturar.muelle} ({opToFacturar.terminal})</span>
                         </div>
                       </div>
                     </div>
@@ -5094,39 +5848,37 @@ const Operaciones: React.FC = () => {
                     {/* Desglose de Tiempo entre Atraque y Zarpe */}
                     <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: '16px' }}>
                       <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0c66e4', textTransform: 'uppercase', marginBottom: '10px', letterSpacing: '0.04em' }}>
-                        1. Tiempo de Estadía Portuaria (Atraque a Zarpe)
-                      </div>
+                        {tr("1. Tiempo de Estadía Portuaria (Atraque a Zarpe)")} </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px', marginBottom: '12px' }}>
                         <div style={{ background: '#ffffff', borderRadius: '8px', padding: '8px 12px', border: '1px solid #dbeafe' }}>
-                          <span style={{ fontSize: '0.68rem', color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Hora Atraque</span>
+                          <span style={{ fontSize: '0.68rem', color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("Hora Atraque")}</span>
                           <strong style={{ fontSize: '0.82rem', color: '#0f172a' }}>{opToFacturar.fecha_atraque ? opToFacturar.fecha_atraque.replace('T', ' ') : 'Registrado'}</strong>
                         </div>
 
                         <div style={{ background: '#ffffff', borderRadius: '8px', padding: '8px 12px', border: '1px solid #dbeafe' }}>
-                          <span style={{ fontSize: '0.68rem', color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Hora Zarpe</span>
+                          <span style={{ fontSize: '0.68rem', color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("Hora Zarpe")}</span>
                           <strong style={{ fontSize: '0.82rem', color: '#0f172a' }}>{opToFacturar.fecha_zarpe ? opToFacturar.fecha_zarpe.replace('T', ' ') : 'Zarpe Oficial'}</strong>
                         </div>
 
                         <div style={{ background: '#ffffff', borderRadius: '8px', padding: '8px 12px', border: '1px solid #dbeafe' }}>
-                          <span style={{ fontSize: '0.68rem', color: '#64748b', textTransform: 'uppercase', display: 'block' }}>Horas Totales</span>
+                          <span style={{ fontSize: '0.68rem', color: '#64748b', textTransform: 'uppercase', display: 'block' }}>{tr("Horas Totales")}</span>
                           <strong style={{ fontSize: '1rem', color: '#0c66e4' }}>{calculo.horas} hrs</strong>
                         </div>
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px dashed #bfdbfe', fontSize: '0.84rem' }}>
                         <span style={{ color: '#334155' }}>
-                          {calculo.servicioMuelleNombre} ({calculo.horas} hrs &times; USD {calculo.tarifaPorHora.toFixed(2)}):
+                          {calculo.servicioMuelleNombre} ({calculo.horas} hrs &times; {calculo.prefix} {calculo.tarifaPorHora.toFixed(2)}):
                         </span>
-                        <strong style={{ color: '#0f172a' }}>USD {calculo.costoMuelle.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                        <strong style={{ color: '#0f172a' }}>{calculo.prefix} {calculo.costoMuelle.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
                       </div>
                     </div>
 
                     {/* Servicios adicionales registrados en la operación */}
                     <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '16px' }}>
                       <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', textTransform: 'uppercase', marginBottom: '10px', letterSpacing: '0.04em' }}>
-                        2. Servicios / Consumos Adicionales
-                      </div>
+                        {tr("2. Servicios / Consumos Adicionales")} </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem' }}>
                         <span style={{ color: '#475569' }}>
@@ -5134,7 +5886,7 @@ const Operaciones: React.FC = () => {
                             ? `${opToFacturar.servicios_count || 1} servicio(s) registrado(s) en la operación:`
                             : 'Sin servicios adicionales registrados'}
                         </span>
-                        <strong style={{ color: '#0f172a' }}>USD {calculo.costoExtras.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                        <strong style={{ color: '#0f172a' }}>{calculo.prefix} {calculo.costoExtras.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
                       </div>
                     </div>
 
@@ -5142,16 +5894,16 @@ const Operaciones: React.FC = () => {
                     <div style={{ background: '#ffffff', border: '2px solid #0c66e4', borderRadius: '10px', padding: '16px' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: '#475569' }}>
-                          <span>Subtotal de Servicios Portuarios:</span>
-                          <span>USD {calculo.subtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                          <span>{tr("Subtotal de Servicios Portuarios:")}</span>
+                          <span>{calculo.prefix} {calculo.subtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: '#475569' }}>
                           <span>I.G.V. (18%):</span>
-                          <span>USD {calculo.igv.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                          <span>{calculo.prefix} {calculo.igv.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', paddingTop: '8px', borderTop: '1px solid #e2e8f0' }}>
-                          <span>Importe Total Facturado:</span>
-                          <span style={{ color: '#0c66e4' }}>USD {calculo.total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+                          <span>{tr("Importe Total Facturado:")}</span>
+                          <span style={{ color: '#0c66e4' }}>{calculo.prefix} {calculo.total.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
                         </div>
                       </div>
                     </div>
@@ -5172,15 +5924,14 @@ const Operaciones: React.FC = () => {
 
                       <div>
                         <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
-                          Estado de Cobranza Inicial
-                        </label>
+                          {tr("Estado de Cobranza Inicial")} </label>
                         <IonSelect
                           value={facturaEstadoCobro}
                           onIonChange={(e) => setFacturaEstadoCobro(e.detail.value)}
                           style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                         >
-                          <IonSelectOption value="Pendiente">Facturado (Pendiente de Pago)</IonSelectOption>
-                          <IonSelectOption value="Cobrada">Liquidado (Pagado)</IonSelectOption>
+                          <IonSelectOption value="Pendiente">{tr("Facturado (Pendiente de Pago)")}</IonSelectOption>
+                          <IonSelectOption value="Cobrada">{tr("Liquidado (Pagado)")}</IonSelectOption>
                         </IonSelect>
                       </div>
                     </div>
@@ -5188,12 +5939,10 @@ const Operaciones: React.FC = () => {
                     {/* Botones de confirmación */}
                     <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '12px' }}>
                       <IonButton fill="outline" color="medium" onClick={() => setShowFacturarModal(false)} style={{ '--border-radius': '8px' }}>
-                        Cancelar
-                      </IonButton>
+                        {tr("Cancelar")} </IonButton>
                       <IonButton type="submit" color="primary" style={{ '--border-radius': '8px', fontWeight: 700 }}>
                         <IonIcon slot="start" icon={saveOutline} />
-                        Emitir y Registrar Factura SIA
-                      </IonButton>
+                        {tr("Emitir y Registrar Factura SIA")} </IonButton>
                     </div>
 
                   </div>
@@ -5229,8 +5978,8 @@ const Operaciones: React.FC = () => {
                   <IonIcon icon={qrCodeOutline} />
                 </div>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 700, color: '#0f172a' }}>Escanear QR de Nave</h2>
-                  <span style={{ fontSize: '0.76rem', color: '#64748b' }}>Apunta la cámara al código QR de la embarcación</span>
+                  <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 700, color: '#0f172a' }}>{tr("Escanear QR de Nave")}</h2>
+                  <span style={{ fontSize: '0.76rem', color: '#64748b' }}>{tr("Apunta la cámara al código QR de la embarcación")}</span>
                 </div>
               </div>
               <button
@@ -5283,8 +6032,7 @@ const Operaciones: React.FC = () => {
                         cursor: 'pointer',
                       }}
                     >
-                      Reintentar cámara
-                    </button>
+                      {tr("Reintentar cámara")} </button>
                   )}
                 </div>
               )}
@@ -5308,8 +6056,7 @@ const Operaciones: React.FC = () => {
                   cursor: 'pointer',
                 }}
               >
-                Cancelar
-              </button>
+                {tr("Cancelar")} </button>
             </div>
           </div>
         </IonModal>
@@ -5465,7 +6212,7 @@ const Operaciones: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setPreviewDetailTarget(null)}
-                      aria-label="Cerrar detalle"
+                      aria-label={tr("Cerrar detalle")}
                       style={{
                         width: '32px',
                         height: '32px',
@@ -5506,11 +6253,11 @@ const Operaciones: React.FC = () => {
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px', fontSize: '0.8rem' }}>
                           <div style={{ background: '#f8fafc', borderRadius: '8px', padding: '8px 10px', border: '1px solid #e2e8f0' }}>
-                            <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>Tipo de Nave</span>
+                            <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>{tr("Tipo de Nave")}</span>
                             <strong style={{ color: '#0f172a' }}>{activeNave.tipo_nave}</strong>
                           </div>
                           <div style={{ background: '#f8fafc', borderRadius: '8px', padding: '8px 10px', border: '1px solid #e2e8f0' }}>
-                            <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>Bandera</span>
+                            <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>{tr("Bandera")}</span>
                             <strong style={{ color: '#0f172a' }}>{activeNave.bandera}</strong>
                           </div>
                           <div style={{ background: '#f8fafc', borderRadius: '8px', padding: '8px 10px', border: '1px solid #e2e8f0' }}>
@@ -5520,26 +6267,26 @@ const Operaciones: React.FC = () => {
                             </strong>
                           </div>
                           <div style={{ background: '#f8fafc', borderRadius: '8px', padding: '8px 10px', border: '1px solid #e2e8f0' }}>
-                            <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>Empresa</span>
+                            <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>{tr("Empresa")}</span>
                             <strong style={{ color: '#0c66e4' }}>
                               {activeNave.cliente_nombre || empresaAsociada?.razon_social || 'Sin empresa asignada'}
                             </strong>
                           </div>
                           {(fleetMatch?.flota_nombre || fleetSolMatch?.flotaNombre) && (
                             <div style={{ background: '#f8fafc', borderRadius: '8px', padding: '8px 10px', border: '1px solid #e2e8f0' }}>
-                              <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>Flota</span>
+                              <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>{tr("Flota")}</span>
                               <strong style={{ color: '#0f172a' }}>{fleetMatch?.flota_nombre || fleetSolMatch?.flotaNombre}</strong>
                             </div>
                           )}
                           {(fleetMatch?.estado || fleetSolMatch?.estado) && (
                             <div style={{ background: '#f8fafc', borderRadius: '8px', padding: '8px 10px', border: '1px solid #e2e8f0' }}>
-                              <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>Estado de Flota</span>
+                              <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>{tr("Estado de Flota")}</span>
                               <strong style={{ color: '#0f172a' }}>{fleetMatch?.estado || fleetSolMatch?.estado}</strong>
                             </div>
                           )}
                           {(fleetMatch?.propietario_nombre || fleetSolMatch?.solicitanteNombre) && (
                             <div style={{ gridColumn: '1 / -1', background: '#f8fafc', borderRadius: '8px', padding: '8px 10px', border: '1px solid #e2e8f0' }}>
-                              <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>Armador / Responsable</span>
+                              <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>{tr("Armador / Responsable")}</span>
                               <strong style={{ color: '#0f172a' }}>{fleetMatch?.propietario_nombre || fleetSolMatch?.solicitanteNombre}</strong>
                             </div>
                           )}
@@ -5566,7 +6313,7 @@ const Operaciones: React.FC = () => {
                         )}
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px', fontSize: '0.8rem' }}>
                           <div style={{ gridColumn: '1 / -1', background: '#eff6ff', borderRadius: '8px', padding: '10px 12px', border: '1px solid #bfdbfe' }}>
-                            <span style={{ color: '#0c66e4', display: 'block', fontSize: '0.7rem', fontWeight: 700 }}>Razón Social</span>
+                            <span style={{ color: '#0c66e4', display: 'block', fontSize: '0.7rem', fontWeight: 700 }}>{tr("Razón Social")}</span>
                             <strong style={{ color: '#0f172a', fontSize: '0.94rem' }}>{empresaNombreDetail}</strong>
                           </div>
                           <div style={{ background: '#f8fafc', borderRadius: '8px', padding: '8px 10px', border: '1px solid #e2e8f0' }}>
@@ -5574,15 +6321,15 @@ const Operaciones: React.FC = () => {
                             <strong style={{ color: '#0f172a' }}>{activeCliente?.ruc || empAccLocal?.ruc || '-'}</strong>
                           </div>
                           <div style={{ background: '#f8fafc', borderRadius: '8px', padding: '8px 10px', border: '1px solid #e2e8f0' }}>
-                            <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>Tipo</span>
+                            <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>{tr("Tipo")}</span>
                             <strong style={{ color: '#0f172a' }}>{activeCliente?.tipo || 'Línea Naviera'}</strong>
                           </div>
                           <div style={{ background: '#f8fafc', borderRadius: '8px', padding: '8px 10px', border: '1px solid #e2e8f0' }}>
-                            <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>País</span>
+                            <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>{tr("País")}</span>
                             <strong style={{ color: '#0f172a' }}>{activeCliente?.pais || 'Perú'}</strong>
                           </div>
                           <div style={{ background: '#f8fafc', borderRadius: '8px', padding: '8px 10px', border: '1px solid #e2e8f0' }}>
-                            <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>Nave Vinculada</span>
+                            <span style={{ color: '#64748b', display: 'block', fontSize: '0.7rem', fontWeight: 600 }}>{tr("Nave Vinculada")}</span>
                             <strong style={{ color: '#0c66e4' }}>{activeNave?.nombre_nave || '-'}</strong>
                           </div>
                         </div>
@@ -5677,8 +6424,7 @@ const Operaciones: React.FC = () => {
                               flexShrink: 0,
                             }}
                           >
-                            Ver
-                          </button>
+                            {tr("Ver")} </button>
                         ) : null}
                       </div>
                     </div>
@@ -5702,8 +6448,7 @@ const Operaciones: React.FC = () => {
                         cursor: 'pointer',
                       }}
                     >
-                      Cerrar
-                    </button>
+                      {tr("Cerrar")} </button>
                   </div>
                 </div>
               );
@@ -5771,7 +6516,7 @@ const Operaciones: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowPdfViewerModal(false)}
-                  aria-label="Cerrar visor PDF"
+                  aria-label={tr("Cerrar visor PDF")}
                   style={{
                     width: '32px',
                     height: '32px',

@@ -40,6 +40,7 @@ import {
   trashOutline,
 } from 'ionicons/icons';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { FleetDocumentMeta, NaveItem, SolicitudFlota, useFleet } from '../context/FleetContext';
 import { ENDPOINTS } from '../config/api';
 import PdfViewer from '../components/PdfViewer';
@@ -94,6 +95,7 @@ interface DetailTarget {
 }
 
 const MisFlotas: React.FC = () => {
+  const { t, tr } = useLanguage();
   const navigate = useNavigate();
   const { user, registeredAccounts, activateFlotaAccountByEmpresa, refreshCurrentUser } = useAuth();
   const isEmpresaAccount =
@@ -312,7 +314,7 @@ const MisFlotas: React.FC = () => {
   const handleAddOwnFleet = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newFlotaForm.nombre.trim() || !newFlotaForm.imo.trim()) {
-      notify('Ingresa el nombre de la nave y su matrícula / IMO');
+      notify(tr("Ingresa el nombre de la nave y su matrícula / IMO"));
       return;
     }
 
@@ -399,14 +401,14 @@ const MisFlotas: React.FC = () => {
       setShareQRData({ card, qrImageUrl: url, payloadText: payload });
       setShowShareQRModal(true);
     } catch {
-      notify('No se pudo generar el código QR');
+      notify(tr("No se pudo generar el código QR"));
     }
   };
 
   const copiarDatosQR = () => {
     if (!shareQRData) return;
     navigator.clipboard.writeText(shareQRData.payloadText);
-    notify('Datos del QR copiados al portapapeles');
+    notify(tr("Datos del QR copiados al portapapeles"));
   };
 
   const descargarImagenQR = () => {
@@ -415,7 +417,7 @@ const MisFlotas: React.FC = () => {
     a.href = shareQRData.qrImageUrl;
     a.download = `QR_${shareQRData.card.flotaNombre.replace(/\s+/g, '_')}_${shareQRData.card.titulo.replace(/\s+/g, '_')}.png`;
     a.click();
-    notify('Imagen QR descargada');
+    notify(tr("Imagen QR descargada"));
   };
 
   const compartirFlotaQR = async () => {
@@ -538,7 +540,7 @@ const MisFlotas: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Mis Flotas</IonTitle>
+          <IonTitle>{t('Mis Flotas', 'My Fleets')}</IonTitle>
           <IonButtons slot="end">
             <button
               type="button"
@@ -559,7 +561,7 @@ const MisFlotas: React.FC = () => {
               }}
             >
               <IonIcon icon={addOutline} />
-              <span>Nueva Flota</span>
+              <span>{tr("Nueva Flota")}</span>
             </button>
           </IonButtons>
         </IonToolbar>
@@ -612,7 +614,7 @@ const MisFlotas: React.FC = () => {
                     {user?.verificacion_estado === 'Rechazada'
                       ? (
                         <>
-                          <strong>Motivo del Administrador:</strong>{' '}
+                          <strong>{tr("Motivo del Administrador:")}</strong>{' '}
                           {user?.verificacion_motivo || 'Documentación observada. Revisa los archivos y envía una nueva solicitud.'}
                         </>
                       )
@@ -655,13 +657,13 @@ const MisFlotas: React.FC = () => {
               } as React.CSSProperties}
             >
               <IonSegmentButton value="mias">
-                <IonLabel>Mis Flotas ({misFlotasActivas.length})</IonLabel>
+                <IonLabel>{tr("Mis Flotas (")}{misFlotasActivas.length})</IonLabel>
               </IonSegmentButton>
               <IonSegmentButton value="externas">
-                <IonLabel>Por Aceptar ({totalPorEvaluar})</IonLabel>
+                <IonLabel>{tr("Por Aceptar (")}{totalPorEvaluar})</IonLabel>
               </IonSegmentButton>
               <IonSegmentButton value="rechazadas">
-                <IonLabel>Rechazadas ({totalRechazadas})</IonLabel>
+                <IonLabel>{tr("Rechazadas (")}{totalRechazadas})</IonLabel>
               </IonSegmentButton>
             </IonSegment>
           </div>
@@ -729,7 +731,7 @@ const MisFlotas: React.FC = () => {
                             e.stopPropagation();
                             setPopoverState({ show: true, event: e.nativeEvent, card });
                           }}
-                          title="Opciones de flota"
+                          title={tr("Opciones de flota")}
                           style={{
                             width: '34px',
                             height: '34px',
@@ -754,14 +756,14 @@ const MisFlotas: React.FC = () => {
                   {/* 2. Filas de Detalles Debajo de la Imagen */}
                   <div className="pm-list">
                     <div className="pm-item" style={{ padding: '10px 14px' }}>
-                      <div className="pm-label">Flota</div>
+                      <div className="pm-label">{tr("Flota")}</div>
                       <div className="pm-value" style={{ fontWeight: 600 }}>
                         {card.flotaNombre}
                       </div>
                     </div>
 
                     <div className="pm-item" style={{ padding: '10px 14px' }}>
-                      <div className="pm-label">Verificado</div>
+                      <div className="pm-label">{tr("Verificado")}</div>
                       <div
                         className="pm-value"
                         style={{
@@ -769,19 +771,19 @@ const MisFlotas: React.FC = () => {
                           color: card.creadorVerificado ? '#059669' : '#dc2626',
                         }}
                       >
-                        {card.creadorVerificado ? 'Verificado' : 'No verificado'}
+                        {card.creadorVerificado ? tr("Verificado") : 'No verificado'}
                       </div>
                     </div>
 
                     <div className="pm-item" style={{ padding: '10px 14px' }}>
-                      <div className="pm-label">Creado por</div>
+                      <div className="pm-label">{tr("Creado por")}</div>
                       <div className="pm-value" style={{ fontWeight: 600 }}>
                         {card.creadorNombre} (@{card.creadorUsuario})
                       </div>
                     </div>
 
                     <div className="pm-item" style={{ padding: '10px 14px' }}>
-                      <div className="pm-label">Capacidad / Bandera</div>
+                      <div className="pm-label">{tr("Capacidad / Bandera")}</div>
                       <div className="pm-value">
                         {card.trb} &bull; {card.bandera}
                       </div>
@@ -789,7 +791,7 @@ const MisFlotas: React.FC = () => {
 
                     {card.creadorDni && (
                       <div className="pm-item" style={{ padding: '10px 14px' }}>
-                        <div className="pm-label">DNI / Contacto</div>
+                        <div className="pm-label">{tr("DNI / Contacto")}</div>
                         <div className="pm-value">
                           {card.creadorDni}
                           {card.creadorTelefono ? ` • ${card.creadorTelefono}` : ''}
@@ -807,7 +809,7 @@ const MisFlotas: React.FC = () => {
                         setSelectedDetail(card);
                       }}
                     >
-                      <div className="pm-label">Respaldo de PDF</div>
+                      <div className="pm-label">{tr("Respaldo de PDF")}</div>
                       <div className="pm-value">
                         {card.docMeta ? (
                           <span style={{ color: '#0c66e4', fontWeight: 700, textDecoration: 'underline' }}>
@@ -815,8 +817,7 @@ const MisFlotas: React.FC = () => {
                           </span>
                         ) : (
                           <span style={{ color: '#0c66e4', fontWeight: 600 }}>
-                            Ver respaldo / Sin PDF
-                          </span>
+                            {tr("Ver respaldo / Sin PDF")} </span>
                         )}
                       </div>
                     </div>
@@ -856,7 +857,7 @@ const MisFlotas: React.FC = () => {
                         }}
                       >
                         <IonIcon icon={closeCircleOutline} style={{ fontSize: '17px' }} />
-                        <span>Rechazar</span>
+                        <span>{tr("Rechazar")}</span>
                       </button>
 
                       <button
@@ -881,7 +882,7 @@ const MisFlotas: React.FC = () => {
                         }}
                       >
                         <IonIcon icon={checkmarkCircleOutline} style={{ fontSize: '17px' }} />
-                        <span>Aceptar</span>
+                        <span>{tr("Aceptar")}</span>
                       </button>
                     </div>
                   )}
@@ -923,17 +924,17 @@ const MisFlotas: React.FC = () => {
               <div className="pm-card" style={{ marginBottom: '14px' }}>
                 <div className="pm-card-header">
                   <IonIcon icon={shieldCheckmarkOutline} />
-                  <span>Detalles del Creador y Autenticidad</span>
+                  <span>{tr("Detalles del Creador y Autenticidad")}</span>
                 </div>
                 <div className="pm-list">
                   <div className="pm-item">
-                    <div className="pm-label">Creado por</div>
+                    <div className="pm-label">{tr("Creado por")}</div>
                     <div className="pm-value" style={{ fontWeight: 700 }}>
                       {selectedDetail.creadorNombre} (@{selectedDetail.creadorUsuario})
                     </div>
                   </div>
                   <div className="pm-item">
-                    <div className="pm-label">Validación ENAPU</div>
+                    <div className="pm-label">{tr("Validación ENAPU")}</div>
                     <div className="pm-value">
                       <span
                         style={{
@@ -949,31 +950,31 @@ const MisFlotas: React.FC = () => {
                   </div>
                   {selectedDetail.creadorCorreo && (
                     <div className="pm-item">
-                      <div className="pm-label">Correo</div>
+                      <div className="pm-label">{tr("Correo")}</div>
                       <div className="pm-value">{selectedDetail.creadorCorreo}</div>
                     </div>
                   )}
                   {selectedDetail.creadorDni && (
                     <div className="pm-item">
-                      <div className="pm-label">DNI / Documento</div>
+                      <div className="pm-label">{tr("DNI / Documento")}</div>
                       <div className="pm-value">{selectedDetail.creadorDni}</div>
                     </div>
                   )}
                   {selectedDetail.creadorTelefono && (
                     <div className="pm-item">
-                      <div className="pm-label">Teléfono</div>
+                      <div className="pm-label">{tr("Teléfono")}</div>
                       <div className="pm-value">{selectedDetail.creadorTelefono}</div>
                     </div>
                   )}
                   {selectedDetail.fecha && (
                     <div className="pm-item">
-                      <div className="pm-label">Fecha de registro</div>
+                      <div className="pm-label">{tr("Fecha de registro")}</div>
                       <div className="pm-value">{selectedDetail.fecha}</div>
                     </div>
                   )}
                   {selectedDetail.mensaje && (
                     <div className="pm-item">
-                      <div className="pm-label">Mensaje</div>
+                      <div className="pm-label">{tr("Mensaje")}</div>
                       <div className="pm-value">{selectedDetail.mensaje}</div>
                     </div>
                   )}
@@ -1005,8 +1006,7 @@ const MisFlotas: React.FC = () => {
                           cursor: 'pointer',
                         }}
                       >
-                        Abrir en pestaña
-                      </button>
+                        {tr("Abrir en pestaña")} </button>
                       {selectedDetail.docMeta && (
                         <a
                           href={detailPdfUrl}
@@ -1022,8 +1022,7 @@ const MisFlotas: React.FC = () => {
                             border: '1px solid #bfdbfe',
                           }}
                         >
-                          Descargar
-                        </a>
+                          {tr("Descargar")} </a>
                       )}
                     </div>
                   )}
@@ -1042,8 +1041,7 @@ const MisFlotas: React.FC = () => {
                     )
                   ) : (
                     <div style={{ fontSize: '0.84rem', color: '#b45309', padding: '10px 0' }}>
-                      Esta flota no tiene un documento PDF adjunto ni el creador subió acreditación en su perfil.
-                    </div>
+                      {tr("Esta flota no tiene un documento PDF adjunto ni el creador subió acreditación en su perfil.")} </div>
                   )}
                 </div>
               </div>
@@ -1078,7 +1076,7 @@ const MisFlotas: React.FC = () => {
                       }}
                     >
                       <IonIcon icon={closeCircleOutline} style={{ fontSize: '19px' }} />
-                      <span>Rechazar</span>
+                      <span>{tr("Rechazar")}</span>
                     </button>
 
                     <button
@@ -1100,7 +1098,7 @@ const MisFlotas: React.FC = () => {
                       }}
                     >
                       <IonIcon icon={checkmarkCircleOutline} style={{ fontSize: '19px' }} />
-                      <span>Aceptar</span>
+                      <span>{tr("Aceptar")}</span>
                     </button>
                   </>
                 ) : selectedDetail.kind === 'nave' && selectedDetail.naveRef ? (
@@ -1131,7 +1129,7 @@ const MisFlotas: React.FC = () => {
                       }}
                     >
                       <IonIcon icon={closeCircleOutline} style={{ fontSize: '19px' }} />
-                      <span>Rechazar</span>
+                      <span>{tr("Rechazar")}</span>
                     </button>
 
                     <button
@@ -1153,7 +1151,7 @@ const MisFlotas: React.FC = () => {
                       }}
                     >
                       <IonIcon icon={checkmarkCircleOutline} style={{ fontSize: '19px' }} />
-                      <span>Aceptar</span>
+                      <span>{tr("Aceptar")}</span>
                     </button>
                   </>
                 ) : (
@@ -1177,7 +1175,7 @@ const MisFlotas: React.FC = () => {
                       }}
                     >
                       <IonIcon icon={closeOutline} style={{ fontSize: '19px' }} />
-                      <span>Cerrar</span>
+                      <span>{tr("Cerrar")}</span>
                     </button>
 
                     <button
@@ -1210,7 +1208,7 @@ const MisFlotas: React.FC = () => {
                       }}
                     >
                       <IonIcon icon={checkmarkCircleOutline} style={{ fontSize: '19px' }} />
-                      <span>Aceptar</span>
+                      <span>{tr("Aceptar")}</span>
                     </button>
                   </>
                 )}
@@ -1227,7 +1225,7 @@ const MisFlotas: React.FC = () => {
         >
           <IonHeader>
             <IonToolbar>
-              <IonTitle>Nueva Flota</IonTitle>
+              <IonTitle>{t('Nueva Flota', 'New Fleet')}</IonTitle>
               <IonButtons slot="end">
                 <IonButton color="medium" onClick={() => setShowAddModal(false)}>
                   <IonIcon icon={closeOutline} style={{ fontSize: '24px' }} />
@@ -1241,14 +1239,13 @@ const MisFlotas: React.FC = () => {
               <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.78rem', fontWeight: 800, color: '#0c66e4', textTransform: 'uppercase' }}>
                   <IonIcon icon={boatOutline} style={{ fontSize: '16px' }} />
-                  <span>Datos de la Flota y Nave</span>
+                  <span>{tr("Datos de la Flota y Nave")}</span>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                      Nombre de la Flota
-                    </label>
+                      {tr("Nombre de la Flota")} </label>
                     <input
                       type="text"
                       value={newFlotaForm.flota_nombre}
@@ -1268,8 +1265,7 @@ const MisFlotas: React.FC = () => {
                   </div>
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                      Nombre de la Nave *
-                    </label>
+                      {tr("Nombre de la Nave *")} </label>
                     <input
                       type="text"
                       value={newFlotaForm.nombre}
@@ -1293,8 +1289,7 @@ const MisFlotas: React.FC = () => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                      Matrícula / IMO *
-                    </label>
+                      {tr("Matrícula / IMO *")} </label>
                     <input
                       type="text"
                       value={newFlotaForm.imo}
@@ -1315,8 +1310,7 @@ const MisFlotas: React.FC = () => {
                   </div>
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                      Bandera
-                    </label>
+                      {tr("Bandera")} </label>
                     <input
                       type="text"
                       value={newFlotaForm.bandera}
@@ -1338,8 +1332,7 @@ const MisFlotas: React.FC = () => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                      Tipo de Embarcación
-                    </label>
+                      {tr("Tipo de Embarcación")} </label>
                     <select
                       value={newFlotaForm.tipo}
                       onChange={(e) => setNewFlotaForm({ ...newFlotaForm, tipo: e.target.value })}
@@ -1353,17 +1346,16 @@ const MisFlotas: React.FC = () => {
                         background: '#ffffff',
                       }}
                     >
-                      <option value="Portacontenedores">Portacontenedores</option>
-                      <option value="Granelero">Granelero</option>
-                      <option value="Barcaza Fluvial">Barcaza Fluvial</option>
-                      <option value="Petrolero">Petrolero</option>
-                      <option value="Remolcador">Remolcador</option>
+                      <option value="Portacontenedores">{tr("Portacontenedores")}</option>
+                      <option value="Granelero">{tr("Granelero")}</option>
+                      <option value="Barcaza Fluvial">{tr("Barcaza Fluvial")}</option>
+                      <option value="Petrolero">{tr("Petrolero")}</option>
+                      <option value="Remolcador">{tr("Remolcador")}</option>
                     </select>
                   </div>
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                      Capacidad (TRB)
-                    </label>
+                      {tr("Capacidad (TRB)")} </label>
                     <input
                       type="text"
                       value={newFlotaForm.trb}
@@ -1386,7 +1378,7 @@ const MisFlotas: React.FC = () => {
               <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.78rem', fontWeight: 800, color: '#0c66e4', textTransform: 'uppercase' }}>
                   <IonIcon icon={documentTextOutline} style={{ fontSize: '16px' }} />
-                  <span>Foto del Barco y PDF Oficial</span>
+                  <span>{tr("Foto del Barco y PDF Oficial")}</span>
                 </div>
 
                 <input
@@ -1439,15 +1431,13 @@ const MisFlotas: React.FC = () => {
                           htmlFor="misflotas-new-photo-input"
                           style={{ fontSize: '0.76rem', fontWeight: 700, color: '#0c66e4', cursor: 'pointer' }}
                         >
-                          Cambiar foto
-                        </label>
+                          {tr("Cambiar foto")} </label>
                         <button
                           type="button"
                           onClick={() => setNewFleetImg('')}
                           style={{ background: 'none', border: 'none', color: '#dc2626', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
                         >
-                          Quitar
-                        </button>
+                          {tr("Quitar")} </button>
                       </div>
                     </div>
                   ) : (
@@ -1468,7 +1458,7 @@ const MisFlotas: React.FC = () => {
                       }}
                     >
                       <IonIcon icon={imageOutline} style={{ fontSize: '24px', color: '#0c66e4' }} />
-                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0c66e4' }}>Subir Foto del Barco</span>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0c66e4' }}>{tr("Subir Foto del Barco")}</span>
                       <span style={{ fontSize: '0.72rem', color: '#64748b' }}>JPG, PNG o WebP</span>
                     </label>
                   )}
@@ -1481,7 +1471,7 @@ const MisFlotas: React.FC = () => {
                           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', wordBreak: 'break-word' }}>
                             {newFleetDoc.meta.nombreArchivo}
                           </div>
-                          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>PDF adjuntado</div>
+                          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{tr("PDF adjuntado")}</div>
                         </div>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1489,15 +1479,13 @@ const MisFlotas: React.FC = () => {
                           htmlFor="misflotas-new-pdf-input"
                           style={{ fontSize: '0.76rem', fontWeight: 700, color: '#0c66e4', cursor: 'pointer' }}
                         >
-                          Cambiar PDF
-                        </label>
+                          {tr("Cambiar PDF")} </label>
                         <button
                           type="button"
                           onClick={() => setNewFleetDoc(null)}
                           style={{ background: 'none', border: 'none', color: '#dc2626', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
                         >
-                          Quitar
-                        </button>
+                          {tr("Quitar")} </button>
                       </div>
                     </div>
                   ) : (
@@ -1518,8 +1506,8 @@ const MisFlotas: React.FC = () => {
                       }}
                     >
                       <IonIcon icon={cloudUploadOutline} style={{ fontSize: '24px', color: '#475569' }} />
-                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>Subir PDF Oficial</span>
-                      <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Matrícula o Certificado</span>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>{tr("Subir PDF Oficial")}</span>
+                      <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{tr("Matrícula o Certificado")}</span>
                     </label>
                   )}
                 </div>
@@ -1540,8 +1528,7 @@ const MisFlotas: React.FC = () => {
                     cursor: 'pointer',
                   }}
                 >
-                  Cancelar
-                </button>
+                  {tr("Cancelar")} </button>
                 <button
                   type="submit"
                   style={{
@@ -1560,7 +1547,7 @@ const MisFlotas: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={saveOutline} style={{ fontSize: '18px' }} />
-                  <span>Guardar Flota</span>
+                  <span>{tr("Guardar Flota")}</span>
                 </button>
               </div>
             </form>
@@ -1588,7 +1575,7 @@ const MisFlotas: React.FC = () => {
                 }}
               >
                 <IonIcon icon={eyeOutline} />
-                <span>Ver Ficha Técnica</span>
+                <span>{tr("Ver Ficha Técnica")}</span>
               </button>
 
               <button
@@ -1597,7 +1584,7 @@ const MisFlotas: React.FC = () => {
                 onClick={() => abrirCompartirQR(popoverState.card!)}
               >
                 <IonIcon icon={qrCodeOutline} style={{ color: '#0c66e4' }} />
-                <span>Compartir Código QR</span>
+                <span>{tr("Compartir Código QR")}</span>
               </button>
 
               {(popoverState.card.kind === 'solicitud' || popoverState.card.kind === 'rechazada_sol') && popoverState.card.solRef && (
@@ -1607,7 +1594,7 @@ const MisFlotas: React.FC = () => {
                   onClick={() => handleDecisionSolicitud(popoverState.card!.solRef!, 'Aceptada')}
                 >
                   <IonIcon icon={checkmarkCircleOutline} style={{ color: '#059669' }} />
-                  <span>Aceptar Flota</span>
+                  <span>{tr("Aceptar Flota")}</span>
                 </button>
               )}
 
@@ -1624,7 +1611,7 @@ const MisFlotas: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={checkmarkCircleOutline} style={{ color: '#059669' }} />
-                  <span>Aceptar Flota</span>
+                  <span>{tr("Aceptar Flota")}</span>
                 </button>
               )}
 
@@ -1641,7 +1628,7 @@ const MisFlotas: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={timeOutline} style={{ color: '#d97706' }} />
-                  <span>Poner Pendiente</span>
+                  <span>{tr("Poner Pendiente")}</span>
                 </button>
               )}
 
@@ -1652,7 +1639,7 @@ const MisFlotas: React.FC = () => {
                   onClick={() => handleDecisionSolicitud(popoverState.card!.solRef!, 'Rechazada')}
                 >
                   <IonIcon icon={closeCircleOutline} style={{ color: '#dc2626' }} />
-                  <span>Rechazar Nave</span>
+                  <span>{tr("Rechazar Nave")}</span>
                 </button>
               )}
 
@@ -1669,7 +1656,7 @@ const MisFlotas: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={closeCircleOutline} style={{ color: '#dc2626' }} />
-                  <span>Rechazar Nave</span>
+                  <span>{tr("Rechazar Nave")}</span>
                 </button>
               )}
 
@@ -1685,7 +1672,7 @@ const MisFlotas: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={trashOutline} />
-                  <span>Eliminar Nave</span>
+                  <span>{tr("Eliminar Nave")}</span>
                 </button>
               )}
             </div>
@@ -1706,17 +1693,16 @@ const MisFlotas: React.FC = () => {
                     <IonIcon icon={qrCodeOutline} />
                   </div>
                   <div>
-                    <h3 className="pm-term-modal-title">Código QR de la Flota</h3>
+                    <h3 className="pm-term-modal-title">{tr("Código QR de la Flota")}</h3>
                     <p className="pm-term-modal-sub">
-                      Escanea o comparte este código QR de la embarcación
-                    </p>
+                      {tr("Escanea o comparte este código QR de la embarcación")} </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   className="pm-term-close-btn"
                   onClick={() => setShowShareQRModal(false)}
-                  title="Cerrar"
+                  title={tr("Cerrar")}
                 >
                   <IonIcon icon={closeOutline} />
                 </button>
@@ -1724,7 +1710,7 @@ const MisFlotas: React.FC = () => {
 
               <div className="pm-share-qr-card">
                 <div className="pm-share-qr-empresa">
-                  <span className="pm-share-qr-label">Flota / Empresa</span>
+                  <span className="pm-share-qr-label">{tr("Flota / Empresa")}</span>
                   <div className="pm-share-qr-empresa-name">{shareQRData.card.flotaNombre}</div>
                   <div className="pm-share-qr-empresa-sub">
                     {empresaNombre}{user?.ruc ? ` • RUC ${user.ruc}` : ''}
@@ -1732,7 +1718,7 @@ const MisFlotas: React.FC = () => {
                 </div>
 
                 <div className="pm-share-qr-nave">
-                  <span className="pm-share-qr-label">Embarcación</span>
+                  <span className="pm-share-qr-label">{tr("Embarcación")}</span>
                   <div className="pm-share-qr-nave-name">{shareQRData.card.titulo}</div>
                   <div className="pm-share-qr-nave-sub">
                     <span>{shareQRData.card.imo}</span>
@@ -1757,15 +1743,15 @@ const MisFlotas: React.FC = () => {
               <div className="pm-share-qr-actions">
                 <button type="button" className="pm-btn-cancel" onClick={copiarDatosQR}>
                   <IonIcon icon={copyOutline} />
-                  <span>Copiar Datos</span>
+                  <span>{tr("Copiar Datos")}</span>
                 </button>
                 <button type="button" className="pm-btn-cancel" onClick={descargarImagenQR}>
                   <IonIcon icon={downloadOutline} />
-                  <span>Descargar PNG</span>
+                  <span>{tr("Descargar PNG")}</span>
                 </button>
                 <button type="button" className="pm-btn-submit" onClick={compartirFlotaQR}>
                   <IonIcon icon={shareSocialOutline} />
-                  <span>Compartir</span>
+                  <span>{tr("Compartir")}</span>
                 </button>
               </div>
             </div>

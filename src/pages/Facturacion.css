@@ -202,6 +202,11 @@
   background: linear-gradient(120deg, #eff6ff 0%, #f7faff 48%, #ffffff 100%);
 }
 
+.fact-card-bonito.is-por-validar {
+  border-color: #fde68a;
+  background: linear-gradient(120deg, #fffbeb 0%, #fefce8 48%, #ffffff 100%);
+}
+
 /* Lado Izquierdo: Avatar de la Empresa + Cliente y Razón */
 .fact-cb-left {
   display: flex;
@@ -327,6 +332,16 @@
 
 .fact-cb-status.status-pendiente .fact-cb-status-icon {
   color: #f97316;
+}
+
+.fact-cb-status.status-validacion {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+.fact-cb-status.status-validacion .fact-cb-status-icon {
+  color: #d97706;
 }
 
 @media (max-width: 600px) {

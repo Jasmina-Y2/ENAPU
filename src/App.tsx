@@ -1,6 +1,4 @@
-import React, { useEffect } from 'react';
-import { Capacitor } from '@capacitor/core';
-import { StatusBar, Style } from '@capacitor/status-bar';
+import React from 'react';
 import { IonApp, IonRouterOutlet, IonSplitPane, setupIonicReact } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import { Navigate, Route } from 'react-router-dom';
@@ -9,6 +7,8 @@ import Menu from './components/Menu';
 import { AuthProvider, ENAPU_SIDEBAR_MENUS, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { FleetProvider } from './context/FleetContext';
+import { LanguageProvider } from './context/LanguageContext';
+import { ThemeProvider } from './context/ThemeContext';
 
 // Importación de las páginas creadas para el sistema SIGEP-ENAPU
 import Login from './pages/Login';
@@ -33,6 +33,7 @@ import MisPedidos from './pages/MisPedidos';
 import SolicitudesFlota from './pages/SolicitudesFlota';
 import MisFlotas from './pages/MisFlotas';
 import IaAsistente from './pages/IaAsistente';
+import Configuracion from './pages/Configuracion';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -50,8 +51,9 @@ import '@ionic/react/css/text-transformation.css';
 import '@ionic/react/css/flex-utils.css';
 import '@ionic/react/css/display.css';
 
-/* Theme variables: Postman White & Blue */
+/* Theme variables: Postman White & Blue + Dark Mode */
 import './theme/variables.css';
+import './theme/dark-theme.css';
 
 // Configuración global de Ionic en modo iOS
 setupIonicReact({
@@ -272,6 +274,14 @@ const AppContent: React.FC = () => {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/configuracion"
+          element={
+            <ProtectedRoute path="/configuracion">
+              <Configuracion />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Captura de rutas no coincidentes */}
         <Route
@@ -284,26 +294,21 @@ const AppContent: React.FC = () => {
 };
 
 const App: React.FC = () => {
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    void StatusBar.setStyle({ style: Style.Light }).catch(() => {});
-    if (Capacitor.getPlatform() === 'android') {
-      void StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
-      void StatusBar.setBackgroundColor({ color: '#ffffff' }).catch(() => {});
-    }
-  }, []);
-
   return (
     <IonApp>
-      <AuthProvider>
-        <FleetProvider>
-          <CartProvider>
-            <IonReactRouter>
-              <AppContent />
-            </IonReactRouter>
-          </CartProvider>
-        </FleetProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <FleetProvider>
+              <CartProvider>
+                <IonReactRouter>
+                  <AppContent />
+                </IonReactRouter>
+              </CartProvider>
+            </FleetProvider>
+          </AuthProvider>
+        </LanguageProvider>
+      </ThemeProvider>
     </IonApp>
   );
 };

@@ -24,6 +24,7 @@ import {
 import QRCode from 'qrcode';
 import { ENDPOINTS } from '../config/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useFleet } from '../context/FleetContext';
 import './Clientes.css';
 
@@ -68,6 +69,7 @@ const cleanMatricula = (raw?: string | null, fallbackKey?: string | number): str
 
 const QrFlota: React.FC = () => {
   const { user, empresas } = useAuth();
+  const { t, tr } = useLanguage();
   const { naves: fleetNaves, getSolicitudesEnviadas } = useFleet();
 
   const [dbNaves, setDbNaves] = useState<any[]>([]);
@@ -325,7 +327,7 @@ const QrFlota: React.FC = () => {
     a.href = qrImageUrl;
     a.download = `QR_${activeShip.matricula.replace(/\s+/g, '_')}.png`;
     a.click();
-    notificar('Imagen QR descargada');
+    notificar(tr("Imagen QR descargada"));
   };
 
   const isValidated =
@@ -340,7 +342,7 @@ const QrFlota: React.FC = () => {
             <IonMenuButton color="primary" />
           </IonButtons>
           <IonTitle style={{ fontWeight: 700, color: '#0f172a', fontSize: '1.02rem' }}>
-            Mi Código QR
+            {t('Mi Código QR', 'My QR Code')}
           </IonTitle>
         </IonToolbar>
       </IonHeader>
@@ -360,7 +362,7 @@ const QrFlota: React.FC = () => {
                   marginBottom: '6px',
                 }}
               >
-                Seleccionar embarcación ({myShips.length})
+                {tr("Seleccionar embarcación (")}{myShips.length})
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 {myShips.map((ship) => {
@@ -416,10 +418,10 @@ const QrFlota: React.FC = () => {
             {/* 1. Estado de Validación */}
             <div className="pm-validation-switch-card" style={{ marginBottom: '14px' }}>
               <div className="pm-switch-info">
-                <span className="pm-switch-title">Estado de Validación</span>
+                <span className="pm-switch-title">{tr("Estado de Validación")}</span>
                 <span className={`pm-switch-status-text ${isValidated ? 'validada' : 'pendiente'}`}>
                   <IonIcon icon={isValidated ? shieldCheckmarkOutline : timeOutline} />
-                  <span>{isValidated ? 'Nave Validada' : 'Pendiente de Validación'}</span>
+                  <span>{isValidated ? tr("Nave Validada") : tr("Pendiente de Validación")}</span>
                 </span>
               </div>
               <span
@@ -437,7 +439,7 @@ const QrFlota: React.FC = () => {
             <div
               className="pm-min-photo-blur-banner"
               onClick={() => qrImageUrl && setShowFullscreenModal(true)}
-              title="Tocar para ampliar QR"
+              title={tr("Tocar para ampliar QR")}
               style={{ height: '320px', cursor: qrImageUrl ? 'pointer' : 'default' }}
             >
               <img
@@ -451,7 +453,7 @@ const QrFlota: React.FC = () => {
                 {loading && !qrImageUrl ? (
                   <div className="pm-min-qr-placeholder" style={{ width: '220px', height: '220px' }}>
                     <IonSpinner name="crescent" style={{ color: '#0c66e4' }} />
-                    <span>Generando QR...</span>
+                    <span>{tr("Generando QR...")}</span>
                   </div>
                 ) : qrImageUrl ? (
                   <img
@@ -463,7 +465,7 @@ const QrFlota: React.FC = () => {
                 ) : (
                   <div className="pm-min-qr-placeholder" style={{ width: '220px', height: '220px' }}>
                     <IonIcon icon={qrCodeOutline} />
-                    <span>No disponible</span>
+                    <span>{tr("No disponible")}</span>
                   </div>
                 )}
                 <div className="pm-min-qr-caption" style={{ fontSize: '0.84rem' }}>
@@ -477,22 +479,22 @@ const QrFlota: React.FC = () => {
             {activeShip && (
               <div className="pm-min-specs-list">
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Tipo de Nave</span>
+                  <span className="pm-min-spec-label">{tr("Tipo de Nave")}</span>
                   <span className="pm-min-spec-val highlight">{activeShip.tipo_nave}</span>
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Bandera de Registro</span>
+                  <span className="pm-min-spec-label">{tr("Bandera de Registro")}</span>
                   <span className="pm-min-spec-val">{activeShip.bandera}</span>
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Capacidad de Carga</span>
+                  <span className="pm-min-spec-label">{tr("Capacidad de Carga")}</span>
                   <span className="pm-min-spec-val highlight">{activeShip.trb}</span>
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Empresa Naviera</span>
+                  <span className="pm-min-spec-label">{tr("Empresa Naviera")}</span>
                   <span className="pm-min-spec-val highlight">
                     {activeShip.empresa_nombre}
                     {activeShip.ruc ? ` • RUC ${activeShip.ruc}` : ''}
@@ -500,7 +502,7 @@ const QrFlota: React.FC = () => {
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Responsable de Flota</span>
+                  <span className="pm-min-spec-label">{tr("Responsable de Flota")}</span>
                   <span className="pm-min-spec-val">{user?.nombres_apellidos || '-'}</span>
                 </div>
               </div>
@@ -528,7 +530,7 @@ const QrFlota: React.FC = () => {
                 }}
               >
                 <IonIcon icon={expandOutline} style={{ fontSize: '16px' }} />
-                <span>Ampliar QR</span>
+                <span>{tr("Ampliar QR")}</span>
               </button>
 
               <button
@@ -551,7 +553,7 @@ const QrFlota: React.FC = () => {
                 }}
               >
                 <IonIcon icon={downloadOutline} style={{ fontSize: '16px' }} />
-                <span>Descargar</span>
+                <span>{tr("Descargar")}</span>
               </button>
             </div>
           </div>
@@ -591,7 +593,7 @@ const QrFlota: React.FC = () => {
                 fontSize: '22px',
                 cursor: 'pointer',
               }}
-              title="Cerrar"
+              title={tr("Cerrar")}
             >
               <IonIcon icon={closeOutline} />
             </button>
@@ -621,8 +623,7 @@ const QrFlota: React.FC = () => {
             )}
 
             <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '18px' }}>
-              Acerca este código al lector QR de ENAPU
-            </div>
+              {tr("Acerca este código al lector QR de ENAPU")} </div>
           </div>
         </IonModal>
 

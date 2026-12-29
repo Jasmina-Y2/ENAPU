@@ -21,6 +21,7 @@ import {
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 interface ChatMessage {
   id: string;
@@ -413,6 +414,7 @@ const NapiAvatar: React.FC<{ size: number; showStatus?: boolean }> = ({ size, sh
 
 const IaAsistente: React.FC = () => {
   const { user, hasAccessToRoute } = useAuth();
+  const { t } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState<string>('');
   const [sending, setSending] = useState<boolean>(false);
@@ -427,11 +429,39 @@ const IaAsistente: React.FC = () => {
     user?.rol === 'Armador';
 
   const canViewFacturas = !isExterno && hasAccessToRoute('/facturas');
-  const quickPrompts = isExterno
+  const rawQuickPrompts = isExterno
     ? QUICK_PROMPTS_EXTERNO
     : canViewFacturas
       ? QUICK_PROMPTS_INTERNO
       : QUICK_PROMPTS_INTERNO.filter((q) => !q.prompt.toLowerCase().includes('factura'));
+
+  const quickPrompts = rawQuickPrompts.map((q) => {
+    if (q.prompt === 'Resumen operativo actual') {
+      return { ...q, prompt: t('Resumen operativo actual', 'Current operational summary'), desc: t('Panorama general del puerto', 'Port general overview') };
+    }
+    if (q.prompt === 'Muelles disponibles y ocupados') {
+      return { ...q, prompt: t('Muelles disponibles y ocupados', 'Available and occupied berths'), desc: t('Estado actual de amarraderos', 'Current berth status') };
+    }
+    if (q.prompt === 'Facturas pendientes y cobradas') {
+      return { ...q, prompt: t('Facturas pendientes y cobradas', 'Pending and paid invoices'), desc: t('Totales y comprobantes', 'Totals and receipts') };
+    }
+    if (q.prompt === 'Servicios y tarifas registradas') {
+      return { ...q, prompt: t('Servicios y tarifas registradas', 'Registered services and rates'), desc: t('Catálogo base vigente', 'Current base catalog') };
+    }
+    if (q.prompt === 'Muelles disponibles hoy') {
+      return { ...q, prompt: t('Muelles disponibles hoy', 'Available berths today'), desc: t('Espacios libres por terminal', 'Free slots per terminal') };
+    }
+    if (q.prompt === 'Precios de servicios y tarifas') {
+      return { ...q, prompt: t('Precios de servicios y tarifas', 'Service prices and rates'), desc: t('Tarifario oficial vigente', 'Official rate schedule') };
+    }
+    if (q.prompt === 'Terminales portuarios ENAPU') {
+      return { ...q, prompt: t('Terminales portuarios ENAPU', 'ENAPU port terminals'), desc: t('Sedes marítimas y fluviales', 'Maritime and river branches') };
+    }
+    if (q.prompt === '¿Qué servicios portuarios ofrecen?') {
+      return { ...q, prompt: t('¿Qué servicios portuarios ofrecen?', 'What port services do you offer?'), desc: t('Categorías y unidades de cobro', 'Categories and billing units') };
+    }
+    return q;
+  });
 
   useEffect(() => {
     fetch(ENDPOINTS.IA_STATUS)
@@ -559,11 +589,11 @@ const IaAsistente: React.FC = () => {
                     padding: '1px 7px',
                   }}
                 >
-                  IA
+                  {t('IA', 'AI')}
                 </span>
               </div>
               <div style={{ fontSize: '0.7rem', color: '#64748b', lineHeight: 1.1 }}>
-                En línea &bull; {statusModel}
+                {t('En línea', 'Online')} &bull; {statusModel}
               </div>
             </div>
           </div>
@@ -573,7 +603,7 @@ const IaAsistente: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMessages([])}
-                title="Nueva conversación"
+                title={t('Nueva conversación', 'New conversation')}
                 style={{
                   background: '#f8fafc',
                   border: '1px solid #e2e8f0',
@@ -589,7 +619,7 @@ const IaAsistente: React.FC = () => {
                 }}
               >
                 <IonIcon icon={trashOutline} style={{ fontSize: '15px' }} />
-                <span>Limpiar</span>
+                <span>{t('Limpiar', 'Clear')}</span>
               </button>
             )}
           </IonButtons>
@@ -677,16 +707,22 @@ const IaAsistente: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={sparklesOutline} style={{ fontSize: '13px' }} />
-                  <span>Asistente Portuaria ENAPU</span>
+                  <span>{t('Asistente Portuaria ENAPU', 'ENAPU Port Assistant')}</span>
                 </div>
 
                 <h2 style={{ margin: '0 0 6px 0', fontSize: '1.22rem', fontWeight: 800, color: '#0f172a' }}>
-                  ¡Hola! Soy NAPI
+                  {t('¡Hola! Soy NAPI', "Hi! I'm NAPI")}
                 </h2>
                 <p style={{ margin: '0 auto 20px auto', maxWidth: '520px', fontSize: '0.86rem', color: '#64748b', lineHeight: 1.5 }}>
                   {isExterno
-                    ? 'Estoy conectada con Groq para responder tus consultas sobre disponibilidad de muelles, terminales portuarios y precios oficiales de servicios.'
-                    : 'Estoy conectada con Groq y tu servidor Deno para ayudarte al instante con información real de terminales, muelles, operaciones, naves y tarifas.'}
+                    ? t(
+                        'Estoy conectada con Groq para responder tus consultas sobre disponibilidad de muelles, terminales portuarios y precios oficiales de servicios.',
+                        'I am connected with Groq to answer your questions about berth availability, port terminals, and official service rates.'
+                      )
+                    : t(
+                        'Estoy conectada con Groq y tu servidor Deno para ayudarte al instante con información real de terminales, muelles, operaciones, naves y tarifas.',
+                        'I am connected with Groq and your Deno server to assist you instantly with real-time data on terminals, berths, operations, vessels, and rates.'
+                      )}
                 </p>
 
                 <div
@@ -844,7 +880,7 @@ const IaAsistente: React.FC = () => {
               >
                 <IonSpinner name="dots" style={{ width: '20px', height: '20px', color: '#0c66e4' }} />
                 <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>
-                  NAPI está escribiendo...
+                  {t('NAPI está escribiendo...', 'NAPI is typing...')}
                 </span>
               </div>
             </div>
@@ -881,7 +917,7 @@ const IaAsistente: React.FC = () => {
               type="text"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
-              placeholder="Pregúntale a NAPI..."
+              placeholder={t('Pregúntale a NAPI...', 'Ask NAPI...')}
               disabled={sending}
               style={{
                 flex: 1,
@@ -896,7 +932,7 @@ const IaAsistente: React.FC = () => {
             <button
               type="submit"
               disabled={sending || !inputText.trim()}
-              aria-label="Enviar"
+              aria-label={t('Enviar', 'Send')}
               style={{
                 height: '38px',
                 padding: '0 15px',
@@ -915,7 +951,7 @@ const IaAsistente: React.FC = () => {
               }}
             >
               <IonIcon icon={sendOutline} style={{ fontSize: '16px' }} />
-              <span>Enviar</span>
+              <span>{t('Enviar', 'Send')}</span>
             </button>
           </form>
         </div>

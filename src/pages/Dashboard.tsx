@@ -16,6 +16,7 @@ import {
 } from 'ionicons/icons';
 import Chart from 'chart.js/auto';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { ENDPOINTS } from '../config/api';
 import './Dashboard.css';
@@ -84,6 +85,7 @@ const formatFechaCorta = (fechaStr: string): string => {
 
 const Dashboard: React.FC = () => {
   const { user, hasAccessToRoute } = useAuth();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -341,7 +343,7 @@ const Dashboard: React.FC = () => {
         labels: labelsOps,
         datasets: [
           {
-            label: 'Concluidas',
+            label: t('Concluidas', 'Completed'),
             data: dataConcluidas,
             backgroundColor: '#10b981',
             hoverBackgroundColor: '#059669',
@@ -349,7 +351,7 @@ const Dashboard: React.FC = () => {
             maxBarThickness: 24,
           },
           {
-            label: 'En Curso',
+            label: t('En Curso', 'In Progress'),
             data: dataEnCurso,
             backgroundColor: '#0284c7',
             hoverBackgroundColor: '#0369a1',
@@ -403,7 +405,7 @@ const Dashboard: React.FC = () => {
         opsChartInstance.current = null;
       }
     };
-  }, [opsFiltradas]);
+  }, [opsFiltradas, language]);
 
   // ========================================================
   // GRÁFICO 2: FACTURACIÓN REAL DÍA A DÍA (PEN & USD)
@@ -439,7 +441,7 @@ const Dashboard: React.FC = () => {
     });
 
     const diasFac = Object.keys(facPorDia).sort();
-    const labelsFac = diasFac.length > 0 ? diasFac.map(formatFechaCorta) : ['Sin facturas'];
+    const labelsFac = diasFac.length > 0 ? diasFac.map(formatFechaCorta) : [t('Sin facturas', 'No invoices')];
     const dataCobrado = diasFac.length > 0 ? diasFac.map((d) => facPorDia[d].cobradoTotal) : [0];
     const dataPendiente = diasFac.length > 0 ? diasFac.map((d) => facPorDia[d].pendienteTotal) : [0];
 
@@ -449,7 +451,7 @@ const Dashboard: React.FC = () => {
         labels: labelsFac,
         datasets: [
           {
-            label: 'Pagado / Cobrado',
+            label: t('Pagado / Cobrado', 'Paid / Collected'),
             data: dataCobrado,
             backgroundColor: '#059669',
             hoverBackgroundColor: '#047857',
@@ -457,7 +459,7 @@ const Dashboard: React.FC = () => {
             maxBarThickness: 28,
           },
           {
-            label: 'Pendiente',
+            label: t('Pendiente', 'Pending'),
             data: dataPendiente,
             backgroundColor: '#f59e0b',
             hoverBackgroundColor: '#d97706',
@@ -514,7 +516,7 @@ const Dashboard: React.FC = () => {
         facturasChartInstance.current = null;
       }
     };
-  }, [facturasFiltradas]);
+  }, [facturasFiltradas, language]);
 
   // ========================================================
   // GRÁFICO 3: DISTRIBUCIÓN REAL POR TERMINAL PORTUARIO
@@ -543,7 +545,7 @@ const Dashboard: React.FC = () => {
     terminalesChartInstance.current = new Chart(terminalesChartRef.current, {
       type: 'doughnut',
       data: {
-        labels: labelsTerm.length > 0 ? labelsTerm : ['Sin terminales activos'],
+        labels: labelsTerm.length > 0 ? labelsTerm : [t('Sin terminales activos', 'No active terminals')],
         datasets: [
           {
             data: dataTerm.length > 0 ? dataTerm : [1],
@@ -583,7 +585,7 @@ const Dashboard: React.FC = () => {
             padding: 8,
             cornerRadius: 6,
             callbacks: {
-              label: (ctx) => ` ${ctx.label}: ${ctx.parsed} operaciones`,
+              label: (ctx) => ` ${ctx.label}: ${ctx.parsed} ${t('operaciones', 'operations')}`,
             },
           },
         },
@@ -596,7 +598,7 @@ const Dashboard: React.FC = () => {
         terminalesChartInstance.current = null;
       }
     };
-  }, [opsFiltradas]);
+  }, [opsFiltradas, language]);
 
   // ========================================================
   // GRÁFICO 4: CUMPLIMIENTO DE METAS DEL PLAN ESTRATÉGICO (PEI)
@@ -617,10 +619,13 @@ const Dashboard: React.FC = () => {
     peiChartInstance.current = new Chart(peiChartRef.current, {
       type: 'bar',
       data: {
-        labels: ['Carga Transferida (TM)', 'Proyección Trimestral (TM)'],
+        labels: [
+          t('Carga Transferida (TM)', 'Transferred Cargo (MT)'),
+          t('Proyección Trimestral (TM)', 'Quarterly Projection (MT)'),
+        ],
         datasets: [
           {
-            label: 'Ejecución Real',
+            label: t('Ejecución Real', 'Actual Execution'),
             data: [cargaReal, Math.round(cargaReal * 1.15)],
             backgroundColor: '#4f46e5',
             hoverBackgroundColor: '#4338ca',
@@ -628,7 +633,7 @@ const Dashboard: React.FC = () => {
             maxBarThickness: 32,
           },
           {
-            label: 'Meta Programada PEI',
+            label: t('Meta Programada PEI', 'PEI Planned Target'),
             data: [metaTM, Math.round(metaTM * 1.1)],
             backgroundColor: '#94a3b8',
             hoverBackgroundColor: '#64748b',
@@ -685,7 +690,7 @@ const Dashboard: React.FC = () => {
         peiChartInstance.current = null;
       }
     };
-  }, [totalTM, selectedTerminal]);
+  }, [totalTM, selectedTerminal, language]);
 
   // ========================================================
   // GRÁFICO 5: TOP CLIENTES NAVIEROS POR TONELAJE (TM)
@@ -725,10 +730,10 @@ const Dashboard: React.FC = () => {
     clientesChartInstance.current = new Chart(clientesChartRef.current, {
       type: 'bar',
       data: {
-        labels: labelsClientes.length > 0 ? labelsClientes : ['Sin registros'],
+        labels: labelsClientes.length > 0 ? labelsClientes : [t('Sin registros', 'No records')],
         datasets: [
           {
-            label: 'Toneladas Movilizadas (TM)',
+            label: t('Toneladas Movilizadas (TM)', 'Tonnage Moved (MT)'),
             data: dataToneladas.length > 0 ? dataToneladas : [0],
             backgroundColor: labelsClientes.map((_, i) => paletteNavieras[i % paletteNavieras.length]),
             borderRadius: 4,
@@ -749,7 +754,7 @@ const Dashboard: React.FC = () => {
             padding: 8,
             cornerRadius: 6,
             callbacks: {
-              label: (ctx) => ` Carga: ${Number(ctx.parsed.x).toLocaleString()} TM`,
+              label: (ctx) => ` ${t('Carga', 'Cargo')}: ${Number(ctx.parsed.x).toLocaleString()} TM`,
             },
           },
         },
@@ -776,7 +781,7 @@ const Dashboard: React.FC = () => {
         clientesChartInstance.current = null;
       }
     };
-  }, [opsFiltradas]);
+  }, [opsFiltradas, language]);
 
   // ========================================================
   // GRÁFICO 6: GRADO DE OCUPABILIDAD - TOP MUELLES MÁS OCUPADOS
@@ -864,7 +869,7 @@ const Dashboard: React.FC = () => {
         labels: labelsMuelles,
         datasets: [
           {
-            label: 'Grado de Ocupabilidad (%)',
+            label: t('Grado de Ocupabilidad (%)', 'Berth Occupancy (%)'),
             data: dataPorcentajes,
             backgroundColor: coloresOcupacion,
             borderRadius: 4,
@@ -888,7 +893,7 @@ const Dashboard: React.FC = () => {
               label: (ctx) => {
                 const idx = ctx.dataIndex;
                 const hrs = dataHoras[idx] || 0;
-                return ` Ocupación: ${ctx.parsed.x}% (${hrs} hrs de atraque)`;
+                return ` ${t('Ocupación', 'Occupancy')}: ${ctx.parsed.x}% (${hrs} ${t('hrs de atraque', 'berthing hrs')})`;
               },
             },
           },
@@ -922,7 +927,7 @@ const Dashboard: React.FC = () => {
         ocupabilidadChartInstance.current = null;
       }
     };
-  }, [opsFiltradas, selectedTerminal, terminalSeleccionadoObj]);
+  }, [opsFiltradas, selectedTerminal, terminalSeleccionadoObj, language]);
 
   return (
     <IonPage className="dash-page">
@@ -944,7 +949,7 @@ const Dashboard: React.FC = () => {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder='Buscar por indicador gráfico o módulo...'
+                placeholder={t('Buscar por indicador gráfico o módulo...', 'Search chart or module...')}
                 className="dash-hero-search-input"
               />
             </div>
@@ -953,11 +958,14 @@ const Dashboard: React.FC = () => {
           {/* Tarjeta Central de Métrica / Resumen Hero */}
           <div className="dash-metric-center">
             <h1 className="dash-big-amount">
-              Panel de Decisiones
+              {t('Panel de Decisiones', 'Decision Dashboard')}
             </h1>
 
             <p className="dash-hero-desc">
-              Visualización analítica 100% gráfica en tiempo real sincronizada con Neon DB
+              {t(
+                'Visualización analítica 100% gráfica en tiempo real sincronizada con Neon DB',
+                'Real-time 100% graphical analytics synchronized with Neon DB'
+              )}
             </p>
           </div>
 
@@ -970,34 +978,34 @@ const Dashboard: React.FC = () => {
             <div
               className="dash-action-col"
               onClick={() => navigate('/operaciones')}
-              title="Ir a Operaciones Portuarias"
+              title={t('Ir a Operaciones Portuarias', 'Go to Port Operations')}
             >
               <div className="dash-action-circle">
                 <IonIcon icon={boatOutline} />
               </div>
-              <span className="dash-action-label">Operaciones</span>
+              <span className="dash-action-label">{t('Operaciones', 'Operations')}</span>
             </div>
 
             <div
               className="dash-action-col"
               onClick={() => navigate('/facturas')}
-              title="Ir a Facturación Portuaria"
+              title={t('Ir a Facturación Portuaria', 'Go to Port Billing')}
             >
               <div className="dash-action-circle">
                 <IonIcon icon={receiptOutline} />
               </div>
-              <span className="dash-action-label">Facturación</span>
+              <span className="dash-action-label">{t('Facturación', 'Billing')}</span>
             </div>
 
             <div
               className="dash-action-col"
               onClick={() => navigate('/terminales')}
-              title="Ir a Terminales Portuarios"
+              title={t('Ir a Terminales Portuarios', 'Go to Port Terminals')}
             >
               <div className="dash-action-circle">
                 <IonIcon icon={businessOutline} />
               </div>
-              <span className="dash-action-label">Terminales</span>
+              <span className="dash-action-label">{t('Terminales', 'Terminals')}</span>
             </div>
 
           </div>
@@ -1007,10 +1015,10 @@ const Dashboard: React.FC = () => {
         <div className="dash-body-container">
           
           <div className="dash-section-header">
-            <h2 className="dash-section-title">Estadísticas Principales</h2>
+            <h2 className="dash-section-title">{t('Estadísticas Principales', 'Key Statistics')}</h2>
             {loadingData && (
               <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>
-                (Cargando...)
+                {t('(Cargando...)', '(Loading...)')}
               </span>
             )}
           </div>
@@ -1024,9 +1032,9 @@ const Dashboard: React.FC = () => {
               <div className="pm-scope-single">
                 <div className="pm-scope-left">
                   <IonIcon icon={locationOutline} className="pm-scope-icon" />
-                  <span className="pm-scope-label">Sede Asignada:</span>
+                  <span className="pm-scope-label">{t('Sede Asignada:', 'Assigned Branch:')}</span>
                   <span className="pm-scope-val">
-                    {terminalesAMostrar[0]?.nombre || terminalNombreAsignado || 'Sede Asignada'}
+                    {terminalesAMostrar[0]?.nombre || terminalNombreAsignado || t('Sede Asignada', 'Assigned Branch')}
                   </span>
                 </div>
               </div>
@@ -1035,16 +1043,18 @@ const Dashboard: React.FC = () => {
               <div className="pm-scope-multi">
                 <div className="pm-scope-left">
                   <IonIcon icon={locationOutline} className="pm-scope-icon" />
-                  <span className="pm-scope-label">Sede:</span>
+                  <span className="pm-scope-label">{t('Sede:', 'Branch:')}</span>
                 </div>
                 <select
                   className="pm-scope-select"
                   value={selectedTerminal}
                   onChange={(e) => setSelectedTerminal(e.target.value)}
-                  title="Seleccionar terminal portuario"
+                  title={t('Seleccionar terminal portuario', 'Select port terminal')}
                 >
                   <option value="todos">
-                    {isAllSedes ? 'Todos los Terminales' : `Todas mis Sedes (${terminalesAMostrar.length})`}
+                    {isAllSedes
+                      ? t('Todos los Terminales', 'All Terminals')
+                      : t(`Todas mis Sedes (${terminalesAMostrar.length})`, `All my Branches (${terminalesAMostrar.length})`)}
                   </option>
                   {terminalesAMostrar.map((term) => (
                     <option key={term.id_terminal} value={String(term.id_terminal)}>
@@ -1063,7 +1073,7 @@ const Dashboard: React.FC = () => {
             <div className="dash-kpi-card">
               <div className="dash-kpi-header" onClick={() => navigate('/operaciones')}>
                 <div className="dash-kpi-title-wrap">
-                  <h3 className="dash-kpi-title">Operaciones Portuarias</h3>
+                  <h3 className="dash-kpi-title">{t('Operaciones Portuarias', 'Port Operations')}</h3>
                 </div>
               </div>
 
@@ -1074,7 +1084,7 @@ const Dashboard: React.FC = () => {
               </div>
 
               <div className="dash-kpi-footer" onClick={() => navigate('/operaciones')}>
-                <span>Ver registro detallado de operaciones</span>
+                <span>{t('Ver registro detallado de operaciones', 'View detailed operations log')}</span>
                 <IonIcon icon={chevronForwardOutline} />
               </div>
             </div>
@@ -1087,7 +1097,7 @@ const Dashboard: React.FC = () => {
             <div className="dash-kpi-card">
               <div className="dash-kpi-header" onClick={() => navigate('/facturas')}>
                 <div className="dash-kpi-title-wrap">
-                  <h3 className="dash-kpi-title">Facturación y Recaudación</h3>
+                  <h3 className="dash-kpi-title">{t('Facturación y Recaudación', 'Billing & Collections')}</h3>
                 </div>
               </div>
 
@@ -1107,7 +1117,9 @@ const Dashboard: React.FC = () => {
                 {totalUSD === 0 && totalPEN === 0 && (
                   <div className="dash-kpi-money-row">
                     <span className="dash-kpi-money-currency">TOTAL</span>
-                    <span className="dash-kpi-money-val" style={{ fontSize: '1.2rem', color: '#64748b' }}>Sin facturación para esta sede</span>
+                    <span className="dash-kpi-money-val" style={{ fontSize: '1.2rem', color: '#64748b' }}>
+                      {t('Sin facturación para esta sede', 'No billing for this branch')}
+                    </span>
                   </div>
                 )}
               </div>
@@ -1122,7 +1134,7 @@ const Dashboard: React.FC = () => {
                 className="dash-kpi-footer"
                 onClick={() => navigate('/facturas')}
               >
-                <span>Ver módulo de facturas y comprobantes</span>
+                <span>{t('Ver módulo de facturas y comprobantes', 'View invoices and receipts module')}</span>
                 <IonIcon icon={chevronForwardOutline} />
               </div>
             </div>
@@ -1135,7 +1147,7 @@ const Dashboard: React.FC = () => {
             <div className="dash-kpi-card">
               <div className="dash-kpi-header" onClick={() => navigate('/terminales')}>
                 <div className="dash-kpi-title-wrap">
-                  <h3 className="dash-kpi-title">Participación de Carga por Terminal</h3>
+                  <h3 className="dash-kpi-title">{t('Participación de Carga por Terminal', 'Cargo Share by Terminal')}</h3>
                 </div>
               </div>
 
@@ -1146,7 +1158,7 @@ const Dashboard: React.FC = () => {
               </div>
 
               <div className="dash-kpi-footer" onClick={() => navigate('/terminales')}>
-                <span>Gestionar sedes y terminales</span>
+                <span>{t('Gestionar sedes y terminales', 'Manage branches and terminals')}</span>
                 <IonIcon icon={chevronForwardOutline} />
               </div>
             </div>
@@ -1158,7 +1170,7 @@ const Dashboard: React.FC = () => {
           <div className="dash-kpi-card">
             <div className="dash-kpi-header">
               <div className="dash-kpi-title-wrap">
-                <h3 className="dash-kpi-title">Cumplimiento de Metas del Plan Estratégico (PEI)</h3>
+                <h3 className="dash-kpi-title">{t('Cumplimiento de Metas del Plan Estratégico (PEI)', 'Strategic Plan Goal Compliance (PEI)')}</h3>
               </div>
             </div>
 
@@ -1169,7 +1181,7 @@ const Dashboard: React.FC = () => {
             </div>
 
             <div className="dash-kpi-footer">
-              <span>Control y seguimiento del Plan Estratégico 2022-2026</span>
+              <span>{t('Control y seguimiento del Plan Estratégico 2022-2026', '2022-2026 Strategic Plan monitoring')}</span>
             </div>
           </div>
 
@@ -1179,7 +1191,7 @@ const Dashboard: React.FC = () => {
           <div className="dash-kpi-card">
             <div className="dash-kpi-header">
               <div className="dash-kpi-title-wrap">
-                <h3 className="dash-kpi-title">Top Clientes Navieros por Tonelaje</h3>
+                <h3 className="dash-kpi-title">{t('Top Clientes Navieros por Tonelaje', 'Top Shipping Clients by Tonnage')}</h3>
               </div>
             </div>
 
@@ -1190,7 +1202,7 @@ const Dashboard: React.FC = () => {
             </div>
 
             <div className="dash-kpi-footer" onClick={() => navigate('/clientes')}>
-              <span>Ver cartera de clientes navieros</span>
+              <span>{t('Ver cartera de clientes navieros', 'View shipping clients portfolio')}</span>
               <IonIcon icon={chevronForwardOutline} />
             </div>
           </div>
@@ -1201,7 +1213,7 @@ const Dashboard: React.FC = () => {
           <div className="dash-kpi-card">
             <div className="dash-kpi-header">
               <div className="dash-kpi-title-wrap">
-                <h3 className="dash-kpi-title">Grado de Ocupabilidad: Top Muelles</h3>
+                <h3 className="dash-kpi-title">{t('Grado de Ocupabilidad: Top Muelles', 'Berth Occupancy Rate: Top Berths')}</h3>
               </div>
             </div>
 
@@ -1212,7 +1224,7 @@ const Dashboard: React.FC = () => {
             </div>
 
             <div className="dash-kpi-footer">
-              <span>Programación de ventanas de atraque y capacidad</span>
+              <span>{t('Programación de ventanas de atraque y capacidad', 'Berthing windows and capacity scheduling')}</span>
             </div>
           </div>
 

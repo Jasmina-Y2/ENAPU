@@ -56,6 +56,7 @@ import {
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useFleet } from '../context/FleetContext';
 import './Clientes.css';
 
@@ -242,6 +243,7 @@ const DEFAULT_SHIP_PHOTOS = [
 ];
 
 const Clientes: React.FC = () => {
+  const { t, tr } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterTipo, setFilterTipo] = useState('todos');
 
@@ -252,18 +254,20 @@ const Clientes: React.FC = () => {
   const [showEditModal, setShowEditModal] = useState<boolean>(false);
   const [showQRModal, setShowQRModal] = useState<boolean>(false);
 
-  // Modal de Ruta Marítima / Historial de Movimientos por Cliente y Nave
+  // Modal de Ruta Marítima e Historial de Puertos por Nave / Flota
   const [showRutaModal, setShowRutaModal] = useState<boolean>(false);
   const [rutaCliente, setRutaCliente] = useState<ClienteDemo | null>(null);
+  const [rutaNave, setRutaNave] = useState<NaveEmpresa | null>(null);
   const [rutaItems, setRutaItems] = useState<RutaEscalaItem[]>([]);
   const [loadingRuta, setLoadingRuta] = useState<boolean>(false);
-  const [selectedRutaNaveId, setSelectedRutaNaveId] = useState<number | 'all'>('all');
   const [showAddEscalaForm, setShowAddEscalaForm] = useState<boolean>(false);
   const [savingEscala, setSavingEscala] = useState<boolean>(false);
   const [escalaForm, setEscalaForm] = useState({
     puerto_nombre: '',
     pais: '',
     codigo_puerto: '',
+    fecha_arribo: '',
+    fecha_zarpe: '',
     dias_travesia: '3',
     distancia_nm: '650',
     estado_escala: 'Escala Completada',
@@ -519,7 +523,7 @@ const Clientes: React.FC = () => {
     e.preventDefault();
     if (!empresaForFlota) return;
     if (!naveFormData.nombre_nave.trim() || !naveFormData.matricula.trim()) {
-      notificar('Por favor ingrese el nombre del buque y su matrícula/IMO');
+      notificar(tr("Por favor ingrese el nombre del buque y su matrícula/IMO"));
       return;
     }
 
@@ -603,9 +607,9 @@ const Clientes: React.FC = () => {
     if (nuevoEstado === 'Validada') {
       notificar(`¡Nave validada y autorizada por ${validador}!`);
     } else if (nuevoEstado === 'Rechazada') {
-      notificar('Nave marcada como RECHAZADA');
+      notificar(tr("Nave marcada como RECHAZADA"));
     } else {
-      notificar('Nave puesta en revisión (Pendiente)');
+      notificar(tr("Nave puesta en revisión (Pendiente)"));
     }
   };
 
@@ -618,7 +622,7 @@ const Clientes: React.FC = () => {
     }
     const updated = naves.filter((n) => n.id_nave !== id_nave);
     setNaves(updated);
-    notificar('Nave eliminada de la flota de la empresa');
+    notificar(tr("Nave eliminada de la flota de la empresa"));
   };
 
   // Cargar clientes, empresas usuarias y flotas reales desde Neon PostgreSQL + FleetContext
@@ -813,7 +817,7 @@ const Clientes: React.FC = () => {
       } else {
         setFormData((prev) => ({ ...prev, foto_url: result }));
       }
-      notificar('Imagen cargada correctamente');
+      notificar(tr("Imagen cargada correctamente"));
     };
     reader.readAsDataURL(file);
   };
@@ -852,7 +856,7 @@ const Clientes: React.FC = () => {
       const updatedClient = { ...selectedCliente, foto_url: finalUrl };
       setSelectedCliente(updatedClient);
       setClientes((prev) => prev.map((c) => (c.id === selectedCliente.id ? updatedClient : c)));
-      notificar('Logotipo actualizado en base de datos');
+      notificar(tr("Logotipo actualizado en base de datos"));
     };
     reader.readAsDataURL(file);
   };
@@ -1227,14 +1231,14 @@ const Clientes: React.FC = () => {
       setShowShareQRModal(true);
     } catch (err) {
       console.error('Error generando QR:', err);
-      notificar('No se pudo generar el código QR');
+      notificar(tr("No se pudo generar el código QR"));
     }
   };
 
   const copiarDatosQR = () => {
     if (!shareQRData) return;
     navigator.clipboard.writeText(shareQRData.payloadText);
-    notificar('Datos y código QR copiados al portapapeles');
+    notificar(tr("Datos y código QR copiados al portapapeles"));
   };
 
   const descargarImagenQR = () => {
@@ -1243,7 +1247,7 @@ const Clientes: React.FC = () => {
     a.href = shareQRData.qrImageUrl;
     a.download = `QR_${shareQRData.empresa.razon_social.replace(/\s+/g, '_')}_${shareQRData.nave.nombre_nave.replace(/\s+/g, '_')}.png`;
     a.click();
-    notificar('Imagen QR descargada con éxito');
+    notificar(tr("Imagen QR descargada con éxito"));
   };
 
   const compartirNaveQR = async () => {
@@ -1255,7 +1259,7 @@ const Clientes: React.FC = () => {
           text: `Embarcación ${shareQRData.nave.nombre_nave} - ${shareQRData.nave.matricula} de ${shareQRData.empresa.razon_social} (ID #${shareQRData.empresa.id}).`,
           url: window.location.href,
         });
-        notificar('Compartido con éxito');
+        notificar(tr("Compartido con éxito"));
       } catch (e) {}
     } else {
       copiarDatosQR();
@@ -1305,25 +1309,32 @@ const Clientes: React.FC = () => {
     });
   };
 
-  const abrirRutaCliente = async (c: ClienteDemo, focusNaveId?: number) => {
-    setRutaCliente(c);
+  const calcEstadiaLabel = (arribo?: string | null, zarpe?: string | null): string | null => {
+    if (!arribo || !zarpe) return null;
+    const tA = new Date(arribo).getTime();
+    const tZ = new Date(zarpe).getTime();
+    if (isNaN(tA) || isNaN(tZ) || tZ <= tA) return null;
+    const totalHoras = Math.round((tZ - tA) / (1000 * 60 * 60));
+    if (totalHoras < 24) return `${totalHoras} h en puerto`;
+    const dias = Math.floor(totalHoras / 24);
+    const horasRestantes = totalHoras % 24;
+    return horasRestantes > 0 ? `${dias} d ${horasRestantes} h en puerto` : `${dias} d en puerto`;
+  };
+
+  const abrirRutaNave = async (nave: NaveEmpresa, empresa: ClienteDemo) => {
+    setRutaNave(nave);
+    setRutaCliente(empresa);
     setShowAddEscalaForm(false);
     setShowRutaModal(true);
     setLoadingRuta(true);
     try {
-      const resp = await fetch(`${ENDPOINTS.RUTA_NAVE}?id_cliente=${c.id}`).then((r) => r.json());
+      const resp = await fetch(`${ENDPOINTS.RUTA_NAVE}?id_nave=${nave.id_nave}`).then((r) => r.json());
       const rows: RutaEscalaItem[] =
         resp?.success && Array.isArray(resp.data) ? resp.data : [];
       setRutaItems(rows);
-      if (focusNaveId) {
-        setSelectedRutaNaveId(focusNaveId);
-      } else {
-        const firstNaveRow = rows.find((r) => r.id_nave !== null);
-        setSelectedRutaNaveId(firstNaveRow?.id_nave ?? 'all');
-      }
     } catch {
       setRutaItems([]);
-      notificar('No se pudo cargar la ruta desde PostgreSQL.');
+      notificar(tr("No se pudo cargar la ruta desde PostgreSQL."));
     } finally {
       setLoadingRuta(false);
     }
@@ -1331,27 +1342,29 @@ const Clientes: React.FC = () => {
 
   const handleAgregarEscalaRuta = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rutaCliente || savingEscala) return;
+    if (!rutaCliente || !rutaNave || savingEscala) return;
     if (!escalaForm.puerto_nombre.trim() || !escalaForm.pais.trim()) {
-      notificar('Ingresa el puerto y el país de la escala.');
+      notificar(tr("Ingresa el puerto y el país de la escala."));
       return;
     }
     setSavingEscala(true);
-    const naveIdTarget =
-      selectedRutaNaveId !== 'all'
-        ? selectedRutaNaveId
-        : getNavesByCliente(rutaCliente.id)[0]?.id_nave || null;
     try {
       const resp = await fetch(ENDPOINTS.RUTA_NAVE, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id_cliente: rutaCliente.id,
-          id_nave: naveIdTarget,
+          id_nave: rutaNave.id_nave,
           puerto_nombre: escalaForm.puerto_nombre.trim(),
           pais: escalaForm.pais.trim(),
           codigo_puerto: escalaForm.codigo_puerto.trim().toUpperCase() || null,
           estado_escala: escalaForm.estado_escala,
+          fecha_arribo: escalaForm.fecha_arribo
+            ? new Date(escalaForm.fecha_arribo).toISOString()
+            : new Date().toISOString(),
+          fecha_zarpe: escalaForm.fecha_zarpe
+            ? new Date(escalaForm.fecha_zarpe).toISOString()
+            : null,
           dias_travesia: Number(escalaForm.dias_travesia || 1),
           distancia_nm: Number(escalaForm.distancia_nm || 0),
           actividad: escalaForm.actividad.trim() || 'Escala operativa registrada en ENAPU',
@@ -1362,21 +1375,38 @@ const Clientes: React.FC = () => {
           puerto_nombre: '',
           pais: '',
           codigo_puerto: '',
+          fecha_arribo: '',
+          fecha_zarpe: '',
           dias_travesia: '3',
           distancia_nm: '650',
           estado_escala: 'Escala Completada',
           actividad: '',
         });
         setShowAddEscalaForm(false);
-        notificar('Movimiento agregado a PostgreSQL');
-        await abrirRutaCliente(rutaCliente, typeof naveIdTarget === 'number' ? naveIdTarget : undefined);
+        notificar(tr("Movimiento agregado a PostgreSQL"));
+        await abrirRutaNave(rutaNave, rutaCliente);
       } else {
         notificar(resp?.message || 'No se pudo registrar la escala.');
       }
     } catch {
-      notificar('Error de conexión al guardar la escala.');
+      notificar(tr("Error de conexión al guardar la escala."));
     } finally {
       setSavingEscala(false);
+    }
+  };
+
+  const handleEliminarEscalaRuta = async (idRuta: number) => {
+    if (!rutaNave || !rutaCliente) return;
+    try {
+      const resp = await fetch(`${ENDPOINTS.RUTA_NAVE}/${idRuta}`, {
+        method: 'DELETE',
+      }).then((r) => r.json());
+      if (resp?.success) {
+        setRutaItems((prev) => prev.filter((item) => item.id_ruta !== idRuta));
+        notificar(tr("Escala eliminada del historial"));
+      }
+    } catch {
+      notificar(tr("No se pudo eliminar la escala."));
     }
   };
 
@@ -1384,7 +1414,7 @@ const Clientes: React.FC = () => {
   const handleCreateCliente = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.razon_social.trim() || !formData.ruc.trim()) {
-      notificar('Por favor ingrese la razón social y el RUC');
+      notificar(tr("Por favor ingrese la razón social y el RUC"));
       return;
     }
 
@@ -1409,7 +1439,7 @@ const Clientes: React.FC = () => {
         createdId = Number(resp.data.id_cliente);
       }
     } catch (err) {
-      notificar('Error de conexión al guardar la empresa.');
+      notificar(tr("Error de conexión al guardar la empresa."));
       return;
     }
 
@@ -1474,7 +1504,7 @@ const Clientes: React.FC = () => {
     setClientes((prev) => prev.filter((c) => c.id !== id));
     setShowDetailModal(false);
     setShowEditModal(false);
-    notificar('Cliente eliminado de la cartera comercial');
+    notificar(tr("Cliente eliminado de la cartera comercial"));
   };
 
   const filteredClientes = clientes.filter((c) => {
@@ -1503,13 +1533,13 @@ const Clientes: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Clientes y Flotas</IonTitle>
+          <IonTitle>{t('Clientes y Flotas', 'Clients & Fleets')}</IonTitle>
           <IonButtons slot="end">
             <button
               type="button"
               className="clients-header-add-btn"
               onClick={() => setShowCreateModal(true)}
-              title="Nuevo Cliente"
+              title={tr("Nuevo Cliente")}
             >
               <IonIcon icon={addOutline} />
             </button>
@@ -1525,7 +1555,7 @@ const Clientes: React.FC = () => {
               <IonSearchbar
                 value={searchTerm}
                 onIonInput={(e) => setSearchTerm(e.detail.value!)}
-                placeholder="Buscar por Razón Social, RUC, país..."
+                placeholder={tr("Buscar por Razón Social, RUC, país...")}
                 debounce={150}
                 style={{ padding: 0 }}
               />
@@ -1534,18 +1564,17 @@ const Clientes: React.FC = () => {
               type="button"
               className="clients-qr-btn"
               onClick={abrirEscanerQR}
-              title="Escanear Código QR con la cámara"
+              title={tr("Escanear Código QR con la cámara")}
             >
               <IonIcon icon={qrCodeOutline} />
-              <span className="clients-qr-btn-text">Escanear QR</span>
+              <span className="clients-qr-btn-text">{tr("Escanear QR")}</span>
             </button>
           </div>
 
           {/* 4. Grilla de Cards Minimalistas con Logo e Identidad Corporativa */}
           {filteredClientes.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
-              No se encontraron empresas con el criterio de búsqueda especificado.
-            </div>
+              {tr("No se encontraron empresas con el criterio de búsqueda especificado.")} </div>
           ) : (
             <div className="clients-grid">
               {filteredClientes.map((c) => {
@@ -1560,7 +1589,7 @@ const Clientes: React.FC = () => {
                     key={c.id}
                     className="pm-client-card"
                     onClick={() => abrirDetalle(c)}
-                    title="Clic para ver ficha comercial"
+                    title={tr("Clic para ver ficha comercial")}
                   >
                     {/* Header estilo Postman: Logo cuadrado + Razón Social + RUC + Menú 3 puntos */}
                     <div className="pm-client-header">
@@ -1593,7 +1622,7 @@ const Clientes: React.FC = () => {
                               setPopoverEvent(e.nativeEvent);
                               setShowClientPopover(true);
                             }}
-                            title="Opciones de empresa"
+                            title={tr("Opciones de empresa")}
                           >
                             <IonIcon icon={ellipsisVerticalOutline} />
                           </button>
@@ -1610,17 +1639,17 @@ const Clientes: React.FC = () => {
                     <div className="pm-client-stats-bar">
                       <div className="pm-stat-item">
                         <span className="pm-stat-value">{navesEmpresa.length}</span>
-                        <span className="pm-stat-label">Flota</span>
+                        <span className="pm-stat-label">{tr("Flota")}</span>
                       </div>
                       <div className="pm-stat-divider" />
                       <div className="pm-stat-item">
                         <span className="pm-stat-value valid">{nValidadas}</span>
-                        <span className="pm-stat-label">Validadas</span>
+                        <span className="pm-stat-label">{tr("Validadas")}</span>
                       </div>
                       <div className="pm-stat-divider" />
                       <div className="pm-stat-item">
                         <span className="pm-stat-value pending">{nPendientes}</span>
-                        <span className="pm-stat-label">Por Validar</span>
+                        <span className="pm-stat-label">{tr("Por Validar")}</span>
                       </div>
                     </div>
 
@@ -1633,7 +1662,7 @@ const Clientes: React.FC = () => {
                           e.stopPropagation();
                           toggleFlotaExpand(c.id);
                         }}
-                        title="Ver naves asignadas a esta empresa"
+                        title={tr("Ver naves asignadas a esta empresa")}
                       >
                         <IonIcon icon={expandedClienteId === c.id ? chevronUpOutline : boatOutline} />
                         <span>
@@ -1650,10 +1679,10 @@ const Clientes: React.FC = () => {
                           e.stopPropagation();
                           abrirCrearNave(c);
                         }}
-                        title="Agregar nave a esta empresa"
+                        title={tr("Agregar nave a esta empresa")}
                       >
                         <IonIcon icon={addOutline} />
-                        <span>Nueva Nave</span>
+                        <span>{tr("Nueva Nave")}</span>
                       </button>
                     </div>
 
@@ -1661,7 +1690,7 @@ const Clientes: React.FC = () => {
                     {expandedClienteId === c.id && (
                       <div className="pm-client-flota-drawer">
                         {navesEmpresa.length === 0 ? (
-                          <div className="pm-flota-empty">Sin embarcaciones registradas</div>
+                          <div className="pm-flota-empty">{tr("Sin embarcaciones registradas")}</div>
                         ) : (
                           navesEmpresa.map((n, idx) => {
                             const fotoNave = n.foto_url || DEFAULT_SHIP_PHOTOS[idx % DEFAULT_SHIP_PHOTOS.length];
@@ -1673,7 +1702,7 @@ const Clientes: React.FC = () => {
                                   e.stopPropagation();
                                   abrirDetallesNave(n, c, fotoNave);
                                 }}
-                                title="Clic para ver ficha técnica y validar nave"
+                                title={tr("Clic para ver ficha técnica y validar nave")}
                               >
                                 {/* 1. Foto */}
                                 <img
@@ -1697,7 +1726,7 @@ const Clientes: React.FC = () => {
                                   <label
                                     className="pm-toggle-switch"
                                     style={{ transform: 'scale(0.85)', margin: 0 }}
-                                    title="Alternar validación rápida de la nave"
+                                    title={tr("Alternar validación rápida de la nave")}
                                     onClick={(e) => e.stopPropagation()}
                                   >
                                     <input
@@ -1724,7 +1753,7 @@ const Clientes: React.FC = () => {
                                         foto: fotoNave,
                                       });
                                     }}
-                                    title="Opciones de la nave y compartir QR"
+                                    title={tr("Opciones de la nave y compartir QR")}
                                   >
                                     <IonIcon icon={ellipsisVerticalOutline} />
                                   </button>
@@ -1765,7 +1794,7 @@ const Clientes: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>Ficha Comercial</div>
+                  <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>{tr("Ficha Comercial")}</div>
                   <h2 style={{ margin: '2px 0 0 0', fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>{selectedCliente?.razon_social}</h2>
                 </div>
               </div>
@@ -1780,12 +1809,11 @@ const Clientes: React.FC = () => {
                 <div style={{ background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '10px', padding: '12px 16px', marginBottom: '18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <IonIcon icon={cameraOutline} style={{ fontSize: '20px', color: '#0c66e4' }} />
-                    <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>Cambiar imagen / logo de la empresa</span>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>{tr("Cambiar imagen / logo de la empresa")}</span>
                   </div>
                   <label style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '6px 12px', fontSize: '0.78rem', fontWeight: 600, color: '#0c66e4', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                     <IonIcon icon={cloudUploadOutline} />
-                    Subir Nueva Foto
-                    <input
+                    {tr("Subir Nueva Foto")} <input
                       type="file"
                       accept="image/*"
                       onChange={handleDirectDetailImageChange}
@@ -1800,15 +1828,15 @@ const Clientes: React.FC = () => {
                     <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>{selectedCliente.ruc}</div>
                   </div>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>País de Origen</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("País de Origen")}</div>
                     <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0c66e4' }}>{selectedCliente.pais}</div>
                   </div>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Clasificación</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Clasificación")}</div>
                     <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>{selectedCliente.tipo}</div>
                   </div>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Estado</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Estado")}</div>
                     <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#059669' }}>{selectedCliente.estado}</div>
                   </div>
                 </div>
@@ -1819,32 +1847,9 @@ const Clientes: React.FC = () => {
                 <div style={{ marginBottom: '24px', marginTop: '10px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', paddingBottom: '8px', borderBottom: '1px solid #e2e8f0', gap: '8px', flexWrap: 'wrap' }}>
                     <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
-                      Flota Embarcaciones
-                    </h3>
+                      {tr("Flota Embarcaciones")} </h3>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <button
-                        type="button"
-                        onClick={() => void abrirRutaCliente(selectedCliente)}
-                        style={{
-                          padding: '6px 12px',
-                          fontSize: '0.76rem',
-                          fontWeight: 700,
-                          borderRadius: '8px',
-                          border: '1px solid #bfdbfe',
-                          background: '#eff6ff',
-                          color: '#0c66e4',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                        }}
-                        title="Ver historial de ruta, puertos previos y días de travesía"
-                      >
-                        <IonIcon icon={navigateOutline} />
-                        <span>Ver Ruta</span>
-                      </button>
-
                       <button
                         type="button"
                         className="pm-btn-outline"
@@ -1853,10 +1858,10 @@ const Clientes: React.FC = () => {
                           setShowDetailModal(false);
                           abrirCrearNave(selectedCliente);
                         }}
-                        title="Registrar nueva nave para esta empresa"
+                        title={tr("Registrar nueva nave para esta empresa")}
                       >
                         <IonIcon icon={addOutline} />
-                        <span>Nueva Nave</span>
+                        <span>{tr("Nueva Nave")}</span>
                       </button>
                     </div>
                   </div>
@@ -1868,10 +1873,9 @@ const Clientes: React.FC = () => {
                         <IonIcon icon={alertCircleOutline} className="pm-unregistered-icon" />
                         <div>
                           <span className="pm-unregistered-title">
-                            Embarcación Detectada No Registrada en esta Empresa
-                          </span>
+                            {tr("Embarcación Detectada No Registrada en esta Empresa")} </span>
                           <span className="pm-unregistered-sub">
-                            Matrícula: <strong>{unregisteredNaveInfo.matricula}</strong>
+                            {tr("Matrícula:")} <strong>{unregisteredNaveInfo.matricula}</strong>
                             {unregisteredNaveInfo.nombre_nave && ` • ${unregisteredNaveInfo.nombre_nave}`}
                           </span>
                         </div>
@@ -1887,7 +1891,7 @@ const Clientes: React.FC = () => {
                         }}
                       >
                         <IonIcon icon={addOutline} />
-                        <span>Agregar Nueva Nave</span>
+                        <span>{tr("Agregar Nueva Nave")}</span>
                       </button>
                     </div>
                   )}
@@ -1895,8 +1899,7 @@ const Clientes: React.FC = () => {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {getNavesByCliente(selectedCliente.id).length === 0 ? (
                       <div className="pm-flota-empty">
-                        Esta empresa no cuenta con embarcaciones registradas en su flota.
-                      </div>
+                        {tr("Esta empresa no cuenta con embarcaciones registradas en su flota.")} </div>
                     ) : (
                       getNavesByCliente(selectedCliente.id).map((n, idx) => {
                         const fotoNave = DEFAULT_SHIP_PHOTOS[idx % DEFAULT_SHIP_PHOTOS.length];
@@ -1909,7 +1912,7 @@ const Clientes: React.FC = () => {
                               setShowDetailModal(false);
                               abrirDetallesNave(n, selectedCliente, fotoNave);
                             }}
-                            title="Clic para ver ficha técnica y QR de la embarcación"
+                            title={tr("Clic para ver ficha técnica y QR de la embarcación")}
                             style={{ cursor: 'pointer' }}
                           >
                             <img
@@ -1928,8 +1931,7 @@ const Clientes: React.FC = () => {
                                 {isSelectedNave && (
                                   <span className="pm-nave-selected-tag">
                                     <IonIcon icon={checkmarkCircleOutline} />
-                                    Seleccionada
-                                  </span>
+                                    {tr("Seleccionada")} </span>
                                 )}
                               </div>
                               <span className="pm-nave-simple-matricula">
@@ -1942,7 +1944,8 @@ const Clientes: React.FC = () => {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  void abrirRutaCliente(selectedCliente, n.id_nave);
+                                  setShowDetailModal(false);
+                                  void abrirRutaNave(n, selectedCliente);
                                 }}
                                 style={{
                                   padding: '4px 9px',
@@ -1957,17 +1960,17 @@ const Clientes: React.FC = () => {
                                   alignItems: 'center',
                                   gap: '4px',
                                 }}
-                                title="Ver ruta de esta nave"
+                                title={tr("Ver ruta de esta nave")}
                               >
                                 <IonIcon icon={navigateOutline} style={{ fontSize: '13px' }} />
-                                <span>Ruta</span>
+                                <span>{tr("Ver Ruta")}</span>
                               </button>
 
                               {/* Switch de Validación */}
                               <label
                                 className="pm-toggle-switch"
                                 style={{ transform: 'scale(0.85)', margin: 0 }}
-                                title="Alternar validación rápida de la nave"
+                                title={tr("Alternar validación rápida de la nave")}
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <input
@@ -1995,7 +1998,7 @@ const Clientes: React.FC = () => {
                                     foto: fotoNave,
                                   });
                                 }}
-                                title="Compartir QR o gestionar nave"
+                                title={tr("Compartir QR o gestionar nave")}
                               >
                                 <IonIcon icon={ellipsisVerticalOutline} />
                               </button>
@@ -2007,26 +2010,13 @@ const Clientes: React.FC = () => {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '10px', justifyContent: 'space-between', flexWrap: 'wrap', paddingTop: '14px', borderTop: '1px solid #f1f5f9' }}>
-                  <IonButton
-                    fill="solid"
-                    color="primary"
-                    onClick={() => void abrirRutaCliente(selectedCliente)}
-                    style={{ '--border-radius': '8px', fontWeight: 700 }}
-                  >
-                    <IonIcon slot="start" icon={mapOutline} /> Ver Ruta
-                  </IonButton>
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                    <IonButton fill="outline" color="danger" onClick={() => handleDeleteCliente(selectedCliente.id)} style={{ '--border-radius': '8px' }}>
-                      <IonIcon slot="start" icon={trashOutline} /> Eliminar
-                    </IonButton>
-                    <IonButton fill="outline" color="primary" onClick={() => abrirEditar(selectedCliente)} style={{ '--border-radius': '8px' }}>
-                      <IonIcon slot="start" icon={createOutline} /> Editar
-                    </IonButton>
-                    <IonButton color="medium" fill="outline" style={{ '--border-radius': '8px' }} onClick={() => setShowDetailModal(false)}>
-                      Cerrar
-                    </IonButton>
-                  </div>
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', flexWrap: 'wrap', paddingTop: '14px', borderTop: '1px solid #f1f5f9' }}>
+                  <IonButton fill="outline" color="danger" onClick={() => handleDeleteCliente(selectedCliente.id)} style={{ '--border-radius': '8px' }}>
+                    <IonIcon slot="start" icon={trashOutline} /> {tr("Eliminar")} </IonButton>
+                  <IonButton fill="outline" color="primary" onClick={() => abrirEditar(selectedCliente)} style={{ '--border-radius': '8px' }}>
+                    <IonIcon slot="start" icon={createOutline} /> {tr("Editar")} </IonButton>
+                  <IonButton color="medium" fill="outline" style={{ '--border-radius': '8px' }} onClick={() => setShowDetailModal(false)}>
+                    {tr("Cerrar")} </IonButton>
                 </div>
               </div>
             )}
@@ -2044,8 +2034,8 @@ const Clientes: React.FC = () => {
           <div style={{ padding: '24px', background: '#ffffff', height: '100%', overflowY: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '14px', borderBottom: '1px solid #e2e8f0', marginBottom: '18px' }}>
               <div>
-                <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>Nuevo Cliente Portuario</h2>
-                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Incorporación con logotipo corporativo a la cartera de ENAPU</span>
+                <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>{tr("Nuevo Cliente Portuario")}</h2>
+                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>{tr("Incorporación con logotipo corporativo a la cartera de ENAPU")}</span>
               </div>
               <IonButton fill="clear" color="medium" onClick={() => setShowCreateModal(false)}>
                 <IonIcon icon={closeOutline} style={{ fontSize: '26px' }} />
@@ -2058,8 +2048,7 @@ const Clientes: React.FC = () => {
                 {/* Subida y Selección de Imagen / Logo */}
                 <div>
                   <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                    Logotipo o Imagen de la Empresa
-                  </label>
+                    {tr("Logotipo o Imagen de la Empresa")} </label>
                   <div className="client-logo-upload-box">
                     <div className="client-logo-preview">
                       {formData.foto_url ? (
@@ -2069,7 +2058,7 @@ const Clientes: React.FC = () => {
                       )}
                     </div>
                     <div className="client-upload-input-wrap">
-                      <span style={{ fontSize: '0.76rem', color: '#64748b', display: 'block' }}>Subir imagen desde tu dispositivo:</span>
+                      <span style={{ fontSize: '0.76rem', color: '#64748b', display: 'block' }}>{tr("Subir imagen desde tu dispositivo:")}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -2079,7 +2068,7 @@ const Clientes: React.FC = () => {
                   </div>
 
                   <div style={{ marginTop: '10px' }}>
-                    <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>O elige un logo corporativo sugerido:</span>
+                    <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>{tr("O elige un logo corporativo sugerido:")}</span>
                     <div className="client-preset-logos">
                       {DEFAULT_CLIENT_LOGOS.map((url, i) => (
                         <div
@@ -2095,7 +2084,7 @@ const Clientes: React.FC = () => {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Razón Social / Empresa</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Razón Social / Empresa")}</label>
                   <IonInput
                     value={formData.razon_social}
                     placeholder="Ej. OCEAN NETWORK EXPRESS PERU S.A."
@@ -2118,7 +2107,7 @@ const Clientes: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>País de Origen</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("País de Origen")}</label>
                     <IonInput
                       value={formData.pais}
                       placeholder="Ej. Perú, Japón, Dinamarca..."
@@ -2131,39 +2120,37 @@ const Clientes: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Clasificación</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Clasificación")}</label>
                     <IonSelect
                       value={formData.tipo}
                       onIonChange={(e) => setFormData({ ...formData, tipo: e.detail.value })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     >
-                      <IonSelectOption value="Línea Naviera">Línea Naviera</IonSelectOption>
-                      <IonSelectOption value="Cliente Minero">Cliente Minero</IonSelectOption>
-                      <IonSelectOption value="Cliente Exportador">Exportador</IonSelectOption>
-                      <IonSelectOption value="Agencia Aduanera">Agencia Aduanera</IonSelectOption>
+                      <IonSelectOption value="Línea Naviera">{tr("Línea Naviera")}</IonSelectOption>
+                      <IonSelectOption value="Cliente Minero">{tr("Cliente Minero")}</IonSelectOption>
+                      <IonSelectOption value="Cliente Exportador">{tr("Exportador")}</IonSelectOption>
+                      <IonSelectOption value="Agencia Aduanera">{tr("Agencia Aduanera")}</IonSelectOption>
                     </IonSelect>
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Estado</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Estado")}</label>
                     <IonSelect
                       value={formData.estado}
                       onIonChange={(e) => setFormData({ ...formData, estado: e.detail.value })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     >
-                      <IonSelectOption value="Activo">Activo</IonSelectOption>
-                      <IonSelectOption value="Inactivo">Inactivo</IonSelectOption>
+                      <IonSelectOption value="Activo">{tr("Activo")}</IonSelectOption>
+                      <IonSelectOption value="Inactivo">{tr("Inactivo")}</IonSelectOption>
                     </IonSelect>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
                   <IonButton fill="outline" color="medium" onClick={() => setShowCreateModal(false)} style={{ '--border-radius': '8px' }}>
-                    Cancelar
-                  </IonButton>
+                    {tr("Cancelar")} </IonButton>
                   <IonButton type="submit" color="primary" style={{ '--border-radius': '8px', fontWeight: 600 }}>
-                    <IonIcon slot="start" icon={saveOutline} /> Guardar Cliente
-                  </IonButton>
+                    <IonIcon slot="start" icon={saveOutline} /> {tr("Guardar Cliente")} </IonButton>
                 </div>
               </div>
             </form>
@@ -2181,8 +2168,8 @@ const Clientes: React.FC = () => {
           <div style={{ padding: '24px', background: '#ffffff', height: '100%', overflowY: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '14px', borderBottom: '1px solid #e2e8f0', marginBottom: '18px' }}>
               <div>
-                <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>Editar Cliente</h2>
-                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Actualización de ID #{editFormData.id}</span>
+                <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>{tr("Editar Cliente")}</h2>
+                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>{tr("Actualización de ID #")}{editFormData.id}</span>
               </div>
               <IonButton fill="clear" color="medium" onClick={() => setShowEditModal(false)}>
                 <IonIcon icon={closeOutline} style={{ fontSize: '26px' }} />
@@ -2195,8 +2182,7 @@ const Clientes: React.FC = () => {
                 {/* Subida de Imagen en Edición */}
                 <div>
                   <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>
-                    Actualizar Logotipo o Foto de la Empresa
-                  </label>
+                    {tr("Actualizar Logotipo o Foto de la Empresa")} </label>
                   <div className="client-logo-upload-box">
                     <div className="client-logo-preview">
                       {editFormData.foto_url ? (
@@ -2206,7 +2192,7 @@ const Clientes: React.FC = () => {
                       )}
                     </div>
                     <div className="client-upload-input-wrap">
-                      <span style={{ fontSize: '0.76rem', color: '#64748b', display: 'block' }}>Subir nueva imagen:</span>
+                      <span style={{ fontSize: '0.76rem', color: '#64748b', display: 'block' }}>{tr("Subir nueva imagen:")}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -2216,7 +2202,7 @@ const Clientes: React.FC = () => {
                   </div>
 
                   <div style={{ marginTop: '10px' }}>
-                    <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>O elige de las sugerencias:</span>
+                    <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>{tr("O elige de las sugerencias:")}</span>
                     <div className="client-preset-logos">
                       {DEFAULT_CLIENT_LOGOS.map((url, i) => (
                         <div
@@ -2232,7 +2218,7 @@ const Clientes: React.FC = () => {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Razón Social</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Razón Social")}</label>
                   <IonInput
                     value={editFormData.razon_social}
                     onIonInput={(e) => setEditFormData({ ...editFormData, razon_social: e.detail.value! })}
@@ -2253,7 +2239,7 @@ const Clientes: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>País</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("País")}</label>
                     <IonInput
                       value={editFormData.pais}
                       onIonInput={(e) => setEditFormData({ ...editFormData, pais: e.detail.value! })}
@@ -2265,39 +2251,37 @@ const Clientes: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Clasificación</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Clasificación")}</label>
                     <IonSelect
                       value={editFormData.tipo}
                       onIonChange={(e) => setEditFormData({ ...editFormData, tipo: e.detail.value })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     >
-                      <IonSelectOption value="Línea Naviera">Línea Naviera</IonSelectOption>
-                      <IonSelectOption value="Cliente Minero">Cliente Minero</IonSelectOption>
-                      <IonSelectOption value="Cliente Exportador">Exportador</IonSelectOption>
-                      <IonSelectOption value="Agencia Aduanera">Agencia Aduanera</IonSelectOption>
+                      <IonSelectOption value="Línea Naviera">{tr("Línea Naviera")}</IonSelectOption>
+                      <IonSelectOption value="Cliente Minero">{tr("Cliente Minero")}</IonSelectOption>
+                      <IonSelectOption value="Cliente Exportador">{tr("Exportador")}</IonSelectOption>
+                      <IonSelectOption value="Agencia Aduanera">{tr("Agencia Aduanera")}</IonSelectOption>
                     </IonSelect>
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Estado</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Estado")}</label>
                     <IonSelect
                       value={editFormData.estado}
                       onIonChange={(e) => setEditFormData({ ...editFormData, estado: e.detail.value })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     >
-                      <IonSelectOption value="Activo">Activo</IonSelectOption>
-                      <IonSelectOption value="Inactivo">Inactivo</IonSelectOption>
+                      <IonSelectOption value="Activo">{tr("Activo")}</IonSelectOption>
+                      <IonSelectOption value="Inactivo">{tr("Inactivo")}</IonSelectOption>
                     </IonSelect>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
                   <IonButton fill="outline" color="medium" onClick={() => setShowEditModal(false)} style={{ '--border-radius': '8px' }}>
-                    Cancelar
-                  </IonButton>
+                    {tr("Cancelar")} </IonButton>
                   <IonButton type="submit" color="primary" style={{ '--border-radius': '8px', fontWeight: 600 }}>
-                    <IonIcon slot="start" icon={saveOutline} /> Guardar Cambios
-                  </IonButton>
+                    <IonIcon slot="start" icon={saveOutline} /> {tr("Guardar Cambios")} </IonButton>
                 </div>
               </div>
             </form>
@@ -2336,13 +2320,13 @@ const Clientes: React.FC = () => {
                     detenerCamara();
                     setShowQRModal(false);
                   }}
-                  title="Cerrar cámara"
+                  title={tr("Cerrar cámara")}
                 >
                   <IonIcon icon={closeOutline} />
                 </button>
 
                 <div className="qr-fs-title-box">
-                  <h3 className="qr-fs-title">Escáner QR</h3>
+                  <h3 className="qr-fs-title">{tr("Escáner QR")}</h3>
                 </div>
 
                 <div className="qr-fs-actions-top">
@@ -2351,7 +2335,7 @@ const Clientes: React.FC = () => {
                       type="button"
                       className={`qr-fs-icon-btn ${torchOn ? 'active' : ''}`}
                       onClick={alternarLinterna}
-                      title="Linterna"
+                      title={tr("Linterna")}
                     >
                       <IonIcon icon={flashOutline} />
                     </button>
@@ -2360,7 +2344,7 @@ const Clientes: React.FC = () => {
                     type="button"
                     className="qr-fs-icon-btn"
                     onClick={alternarCamara}
-                    title="Alternar cámara frontal/trasera"
+                    title={tr("Alternar cámara frontal/trasera")}
                   >
                     <IonIcon icon={refreshOutline} />
                   </button>
@@ -2386,7 +2370,7 @@ const Clientes: React.FC = () => {
                     type="button"
                     className="qr-fs-sim-pill"
                     onClick={() => procesarCodigoQR(clientes[0]?.ruc || '20100047218')}
-                    title="Probar por RUC"
+                    title={tr("Probar por RUC")}
                   >
                     <span>RUC: {clientes[0]?.ruc || '20100047218'}</span>
                   </button>
@@ -2396,9 +2380,9 @@ const Clientes: React.FC = () => {
                     type="button"
                     className="qr-fs-sim-pill"
                     onClick={() => procesarCodigoQR(naves[0]?.matricula || 'IMO 9529243')}
-                    title="Probar por Matrícula"
+                    title={tr("Probar por Matrícula")}
                   >
-                    <span>Matrícula: {naves[0]?.matricula || 'IMO 9529243'}</span>
+                    <span>{tr("Matrícula:")} {naves[0]?.matricula || 'IMO 9529243'}</span>
                   </button>
 
                   {/* 3. Prueba Nave No Registrada */}
@@ -2414,7 +2398,7 @@ const Clientes: React.FC = () => {
                         })
                       )
                     }
-                    title="Probar Nave No Registrada"
+                    title={tr("Probar Nave No Registrada")}
                   >
                     <span>Nueva: IMO 9988771</span>
                   </button>
@@ -2440,30 +2424,30 @@ const Clientes: React.FC = () => {
                     <IonIcon icon={checkmarkCircleOutline} />
                   </div>
                   <div>
-                    <h3 className="pm-term-modal-title">Cliente y Naviera Identificados</h3>
+                    <h3 className="pm-term-modal-title">{tr("Cliente y Naviera Identificados")}</h3>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
                       {scannedResult.matchedBy === 'ambos' && (
                         <span className="pm-scanned-match-badge ambos">
                           <IonIcon icon={shieldCheckmarkOutline} />
-                          Reconocido por RUC ({scannedResult.matchedRuc}) y Matrícula ({scannedResult.matchedMatricula})
+                          {tr("Reconocido por RUC (")}{scannedResult.matchedRuc}) y Matrícula ({scannedResult.matchedMatricula})
                         </span>
                       )}
                       {scannedResult.matchedBy === 'matricula' && (
                         <span className="pm-scanned-match-badge matricula">
                           <IonIcon icon={boatOutline} />
-                          Reconocido por Matrícula (Naviera): {scannedResult.matchedMatricula}
+                          {tr("Reconocido por Matrícula (Naviera):")} {scannedResult.matchedMatricula}
                         </span>
                       )}
                       {scannedResult.matchedBy === 'ruc' && (
                         <span className="pm-scanned-match-badge ruc">
                           <IonIcon icon={businessOutline} />
-                          Reconocido por RUC: {scannedResult.matchedRuc}
+                          {tr("Reconocido por RUC:")} {scannedResult.matchedRuc}
                         </span>
                       )}
                       {(scannedResult.matchedBy === 'id' || !scannedResult.matchedBy) && (
                         <span className="pm-scanned-match-badge id">
                           <IonIcon icon={qrCodeOutline} />
-                          Detectado por ID #{scannedResult.cliente.id}
+                          {tr("Detectado por ID #")}{scannedResult.cliente.id}
                         </span>
                       )}
                     </div>
@@ -2473,7 +2457,7 @@ const Clientes: React.FC = () => {
                   type="button"
                   className="pm-term-close-btn"
                   onClick={() => setShowScannedResultModal(false)}
-                  title="Cerrar"
+                  title={tr("Cerrar")}
                 >
                   <IonIcon icon={closeOutline} />
                 </button>
@@ -2485,8 +2469,7 @@ const Clientes: React.FC = () => {
                   <div className="pm-scanned-nave-header">
                     <span className="pm-scanned-nave-tag">
                       <IonIcon icon={boatOutline} />
-                      Nave Identificada por Matrícula
-                    </span>
+                      {tr("Nave Identificada por Matrícula")} </span>
                     <span className={`pm-nave-simple-status ${scannedResult.naveSeleccionada.estado_validacion.toLowerCase()}`}>
                       <span className="pm-status-dot" />
                       <span>{scannedResult.naveSeleccionada.estado_validacion}</span>
@@ -2502,7 +2485,7 @@ const Clientes: React.FC = () => {
                     <div className="pm-scanned-nave-info">
                       <h4 className="pm-scanned-nave-title">{scannedResult.naveSeleccionada.nombre_nave}</h4>
                       <span className="pm-scanned-nave-matricula-badge">
-                        Matrícula: {scannedResult.naveSeleccionada.matricula}
+                        {tr("Matrícula:")} {scannedResult.naveSeleccionada.matricula}
                       </span>
                       <span className="pm-scanned-nave-details">
                         {scannedResult.naveSeleccionada.tipo_nave} &bull; Bandera: {scannedResult.naveSeleccionada.bandera} &bull; {scannedResult.naveSeleccionada.trb}
@@ -2542,14 +2525,13 @@ const Clientes: React.FC = () => {
                     <IonIcon icon={boatOutline} />
                   </div>
                   <h4 className="pm-muelles-drawer-title">
-                    Su Respectiva Naviera & Flota ({scannedResult.naves.length} naves)
-                  </h4>
+                    Su Respectiva Naviera & Flota ({scannedResult.naves.length} {tr("naves)")} </h4>
                 </div>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px' }}>
                 {scannedResult.naves.length === 0 ? (
-                  <div className="pm-flota-empty">No cuenta con embarcaciones registradas</div>
+                  <div className="pm-flota-empty">{tr("No cuenta con embarcaciones registradas")}</div>
                 ) : (
                   scannedResult.naves.map((n, idx) => {
                     const fotoNave = DEFAULT_SHIP_PHOTOS[idx % DEFAULT_SHIP_PHOTOS.length];
@@ -2584,7 +2566,7 @@ const Clientes: React.FC = () => {
                   onClick={() => setShowScannedResultModal(false)}
                 >
                   <IonIcon icon={checkmarkCircleOutline} />
-                  <span>Ver en el Directorio</span>
+                  <span>{tr("Ver en el Directorio")}</span>
                 </button>
               </div>
             </div>
@@ -2608,7 +2590,7 @@ const Clientes: React.FC = () => {
                     <IonIcon icon={boatOutline} />
                   </div>
                   <div>
-                    <h3 className="pm-term-modal-title">Flota de Embarcaciones</h3>
+                    <h3 className="pm-term-modal-title">{tr("Flota de Embarcaciones")}</h3>
                     <p className="pm-term-modal-sub">
                       {empresaForFlota.razon_social} &bull; RUC {empresaForFlota.ruc} &bull; {empresaForFlota.pais}
                     </p>
@@ -2618,7 +2600,7 @@ const Clientes: React.FC = () => {
                   type="button"
                   className="pm-term-close-btn"
                   onClick={() => setShowFlotaModal(false)}
-                  title="Cerrar"
+                  title={tr("Cerrar")}
                 >
                   <IonIcon icon={closeOutline} />
                 </button>
@@ -2631,17 +2613,17 @@ const Clientes: React.FC = () => {
                     <IonIcon icon={boatOutline} />
                   </div>
                   <h4 className="pm-muelles-drawer-title">
-                    Embarcaciones Asignadas ({getNavesByCliente(empresaForFlota.id).length})
+                    {tr("Embarcaciones Asignadas (")}{getNavesByCliente(empresaForFlota.id).length})
                   </h4>
                 </div>
                 <button
                   type="button"
                   className="pm-btn-add-muelle-header"
                   onClick={() => abrirCrearNave(empresaForFlota)}
-                  title="Registrar nueva nave para esta empresa"
+                  title={tr("Registrar nueva nave para esta empresa")}
                 >
                   <IonIcon icon={addOutline} />
-                  <span>Registrar Nave</span>
+                  <span>{tr("Registrar Nave")}</span>
                 </button>
               </div>
 
@@ -2649,7 +2631,7 @@ const Clientes: React.FC = () => {
               <div className="pm-muelles-grid">
                 {getNavesByCliente(empresaForFlota.id).length === 0 ? (
                   <div style={{ padding: '32px 20px', textAlign: 'center', color: '#64748b', fontSize: '0.9rem', gridColumn: '1 / -1', background: '#f8fafc', borderRadius: '8px' }}>
-                    No hay embarcaciones registradas para {empresaForFlota.razon_social}.
+                    {tr("No hay embarcaciones registradas para")} {empresaForFlota.razon_social}.
                   </div>
                 ) : (
                   getNavesByCliente(empresaForFlota.id).map((n, idx) => {
@@ -2662,7 +2644,7 @@ const Clientes: React.FC = () => {
                         className="pm-muelle-card"
                         key={n.id_nave}
                         onClick={() => abrirDetallesNave(n, empresaForFlota, fotoNave)}
-                        title="Clic para ver ficha técnica y validar nave"
+                        title={tr("Clic para ver ficha técnica y validar nave")}
                       >
                         <div className="pm-muelle-left-info">
                           <img
@@ -2688,7 +2670,33 @@ const Clientes: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="pm-muelle-actions">
+                        <div className="pm-muelle-actions" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowFlotaModal(false);
+                              void abrirRutaNave(n, empresaForFlota);
+                            }}
+                            style={{
+                              padding: '5px 9px',
+                              borderRadius: '8px',
+                              border: '1px solid #bfdbfe',
+                              background: '#eff6ff',
+                              color: '#0c66e4',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                            }}
+                            title={t('Ver ruta marítima e historial de puertos de esta nave', 'View maritime route and port history for this vessel')}
+                          >
+                            <IonIcon icon={navigateOutline} style={{ fontSize: '13px' }} />
+                            <span>{tr("Ver Ruta")}</span>
+                          </button>
+
                           <button
                             type="button"
                             className="pm-muelle-dots-btn"
@@ -2702,7 +2710,7 @@ const Clientes: React.FC = () => {
                                 foto: fotoNave,
                               });
                             }}
-                            title="Opciones de la nave"
+                            title={tr("Opciones de la nave")}
                           >
                             <IonIcon icon={ellipsisVerticalOutline} />
                           </button>
@@ -2731,7 +2739,7 @@ const Clientes: React.FC = () => {
                   <IonIcon icon={boatOutline} />
                 </div>
                 <div>
-                  <h3 className="pm-term-modal-title">Registrar Embarcación</h3>
+                  <h3 className="pm-term-modal-title">{tr("Registrar Embarcación")}</h3>
                   <p className="pm-term-modal-sub">
                     {empresaForFlota?.razon_social} &bull; Se registrará como Pendiente
                   </p>
@@ -2741,7 +2749,7 @@ const Clientes: React.FC = () => {
                 type="button"
                 className="pm-term-close-btn"
                 onClick={() => setShowCreateNaveModal(false)}
-                title="Cerrar"
+                title={tr("Cerrar")}
               >
                 <IonIcon icon={closeOutline} />
               </button>
@@ -2749,7 +2757,7 @@ const Clientes: React.FC = () => {
 
             <form onSubmit={handleCreateNave}>
               <div className="pm-form-group">
-                <label className="pm-form-label">Nombre del Buque / Embarcación</label>
+                <label className="pm-form-label">{tr("Nombre del Buque / Embarcación")}</label>
                 <input
                   type="text"
                   value={naveFormData.nombre_nave}
@@ -2762,7 +2770,7 @@ const Clientes: React.FC = () => {
 
               <div className="pm-form-row">
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Matrícula / Código IMO</label>
+                  <label className="pm-form-label">{tr("Matrícula / Código IMO")}</label>
                   <input
                     type="text"
                     value={naveFormData.matricula}
@@ -2774,27 +2782,27 @@ const Clientes: React.FC = () => {
                 </div>
 
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Tipo de Nave</label>
+                  <label className="pm-form-label">{tr("Tipo de Nave")}</label>
                   <select
                     value={naveFormData.tipo_nave}
                     onChange={(e) => setNaveFormData({ ...naveFormData, tipo_nave: e.target.value })}
                     className="pm-form-select"
                   >
-                    <option value="Portacontenedores">Portacontenedores</option>
-                    <option value="Granelero">Granelero</option>
-                    <option value="Granelero Minero">Granelero Minero</option>
-                    <option value="Tanquero / Petrolero">Tanquero / Petrolero</option>
-                    <option value="Carga General">Carga General</option>
-                    <option value="Barcaza Fluvial">Barcaza Fluvial</option>
-                    <option value="Roll-On / Roll-Off">Roll-On / Roll-Off</option>
-                    <option value="Remolcador">Remolcador</option>
+                    <option value="Portacontenedores">{tr("Portacontenedores")}</option>
+                    <option value="Granelero">{tr("Granelero")}</option>
+                    <option value="Granelero Minero">{tr("Granelero Minero")}</option>
+                    <option value="Tanquero / Petrolero">{tr("Tanquero / Petrolero")}</option>
+                    <option value="Carga General">{tr("Carga General")}</option>
+                    <option value="Barcaza Fluvial">{tr("Barcaza Fluvial")}</option>
+                    <option value="Roll-On / Roll-Off">{tr("Roll-On / Roll-Off")}</option>
+                    <option value="Remolcador">{tr("Remolcador")}</option>
                   </select>
                 </div>
               </div>
 
               <div className="pm-form-row">
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Bandera de Registro</label>
+                  <label className="pm-form-label">{tr("Bandera de Registro")}</label>
                   <input
                     type="text"
                     value={naveFormData.bandera}
@@ -2806,7 +2814,7 @@ const Clientes: React.FC = () => {
                 </div>
 
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Capacidad (TRB)</label>
+                  <label className="pm-form-label">{tr("Capacidad (TRB)")}</label>
                   <input
                     type="text"
                     value={naveFormData.trb}
@@ -2819,7 +2827,7 @@ const Clientes: React.FC = () => {
               </div>
 
               <div className="pm-form-group">
-                <label className="pm-form-label">Fecha y Hora Estimada de Llegada</label>
+                <label className="pm-form-label">{tr("Fecha y Hora Estimada de Llegada")}</label>
                 <input
                   type="datetime-local"
                   value={naveFormData.fecha_llegada}
@@ -2830,7 +2838,7 @@ const Clientes: React.FC = () => {
               </div>
 
               <div className="pm-form-group">
-                <label className="pm-form-label">Observaciones Iniciales</label>
+                <label className="pm-form-label">{tr("Observaciones Iniciales")}</label>
                 <input
                   type="text"
                   value={naveFormData.observaciones}
@@ -2846,11 +2854,10 @@ const Clientes: React.FC = () => {
                   className="pm-btn-cancel"
                   onClick={() => setShowCreateNaveModal(false)}
                 >
-                  Cancelar
-                </button>
+                  {tr("Cancelar")} </button>
                 <button type="submit" className="pm-btn-submit">
                   <IonIcon icon={saveOutline} />
-                  <span>Guardar Embarcación</span>
+                  <span>{tr("Guardar Embarcación")}</span>
                 </button>
               </div>
             </form>
@@ -2880,7 +2887,7 @@ const Clientes: React.FC = () => {
                   type="button"
                   className="pm-min-close-btn"
                   onClick={() => setShowNaveDetailsModal(false)}
-                  title="Cerrar"
+                  title={tr("Cerrar")}
                 >
                   <IonIcon icon={closeOutline} />
                 </button>
@@ -2889,29 +2896,29 @@ const Clientes: React.FC = () => {
               {/* 1. SWITCH DE ESTADO DE VALIDACIÓN (PARTE SUPERIOR) */}
               <div className="pm-validation-switch-card">
                 <div className="pm-switch-info">
-                  <span className="pm-switch-title">Estado de Validación</span>
+                  <span className="pm-switch-title">{tr("Estado de Validación")}</span>
                   <span className={`pm-switch-status-text ${selectedNaveForDetails.nave.estado_validacion.toLowerCase()}`}>
                     {selectedNaveForDetails.nave.estado_validacion === 'Validada' ? (
                       <>
                         <IonIcon icon={shieldCheckmarkOutline} />
-                        <span>Nave Validada</span>
+                        <span>{tr("Nave Validada")}</span>
                       </>
                     ) : selectedNaveForDetails.nave.estado_validacion === 'Rechazada' ? (
                       <>
                         <IonIcon icon={closeCircleOutline} />
-                        <span>Nave Rechazada</span>
+                        <span>{tr("Nave Rechazada")}</span>
                       </>
                     ) : (
                       <>
                         <IonIcon icon={timeOutline} />
-                        <span>Pendiente de Validación</span>
+                        <span>{tr("Pendiente de Validación")}</span>
                       </>
                     )}
                   </span>
                 </div>
 
                 <div className="pm-switch-controls-group">
-                  <label className="pm-toggle-switch" title="Alternar Estado de Validación">
+                  <label className="pm-toggle-switch" title={tr("Alternar Estado de Validación")}>
                     <input
                       type="checkbox"
                       checked={selectedNaveForDetails.nave.estado_validacion === 'Validada'}
@@ -2943,7 +2950,7 @@ const Clientes: React.FC = () => {
                   ) : (
                     <div className="pm-min-qr-placeholder">
                       <IonIcon icon={qrCodeOutline} />
-                      <span>Generando QR...</span>
+                      <span>{tr("Generando QR...")}</span>
                     </div>
                   )}
                   <div className="pm-min-qr-caption">
@@ -2956,28 +2963,28 @@ const Clientes: React.FC = () => {
               <div className="pm-min-specs-list">
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Tipo de Nave</span>
+                  <span className="pm-min-spec-label">{tr("Tipo de Nave")}</span>
                   <span className="pm-min-spec-val highlight">
                     {selectedNaveForDetails.nave.tipo_nave}
                   </span>
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Bandera de Registro</span>
+                  <span className="pm-min-spec-label">{tr("Bandera de Registro")}</span>
                   <span className="pm-min-spec-val">
                     {selectedNaveForDetails.nave.bandera}
                   </span>
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Capacidad de Carga</span>
+                  <span className="pm-min-spec-label">{tr("Capacidad de Carga")}</span>
                   <span className="pm-min-spec-val highlight">
                     {selectedNaveForDetails.nave.trb}
                   </span>
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Fecha Estimada de Llegada</span>
+                  <span className="pm-min-spec-label">{tr("Fecha Estimada de Llegada")}</span>
                   <span className="pm-min-spec-val">
                     {selectedNaveForDetails.nave.fecha_llegada}
                   </span>
@@ -2985,7 +2992,7 @@ const Clientes: React.FC = () => {
 
                 {selectedNaveForDetails.nave.validado_por && (
                   <div className="pm-min-spec-row">
-                    <span className="pm-min-spec-label">Validado por</span>
+                    <span className="pm-min-spec-label">{tr("Validado por")}</span>
                     <span className="pm-min-spec-val highlight">
                       {selectedNaveForDetails.nave.validado_por}
                     </span>
@@ -2994,7 +3001,7 @@ const Clientes: React.FC = () => {
 
                 {selectedNaveForDetails.nave.observaciones && (
                   <div className="pm-min-spec-row">
-                    <span className="pm-min-spec-label">Observaciones</span>
+                    <span className="pm-min-spec-label">{tr("Observaciones")}</span>
                     <span className="pm-min-spec-val">
                       {selectedNaveForDetails.nave.observaciones}
                     </span>
@@ -3003,6 +3010,21 @@ const Clientes: React.FC = () => {
               </div>
 
               <div className="pm-min-modal-footer">
+                <button
+                  type="button"
+                  className="pm-btn-cancel"
+                  style={{ color: '#0c66e4', borderColor: '#bfdbfe', background: '#eff6ff' }}
+                  onClick={() => {
+                    const naveRef = selectedNaveForDetails.nave;
+                    const empresaRef = selectedNaveForDetails.empresa;
+                    setShowNaveDetailsModal(false);
+                    void abrirRutaNave(naveRef, empresaRef);
+                  }}
+                >
+                  <IonIcon icon={navigateOutline} />
+                  <span>{tr("Ver Ruta Marítima")}</span>
+                </button>
+
                 {selectedNaveForDetails.nave.estado_validacion !== 'Validada' && (
                   <button
                     type="button"
@@ -3013,7 +3035,7 @@ const Clientes: React.FC = () => {
                     }}
                   >
                     <IonIcon icon={shieldCheckmarkOutline} />
-                    <span>Validar Nave</span>
+                    <span>{tr("Validar Nave")}</span>
                   </button>
                 )}
 
@@ -3031,7 +3053,7 @@ const Clientes: React.FC = () => {
                     }}
                   >
                     <IonIcon icon={closeCircleOutline} />
-                    <span>Rechazar</span>
+                    <span>{tr("Rechazar")}</span>
                   </button>
                 )}
 
@@ -3040,8 +3062,7 @@ const Clientes: React.FC = () => {
                   className="pm-min-btn-close"
                   onClick={() => setShowNaveDetailsModal(false)}
                 >
-                  Cerrar
-                </button>
+                  {tr("Cerrar")} </button>
               </div>
             </div>
           )}
@@ -3067,7 +3088,21 @@ const Clientes: React.FC = () => {
               }}
             >
               <IonIcon icon={eyeOutline} />
-              <span>Ver Ficha Técnica</span>
+              <span>{tr("Ver Ficha Técnica")}</span>
+            </button>
+
+            <button
+              type="button"
+              className="client-popover-item"
+              onClick={() => {
+                if (navePopoverState.nave && navePopoverState.empresa) {
+                  setShowFlotaModal(false);
+                  void abrirRutaNave(navePopoverState.nave, navePopoverState.empresa);
+                }
+              }}
+            >
+              <IonIcon icon={navigateOutline} style={{ color: '#0c66e4' }} />
+              <span>{tr("Ver Ruta Marítima")}</span>
             </button>
 
             {/* Opción para Compartir QR de la Nave y la Empresa */}
@@ -3081,7 +3116,7 @@ const Clientes: React.FC = () => {
               }}
             >
               <IonIcon icon={qrCodeOutline} style={{ color: '#0c66e4' }} />
-              <span>Compartir Código QR</span>
+              <span>{tr("Compartir Código QR")}</span>
             </button>
 
             {navePopoverState.nave?.estado_validacion !== 'Validada' && (
@@ -3095,7 +3130,7 @@ const Clientes: React.FC = () => {
                 }}
               >
                 <IonIcon icon={shieldCheckmarkOutline} style={{ color: '#059669' }} />
-                <span>Validar Nave</span>
+                <span>{tr("Validar Nave")}</span>
               </button>
             )}
 
@@ -3110,7 +3145,7 @@ const Clientes: React.FC = () => {
                 }}
               >
                 <IonIcon icon={timeOutline} style={{ color: '#d97706' }} />
-                <span>Poner Pendiente</span>
+                <span>{tr("Poner Pendiente")}</span>
               </button>
             )}
 
@@ -3128,7 +3163,7 @@ const Clientes: React.FC = () => {
                 }}
               >
                 <IonIcon icon={closeCircleOutline} style={{ color: '#dc2626' }} />
-                <span>Rechazar Nave</span>
+                <span>{tr("Rechazar Nave")}</span>
               </button>
             )}
 
@@ -3142,7 +3177,7 @@ const Clientes: React.FC = () => {
               }}
             >
               <IonIcon icon={trashOutline} />
-              <span>Eliminar Nave</span>
+              <span>{tr("Eliminar Nave")}</span>
             </button>
           </div>
         </IonPopover>
@@ -3163,18 +3198,7 @@ const Clientes: React.FC = () => {
               }}
             >
               <IonIcon icon={businessOutline} />
-              <span>Ver Ficha Comercial</span>
-            </button>
-            <button
-              type="button"
-              className="client-popover-item"
-              onClick={() => {
-                setShowClientPopover(false);
-                if (popoverClient) void abrirRutaCliente(popoverClient);
-              }}
-            >
-              <IonIcon icon={navigateOutline} style={{ color: '#0c66e4' }} />
-              <span>Ver Ruta Marítima</span>
+              <span>{tr("Ver Ficha Comercial")}</span>
             </button>
             <button
               type="button"
@@ -3185,7 +3209,7 @@ const Clientes: React.FC = () => {
               }}
             >
               <IonIcon icon={boatOutline} />
-              <span>Gestionar Flota de Naves</span>
+              <span>{tr("Gestionar Flota de Naves")}</span>
             </button>
             <button
               type="button"
@@ -3196,7 +3220,7 @@ const Clientes: React.FC = () => {
               }}
             >
               <IonIcon icon={createOutline} />
-              <span>Editar Empresa</span>
+              <span>{tr("Editar Empresa")}</span>
             </button>
             <button
               type="button"
@@ -3207,7 +3231,7 @@ const Clientes: React.FC = () => {
               }}
             >
               <IonIcon icon={trashOutline} />
-              <span>Eliminar Empresa</span>
+              <span>{tr("Eliminar Empresa")}</span>
             </button>
           </div>
         </IonPopover>
@@ -3228,17 +3252,16 @@ const Clientes: React.FC = () => {
                     <IonIcon icon={qrCodeOutline} />
                   </div>
                   <div>
-                    <h3 className="pm-term-modal-title">Código QR de la Embarcación</h3>
+                    <h3 className="pm-term-modal-title">{tr("Código QR de la Embarcación")}</h3>
                     <p className="pm-term-modal-sub">
-                      Escanea este código para consultar el cliente y su respectiva naviera
-                    </p>
+                      {tr("Escanea este código para consultar el cliente y su respectiva naviera")} </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   className="pm-term-close-btn"
                   onClick={() => setShowShareQRModal(false)}
-                  title="Cerrar"
+                  title={tr("Cerrar")}
                 >
                   <IonIcon icon={closeOutline} />
                 </button>
@@ -3247,7 +3270,7 @@ const Clientes: React.FC = () => {
               {/* Tarjeta Resumen de la Empresa y la Nave */}
               <div className="pm-share-qr-card">
                 <div className="pm-share-qr-empresa">
-                  <span className="pm-share-qr-label">Empresa / Cliente Asociado</span>
+                  <span className="pm-share-qr-label">{tr("Empresa / Cliente Asociado")}</span>
                   <div className="pm-share-qr-empresa-name">{shareQRData.empresa.razon_social}</div>
                   <div className="pm-share-qr-empresa-sub">
                     RUC {shareQRData.empresa.ruc} &bull; Sede {shareQRData.empresa.pais} &bull; ID #{shareQRData.empresa.id}
@@ -3255,7 +3278,7 @@ const Clientes: React.FC = () => {
                 </div>
 
                 <div className="pm-share-qr-nave">
-                  <span className="pm-share-qr-label">Embarcación Asignada</span>
+                  <span className="pm-share-qr-label">{tr("Embarcación Asignada")}</span>
                   <div className="pm-share-qr-nave-name">{shareQRData.nave.nombre_nave}</div>
                   <div className="pm-share-qr-nave-sub">
                     <span>{shareQRData.nave.matricula}</span>
@@ -3280,8 +3303,7 @@ const Clientes: React.FC = () => {
                   />
                 </div>
                 <div className="pm-share-qr-hint">
-                  Apunta con el escáner QR de ENAPU para identificar automáticamente a este cliente y su flota.
-                </div>
+                  {tr("Apunta con el escáner QR de ENAPU para identificar automáticamente a este cliente y su flota.")} </div>
               </div>
 
               {/* Botones de Acción: Copiar, Descargar y Compartir */}
@@ -3290,30 +3312,30 @@ const Clientes: React.FC = () => {
                   type="button"
                   className="pm-btn-cancel"
                   onClick={copiarDatosQR}
-                  title="Copiar datos del QR al portapapeles"
+                  title={tr("Copiar datos del QR al portapapeles")}
                 >
                   <IonIcon icon={copyOutline} />
-                  <span>Copiar Datos</span>
+                  <span>{tr("Copiar Datos")}</span>
                 </button>
 
                 <button
                   type="button"
                   className="pm-btn-cancel"
                   onClick={descargarImagenQR}
-                  title="Descargar imagen PNG del QR"
+                  title={tr("Descargar imagen PNG del QR")}
                 >
                   <IonIcon icon={downloadOutline} />
-                  <span>Descargar PNG</span>
+                  <span>{tr("Descargar PNG")}</span>
                 </button>
 
                 <button
                   type="button"
                   className="pm-btn-submit"
                   onClick={compartirNaveQR}
-                  title="Compartir código QR"
+                  title={tr("Compartir código QR")}
                 >
                   <IonIcon icon={shareSocialOutline} />
-                  <span>Compartir</span>
+                  <span>{tr("Compartir")}</span>
                 </button>
               </div>
             </div>
@@ -3368,11 +3390,16 @@ const Clientes: React.FC = () => {
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                    Bitácora de Ruta &bull; PostgreSQL
+                    {t('Ruta Marítima e Historial de Puertos', 'Maritime Route & Port History')}
                   </div>
                   <h2 style={{ margin: '1px 0 0', fontSize: '1.08rem', fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {rutaCliente?.razon_social}
+                    {rutaNave?.nombre_nave || rutaCliente?.razon_social}
                   </h2>
+                  {rutaNave && (
+                    <div style={{ fontSize: '0.76rem', color: '#475569', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {rutaNave.matricula} &bull; {rutaNave.tipo_nave} &bull; {rutaNave.bandera} &bull; {rutaCliente?.razon_social}
+                    </div>
+                  )}
                 </div>
               </div>
               <button
@@ -3392,7 +3419,7 @@ const Clientes: React.FC = () => {
                   cursor: 'pointer',
                   flexShrink: 0,
                 }}
-                aria-label="Cerrar ruta"
+                aria-label={tr("Cerrar ruta")}
               >
                 <IonIcon icon={closeOutline} />
               </button>
@@ -3402,26 +3429,7 @@ const Clientes: React.FC = () => {
           <IonContent fullscreen style={{ '--background': '#f1f5f9' } as React.CSSProperties}>
             <div style={{ maxWidth: '720px', margin: '0 auto', padding: '16px 16px 48px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {(() => {
-                const navesEnRuta = Array.from(
-                  new Map(
-                    rutaItems
-                      .filter((r) => r.id_nave !== null)
-                      .map((r) => [
-                        Number(r.id_nave),
-                        {
-                          id_nave: Number(r.id_nave),
-                          nombre_nave: r.nombre_nave || `Nave #${r.id_nave}`,
-                          matricula: r.matricula || '',
-                        },
-                      ])
-                  ).values()
-                );
-
-                const stopsVisibles =
-                  selectedRutaNaveId === 'all'
-                    ? rutaItems
-                    : rutaItems.filter((r) => Number(r.id_nave) === Number(selectedRutaNaveId));
-
+                const stopsVisibles = rutaItems;
                 const totalDias = stopsVisibles.reduce(
                   (sum, s) => sum + (Number(s.dias_travesia) || 0),
                   0
@@ -3430,64 +3438,13 @@ const Clientes: React.FC = () => {
                   (sum, s) => sum + (Number(s.distancia_nm) || 0),
                   0
                 );
-                const countriesTrail = stopsVisibles
-                  .map((s) => s.pais)
-                  .filter((p, idx, arr) => Boolean(p) && arr.indexOf(p) === idx)
+                const portsTrail = stopsVisibles
+                  .map((s) => (s.codigo_puerto ? `${s.puerto_nombre} (${s.codigo_puerto})` : s.puerto_nombre))
                   .join(' -> ');
 
                 return (
                   <>
-                    {/* Selector de Nave dentro de la empresa */}
-                    {navesEnRuta.length > 0 && (
-                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        {navesEnRuta.map((nv) => {
-                          const active = Number(selectedRutaNaveId) === nv.id_nave;
-                          return (
-                            <button
-                              key={nv.id_nave}
-                              type="button"
-                              onClick={() => setSelectedRutaNaveId(nv.id_nave)}
-                              style={{
-                                padding: '7px 12px',
-                                borderRadius: '999px',
-                                border: active ? '1.5px solid #0c66e4' : '1px solid #cbd5e1',
-                                background: active ? '#eff6ff' : '#ffffff',
-                                color: active ? '#0c66e4' : '#334155',
-                                fontSize: '0.78rem',
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                              }}
-                            >
-                              <IonIcon icon={boatOutline} style={{ fontSize: '14px' }} />
-                              <span>{nv.nombre_nave}</span>
-                            </button>
-                          );
-                        })}
-                        {navesEnRuta.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedRutaNaveId('all')}
-                            style={{
-                              padding: '7px 12px',
-                              borderRadius: '999px',
-                              border: selectedRutaNaveId === 'all' ? '1.5px solid #0c66e4' : '1px solid #cbd5e1',
-                              background: selectedRutaNaveId === 'all' ? '#eff6ff' : '#ffffff',
-                              color: selectedRutaNaveId === 'all' ? '#0c66e4' : '#334155',
-                              fontSize: '0.78rem',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Todas ({rutaItems.length})
-                          </button>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Card Resumen de Travesía */}
+                    {/* Card Resumen de Travesía de la Flota */}
                     <div
                       style={{
                         background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)',
@@ -3502,7 +3459,7 @@ const Clientes: React.FC = () => {
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
                         <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                          Corredor Marítimo / Fluvial
+                          {t('Historial de Puertos de la Embarcación', 'Vessel Port Call History')}
                         </span>
                         <button
                           type="button"
@@ -3522,25 +3479,25 @@ const Clientes: React.FC = () => {
                           }}
                         >
                           <IonIcon icon={addOutline} />
-                          <span>{showAddEscalaForm ? 'Cerrar' : 'Agregar Escala'}</span>
+                          <span>{showAddEscalaForm ? tr("Cerrar") : t('Agregar Escala', 'Add Port Call')}</span>
                         </button>
                       </div>
 
-                      <div style={{ fontSize: '1.02rem', fontWeight: 800, lineHeight: 1.35 }}>
-                        {countriesTrail || 'Sin escalas registradas'}
+                      <div style={{ fontSize: '0.95rem', fontWeight: 800, lineHeight: 1.4 }}>
+                        {portsTrail || t('Sin escalas registradas', 'No port calls recorded')}
                       </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px' }}>
                         <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '9px 11px' }}>
-                          <div style={{ fontSize: '0.67rem', color: '#bfdbfe', fontWeight: 600, textTransform: 'uppercase' }}>Días de Viaje</div>
-                          <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: '2px' }}>{totalDias} días</div>
+                          <div style={{ fontSize: '0.67rem', color: '#bfdbfe', fontWeight: 600, textTransform: 'uppercase' }}>{tr("Días de Viaje")}</div>
+                          <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: '2px' }}>{totalDias} {tr("días")}</div>
                         </div>
                         <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '9px 11px' }}>
-                          <div style={{ fontSize: '0.67rem', color: '#bfdbfe', fontWeight: 600, textTransform: 'uppercase' }}>Puertos</div>
-                          <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: '2px' }}>{stopsVisibles.length} escalas</div>
+                          <div style={{ fontSize: '0.67rem', color: '#bfdbfe', fontWeight: 600, textTransform: 'uppercase' }}>{tr("Puertos")}</div>
+                          <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: '2px' }}>{stopsVisibles.length} {t('escalas', 'calls')}</div>
                         </div>
                         <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '9px 11px' }}>
-                          <div style={{ fontSize: '0.67rem', color: '#bfdbfe', fontWeight: 600, textTransform: 'uppercase' }}>Distancia</div>
+                          <div style={{ fontSize: '0.67rem', color: '#bfdbfe', fontWeight: 600, textTransform: 'uppercase' }}>{tr("Distancia")}</div>
                           <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: '2px' }}>{totalMillas.toLocaleString()} mn</div>
                         </div>
                       </div>
@@ -3561,12 +3518,12 @@ const Clientes: React.FC = () => {
                         }}
                       >
                         <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>
-                          Registrar Nuevo Movimiento / Escala
+                          {t('Registrar Nueva Escala de la Nave', 'Register New Port Call')}
                         </strong>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                           <input
                             type="text"
-                            placeholder="Puerto (ej. Puerto de Osaka) *"
+                            placeholder={tr("Puerto (ej. Puerto de Osaka) *")}
                             value={escalaForm.puerto_nombre}
                             onChange={(e) => setEscalaForm({ ...escalaForm, puerto_nombre: e.target.value })}
                             style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 11px', fontSize: '0.84rem' }}
@@ -3574,12 +3531,36 @@ const Clientes: React.FC = () => {
                           />
                           <input
                             type="text"
-                            placeholder="País (ej. Japón) *"
+                            placeholder={tr("País (ej. Japón) *")}
                             value={escalaForm.pais}
                             onChange={(e) => setEscalaForm({ ...escalaForm, pais: e.target.value })}
                             style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 11px', fontSize: '0.84rem' }}
                             required
                           />
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                              {t('Fecha y hora de arribo', 'Arrival date & time')}
+                            </label>
+                            <input
+                              type="datetime-local"
+                              value={escalaForm.fecha_arribo}
+                              onChange={(e) => setEscalaForm({ ...escalaForm, fecha_arribo: e.target.value })}
+                              style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px 10px', fontSize: '0.82rem' }}
+                            />
+                          </div>
+                          <div>
+                            <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                              {t('Fecha y hora de zarpe', 'Departure date & time')}
+                            </label>
+                            <input
+                              type="datetime-local"
+                              value={escalaForm.fecha_zarpe}
+                              onChange={(e) => setEscalaForm({ ...escalaForm, fecha_zarpe: e.target.value })}
+                              style={{ width: '100%', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '8px 10px', fontSize: '0.82rem' }}
+                            />
+                          </div>
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
                           <input
@@ -3592,7 +3573,7 @@ const Clientes: React.FC = () => {
                           <input
                             type="number"
                             min="0"
-                            placeholder="Días tramo"
+                            placeholder={tr("Días tramo")}
                             value={escalaForm.dias_travesia}
                             onChange={(e) => setEscalaForm({ ...escalaForm, dias_travesia: e.target.value })}
                             style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 11px', fontSize: '0.84rem' }}
@@ -3600,15 +3581,25 @@ const Clientes: React.FC = () => {
                           <input
                             type="number"
                             min="0"
-                            placeholder="Millas mn"
+                            placeholder={tr("Millas mn")}
                             value={escalaForm.distancia_nm}
                             onChange={(e) => setEscalaForm({ ...escalaForm, distancia_nm: e.target.value })}
                             style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 11px', fontSize: '0.84rem' }}
                           />
                         </div>
+                        <select
+                          value={escalaForm.estado_escala}
+                          onChange={(e) => setEscalaForm({ ...escalaForm, estado_escala: e.target.value })}
+                          style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 11px', fontSize: '0.84rem', background: '#ffffff' }}
+                        >
+                          <option value="Origen">{t('Origen', 'Origin')}</option>
+                          <option value="Escala Completada">{t('Escala Completada', 'Completed Port Call')}</option>
+                          <option value="En Tránsito">{t('En Tránsito', 'In Transit')}</option>
+                          <option value="Destino ENAPU">{t('Destino ENAPU', 'ENAPU Destination')}</option>
+                        </select>
                         <input
                           type="text"
-                          placeholder="Movimiento / Actividad (ej. Carga de contenedores)"
+                          placeholder={tr("Actividad (ej. Descarga de contenedores)")}
                           value={escalaForm.actividad}
                           onChange={(e) => setEscalaForm({ ...escalaForm, actividad: e.target.value })}
                           style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 11px', fontSize: '0.84rem' }}
@@ -3627,7 +3618,7 @@ const Clientes: React.FC = () => {
                             cursor: 'pointer',
                           }}
                         >
-                          {savingEscala ? 'Guardando...' : 'Guardar Escala en PostgreSQL'}
+                          {savingEscala ? t('Guardando...', 'Saving...') : t('Guardar Escala en PostgreSQL', 'Save Port Call')}
                         </button>
                       </form>
                     )}
@@ -3635,19 +3626,21 @@ const Clientes: React.FC = () => {
                     {/* Timeline de Escalas y Movimientos */}
                     {loadingRuta ? (
                       <div style={{ textAlign: 'center', padding: '36px 16px', background: '#ffffff', borderRadius: '14px', color: '#64748b' }}>
-                        Cargando historial de ruta desde PostgreSQL...
-                      </div>
+                        {tr("Cargando historial de ruta desde PostgreSQL...")} </div>
                     ) : stopsVisibles.length === 0 ? (
                       <div style={{ textAlign: 'center', padding: '32px 16px', background: '#ffffff', borderRadius: '14px', color: '#64748b' }}>
-                        No se encontraron escalas para esta selección.
-                      </div>
+                        {tr("No se encontraron escalas para esta selección.")} </div>
                     ) : (
                       <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '18px 16px', display: 'flex', flexDirection: 'column', gap: '0px' }}>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: '14px' }}>
+                          {t('Cronología de Puertos y Fechas', 'Port & Date Timeline')}
+                        </div>
                         {stopsVisibles.map((stop, idx) => {
                           const isLast = idx === stopsVisibles.length - 1;
                           const isDestino = stop.estado_escala.toLowerCase().includes('destino');
                           const isOrigen = stop.estado_escala.toLowerCase().includes('origen');
                           const dotColor = isDestino ? '#16a34a' : isOrigen ? '#0c66e4' : '#475569';
+                          const estadiaText = calcEstadiaLabel(stop.fecha_arribo, stop.fecha_zarpe);
 
                           return (
                             <div
@@ -3714,24 +3707,45 @@ const Clientes: React.FC = () => {
                                     <div style={{ fontSize: '0.76rem', color: '#475569', fontWeight: 600, marginTop: '2px' }}>
                                       {stop.pais}
                                       {stop.codigo_puerto ? ` · ${stop.codigo_puerto}` : ''}
-                                      {selectedRutaNaveId === 'all' && stop.nombre_nave ? ` · ${stop.nombre_nave}` : ''}
                                     </div>
                                   </div>
 
-                                  <span
-                                    style={{
-                                      fontSize: '0.68rem',
-                                      fontWeight: 700,
-                                      padding: '3px 9px',
-                                      borderRadius: '999px',
-                                      background: isDestino ? '#dcfce7' : isOrigen ? '#dbeafe' : '#ffffff',
-                                      color: isDestino ? '#15803d' : isOrigen ? '#0c66e4' : '#475569',
-                                      border: isDestino ? '1px solid #86efac' : isOrigen ? '1px solid #93c5fd' : '1px solid #cbd5e1',
-                                      flexShrink: 0,
-                                    }}
-                                  >
-                                    {stop.estado_escala}
-                                  </span>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <span
+                                      style={{
+                                        fontSize: '0.68rem',
+                                        fontWeight: 700,
+                                        padding: '3px 9px',
+                                        borderRadius: '999px',
+                                        background: isDestino ? '#dcfce7' : isOrigen ? '#dbeafe' : '#ffffff',
+                                        color: isDestino ? '#15803d' : isOrigen ? '#0c66e4' : '#475569',
+                                        border: isDestino ? '1px solid #86efac' : isOrigen ? '1px solid #93c5fd' : '1px solid #cbd5e1',
+                                        flexShrink: 0,
+                                      }}
+                                    >
+                                      {stop.estado_escala}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleEliminarEscalaRuta(stop.id_ruta)}
+                                      title={t('Eliminar escala', 'Delete port call')}
+                                      style={{
+                                        width: '26px',
+                                        height: '26px',
+                                        borderRadius: '7px',
+                                        border: '1px solid #fecaca',
+                                        background: '#fef2f2',
+                                        color: '#dc2626',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                        flexShrink: 0,
+                                      }}
+                                    >
+                                      <IonIcon icon={trashOutline} style={{ fontSize: '13px' }} />
+                                    </button>
+                                  </div>
                                 </div>
 
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', fontSize: '0.73rem' }}>
@@ -3743,14 +3757,19 @@ const Clientes: React.FC = () => {
                                       {stop.distancia_nm.toLocaleString()} mn
                                     </span>
                                   )}
-                                  <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', color: '#475569' }}>
-                                    Arribo: {formatRutaFecha(stop.fecha_arribo)}
-                                  </span>
-                                  {stop.fecha_zarpe && (
-                                    <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', color: '#475569' }}>
-                                      Zarpe: {formatRutaFecha(stop.fecha_zarpe)}
+                                  {estadiaText && (
+                                    <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', fontWeight: 600, color: '#0f766e' }}>
+                                      {estadiaText}
                                     </span>
                                   )}
+                                  <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', color: '#475569' }}>
+                                    {tr("Arribo:")} {formatRutaFecha(stop.fecha_arribo)}
+                                  </span>
+                                  <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', color: '#475569' }}>
+                                    {stop.fecha_zarpe
+                                      ? `${tr("Zarpe:")} ${formatRutaFecha(stop.fecha_zarpe)}`
+                                      : t('Estado: En puerto actual', 'Status: Currently in port')}
+                                  </span>
                                 </div>
 
                                 {stop.actividad && (

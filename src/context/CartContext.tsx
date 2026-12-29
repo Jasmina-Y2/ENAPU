@@ -158,10 +158,20 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const clearCart = () => setItems([]);
 
   const syncFacturaBackend = async (pedido: Pedido, idClienteOverride?: number) => {
-    const estadoCobranza =
-      pedido.comprobantePagoUrl || pedido.referenciaPago || pedido.estado === 'Pagado'
-        ? 'Cobrada'
-        : 'Pendiente';
+    const isCulqiPaid = pedido.metodoPago === 'Pago Online Culqi' && Boolean(pedido.referenciaPago);
+    const hasScreenshot = Boolean(pedido.comprobantePagoUrl?.trim());
+    const estadoCobranza = isCulqiPaid
+      ? 'Cobrada'
+      : hasScreenshot
+        ? 'En Validación'
+        : pedido.estado === 'Pagado'
+          ? 'Cobrada'
+          : 'Pendiente';
+    const validacionPagoEstado = isCulqiPaid
+      ? 'Aprobado'
+      : hasScreenshot
+        ? 'En Validación'
+        : undefined;
     const payload = {
       serie_numero: pedido.numeroFactura,
       id_cliente: idClienteOverride || 1,
@@ -171,6 +181,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       igv: Number(pedido.igv.toFixed(2)),
       total: Number(pedido.total.toFixed(2)),
       estado_cobranza: estadoCobranza,
+      validacion_pago_estado: validacionPagoEstado,
       metodo_pago: pedido.metodoPago,
       referencia_pago: pedido.referenciaPago || undefined,
       comprobante_pago_url: pedido.comprobantePagoUrl || undefined,

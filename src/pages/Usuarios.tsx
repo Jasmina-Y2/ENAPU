@@ -56,6 +56,7 @@ import {
   VerificacionDoc,
   VerificacionDocItem,
 } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import PdfViewer from '../components/PdfViewer';
 import {
   dataUrlToBlobUrl,
@@ -132,6 +133,7 @@ const USER_CARD_BANNERS = [
 ];
 
 const Usuarios: React.FC = () => {
+  const { t, tr } = useLanguage();
   const location = useLocation();
   const rawTipoParam = new URLSearchParams(location.search).get('tipo');
   const activeSectionTipo: 'enapu' | 'empresas' | 'flotas' | null =
@@ -391,7 +393,7 @@ const Usuarios: React.FC = () => {
 
   const handleToggleEstadoCuenta = async (u: Usuario) => {
     if (!isCurrentUserAdmin) {
-      notificar('Solo el Administrador puede activar o desactivar cuentas.');
+      notificar(tr("Solo el Administrador puede activar o desactivar cuentas."));
       return;
     }
     setTogglingEstado(true);
@@ -449,13 +451,13 @@ const Usuarios: React.FC = () => {
 
   const handleDecisionEmpresa = async (u: Usuario, decision: 'Aprobada' | 'Rechazada') => {
     if (!isCurrentUserAdmin) {
-      notificar('Solo el Administrador puede aprobar o rechazar empresas.');
+      notificar(tr("Solo el Administrador puede aprobar o rechazar empresas."));
       return;
     }
 
     const isApproved = decision === 'Aprobada';
     if (!isApproved && u.verificacion_estado === 'Rechazada') {
-      notificar('Esta empresa ya fue rechazada anteriormente. No se puede volver a rechazar; solo puedes volver a activarla.');
+      notificar(tr("Esta empresa ya fue rechazada anteriormente. No se puede volver a rechazar; solo puedes volver a activarla."));
       return;
     }
 
@@ -660,8 +662,7 @@ const Usuarios: React.FC = () => {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <span style={{ fontSize: '0.96rem', fontWeight: 700, color: '#0f172a' }}>
-            Menús de Acceso
-          </span>
+            {tr("Menús de Acceso")} </span>
           <span
             style={{
               fontSize: '0.72rem',
@@ -691,8 +692,7 @@ const Usuarios: React.FC = () => {
               cursor: 'pointer',
             }}
           >
-            Por rol
-          </button>
+            {tr("Por rol")} </button>
           <button
             type="button"
             onClick={onSelectAll}
@@ -707,8 +707,7 @@ const Usuarios: React.FC = () => {
               cursor: 'pointer',
             }}
           >
-            Todos
-          </button>
+            {tr("Todos")} </button>
           <button
             type="button"
             onClick={onClear}
@@ -723,8 +722,7 @@ const Usuarios: React.FC = () => {
               cursor: 'pointer',
             }}
           >
-            Limpiar
-          </button>
+            {tr("Limpiar")} </button>
         </div>
       </div>
 
@@ -792,8 +790,7 @@ const Usuarios: React.FC = () => {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '0.96rem', fontWeight: 700, color: '#0f172a' }}>
-              Sedes Asignadas
-            </span>
+              {tr("Sedes Asignadas")} </span>
             <span
               style={{
                 fontSize: '0.72rem',
@@ -823,8 +820,7 @@ const Usuarios: React.FC = () => {
                 cursor: 'pointer',
               }}
             >
-              Todas
-            </button>
+              {tr("Todas")} </button>
             <button
               type="button"
               onClick={onClear}
@@ -839,8 +835,7 @@ const Usuarios: React.FC = () => {
                 cursor: 'pointer',
               }}
             >
-              Limpiar
-            </button>
+              {tr("Limpiar")} </button>
           </div>
         </div>
 
@@ -912,7 +907,7 @@ const Usuarios: React.FC = () => {
   const handleCreateUsuario = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.nombres_apellidos.trim() || !formData.nombre_usuario.trim() || !formData.correo.trim() || !formData.clave_hash.trim()) {
-      notificar('Complete nombre/razón social, usuario, correo y contraseña');
+      notificar(tr("Complete nombre/razón social, usuario, correo y contraseña"));
       return;
     }
 
@@ -992,7 +987,7 @@ const Usuarios: React.FC = () => {
       await cargarUsuarios();
       notificar(`Usuario "${nuevo.nombres_apellidos}" creado correctamente`);
     } catch (err) {
-      notificar('No se pudo conectar con el servidor para crear el usuario');
+      notificar(tr("No se pudo conectar con el servidor para crear el usuario"));
     } finally {
       setCreatingUser(false);
     }
@@ -1039,7 +1034,7 @@ const Usuarios: React.FC = () => {
     setUsuarios((prev) => prev.filter((u) => u.id_usuario !== id));
     setShowDetailModal(false);
     setShowEditModal(false);
-    notificar('Usuario eliminado correctamente');
+    notificar(tr("Usuario eliminado correctamente"));
   };
 
   // Helper para obtener TODAS las sedes asignadas de un usuario
@@ -1152,7 +1147,7 @@ const Usuarios: React.FC = () => {
       await cargarUsuarios();
     } catch (err) {
       console.error('Error al guardar privilegios:', err);
-      notificar('No se pudieron guardar los privilegios en el servidor');
+      notificar(tr("No se pudieron guardar los privilegios en el servidor"));
       setShowPermisosModal(false);
     } finally {
       setGuardandoPermisos(false);
@@ -1178,12 +1173,12 @@ const Usuarios: React.FC = () => {
           </IonButtons>
           <IonTitle>
             {activeSectionTipo === 'enapu'
-              ? 'Usuarios de ENAPU'
+              ? t('Usuarios de ENAPU', 'ENAPU Users')
               : activeSectionTipo === 'empresas'
-                ? 'Empresas'
+                ? t('Empresas', 'Companies')
                 : activeSectionTipo === 'flotas'
-                  ? 'Flotas'
-                  : 'Usuarios y Roles'}
+                  ? t('Flotas', 'Fleets')
+                  : t('Usuarios y Roles', 'Users & Roles')}
           </IonTitle>
           <IonButtons slot="end">
             {activeSectionTipo !== 'empresas' && activeSectionTipo !== 'flotas' && (
@@ -1191,7 +1186,7 @@ const Usuarios: React.FC = () => {
                 type="button"
                 className="users-header-add-btn"
                 onClick={() => setShowCreateModal(true)}
-                title="Nuevo Usuario de ENAPU"
+                title={tr("Nuevo Usuario de ENAPU")}
               >
                 <IonIcon icon={addOutline} />
               </button>
@@ -1263,14 +1258,14 @@ const Usuarios: React.FC = () => {
                     >
                       <IonSegmentButton value="todos">
                         <IonLabel>
-                          Todos ({activeSectionTipo === 'empresas' ? empresaUsersCount : usuarios.length})
+                          {tr("Todos (")}{activeSectionTipo === 'empresas' ? empresaUsersCount : usuarios.length})
                         </IonLabel>
                       </IonSegmentButton>
                       <IonSegmentButton value="empresas_pendientes">
-                        <IonLabel>Solicitudes ({pendingCompaniesCount})</IonLabel>
+                        <IonLabel>{tr("Solicitudes (")}{pendingCompaniesCount})</IonLabel>
                       </IonSegmentButton>
                       <IonSegmentButton value="empresas_rechazadas">
-                        <IonLabel>Rechazadas ({rejectedCompaniesCount})</IonLabel>
+                        <IonLabel>{tr("Rechazadas (")}{rejectedCompaniesCount})</IonLabel>
                       </IonSegmentButton>
                     </IonSegment>
                   </div>
@@ -1293,7 +1288,7 @@ const Usuarios: React.FC = () => {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#475569', fontSize: '0.84rem', fontWeight: 600 }}>
                       <IonIcon icon={funnelOutline} style={{ color: '#0c66e4', fontSize: '17px' }} />
-                      <span>Filtrar por tipo de cuenta</span>
+                      <span>{tr("Filtrar por tipo de cuenta")}</span>
                     </div>
                     <IonSelect
                       interface="popover"
@@ -1314,10 +1309,10 @@ const Usuarios: React.FC = () => {
                         color: '#0f172a',
                       }}
                     >
-                      <IonSelectOption value="todos">Todos ({usuarios.length})</IonSelectOption>
-                      <IonSelectOption value="enapu">Trabajadores ENAPU ({enapuUsersCount})</IonSelectOption>
-                      <IonSelectOption value="empresas">Empresas ({empresaUsersCount})</IonSelectOption>
-                      <IonSelectOption value="flotas">Flotas ({flotaUsersCount})</IonSelectOption>
+                      <IonSelectOption value="todos">{tr("Todos (")}{usuarios.length})</IonSelectOption>
+                      <IonSelectOption value="enapu">{tr("Trabajadores ENAPU (")}{enapuUsersCount})</IonSelectOption>
+                      <IonSelectOption value="empresas">{tr("Empresas (")}{empresaUsersCount})</IonSelectOption>
+                      <IonSelectOption value="flotas">{tr("Flotas (")}{flotaUsersCount})</IonSelectOption>
                     </IonSelect>
                   </div>
                 )}
@@ -1326,7 +1321,7 @@ const Usuarios: React.FC = () => {
                 {loading ? (
                   <div style={{ textAlign: 'center', padding: '60px 20px', color: '#94a3b8' }}>
                     <IonSpinner name="crescent" style={{ color: '#0c66e4', marginBottom: '12px' }} />
-                    <div>Cargando directorio de usuarios...</div>
+                    <div>{tr("Cargando directorio de usuarios...")}</div>
                   </div>
                 ) : error ? (
                   <div style={{ textAlign: 'center', padding: '40px 20px', color: '#ef4444' }}>
@@ -1337,8 +1332,7 @@ const Usuarios: React.FC = () => {
                       style={{ marginTop: '14px' }}
                       onClick={cargarUsuarios}
                     >
-                      Reintentar
-                    </button>
+                      {tr("Reintentar")} </button>
                   </div>
                 ) : visibleList.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '50px 20px', color: '#64748b' }}>
@@ -1378,7 +1372,7 @@ const Usuarios: React.FC = () => {
                     className="user-modern-card"
                     key={u.id_usuario}
                     onClick={() => abrirDetalle(u)}
-                    title="Clic para ver detalles de la cuenta"
+                    title={tr("Clic para ver detalles de la cuenta")}
                   >
                     {/* 1. Banner Superior diferenciado por tipo (ENAPU / Empresa / Flota) */}
                     <div className="user-modern-banner" style={{ background: bannerBg }}>
@@ -1411,7 +1405,7 @@ const Usuarios: React.FC = () => {
                               setPopoverEvent(e.nativeEvent);
                               setShowUserPopover(true);
                             }}
-                            title="Opciones de cuenta"
+                            title={tr("Opciones de cuenta")}
                           >
                             <IonIcon icon={ellipsisVerticalOutline} />
                           </button>
@@ -1444,7 +1438,7 @@ const Usuarios: React.FC = () => {
                               lineHeight: 1.35,
                             }}
                           >
-                            Motivo de rechazo: {u.verificacion_motivo || 'Rechazada anteriormente. Solo se puede volver a activar.'}
+                            {tr("Motivo de rechazo:")} {u.verificacion_motivo || 'Rechazada anteriormente. Solo se puede volver a activar.'}
                           </div>
                         ) : isCardEmpresa && u.verificacion_estado ? (
                           <div style={{ marginTop: '6px' }}>
@@ -1460,7 +1454,7 @@ const Usuarios: React.FC = () => {
                                 border: '1px solid #bfdbfe',
                               }}
                             >
-                              Solicitud: {u.verificacion_estado}
+                              {tr("Solicitud:")} {u.verificacion_estado}
                             </span>
                           </div>
                         ) : null}
@@ -1495,7 +1489,7 @@ const Usuarios: React.FC = () => {
                           <div className={`user-metric-val ${statusClass}`}>
                             {u.estado}
                           </div>
-                          <div className="user-metric-lbl">Estado</div>
+                          <div className="user-metric-lbl">{tr("Estado")}</div>
                         </div>
 
                         <div className="user-metric-sep" />
@@ -1519,7 +1513,7 @@ const Usuarios: React.FC = () => {
                           <div className="user-metric-val alias" title={u.correo}>
                             @{u.nombre_usuario}
                           </div>
-                          <div className="user-metric-lbl">Usuario</div>
+                          <div className="user-metric-lbl">{tr("Usuario")}</div>
                         </div>
                       </div>
 
@@ -1591,8 +1585,7 @@ const Usuarios: React.FC = () => {
                 )}
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Perfil de Usuario
-                  </div>
+                    {tr("Perfil de Usuario")} </div>
                   <h2 style={{ margin: '1px 0 0 0', fontSize: '1.08rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {selectedUser?.nombres_apellidos}
                   </h2>
@@ -1606,7 +1599,7 @@ const Usuarios: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowDetailModal(false)}
-                aria-label="Cerrar"
+                aria-label={tr("Cerrar")}
                 style={{
                   width: '34px',
                   height: '34px',
@@ -1649,7 +1642,7 @@ const Usuarios: React.FC = () => {
                           color: selectedUser.verificacion_estado === 'Rechazada' ? '#dc2626' : '#0c66e4',
                         }}
                       >
-                        Estado de Validación: {selectedUser.verificacion_estado}
+                        {tr("Estado de Validación:")} {selectedUser.verificacion_estado}
                         {selectedUser.verificacion_respuesta_fecha
                           ? ` • ${selectedUser.verificacion_respuesta_fecha}`
                           : ''}
@@ -1662,13 +1655,12 @@ const Usuarios: React.FC = () => {
                             marginTop: '3px',
                           }}
                         >
-                          Motivo: {selectedUser.verificacion_motivo}
+                          {tr("Motivo:")} {selectedUser.verificacion_motivo}
                         </div>
                       )}
                       {selectedUser.verificacion_estado === 'Rechazada' && (
                         <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#b91c1c', marginTop: '4px' }}>
-                          Anteriormente ya fue rechazada. Solo se puede volver a activar.
-                        </div>
+                          {tr("Anteriormente ya fue rechazada. Solo se puede volver a activar.")} </div>
                       )}
                     </div>
                   )}
@@ -1676,8 +1668,7 @@ const Usuarios: React.FC = () => {
                 {/* Card 1: Datos principales en filas limpias */}
                 <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', overflow: 'hidden' }}>
                   <div style={{ padding: '12px 16px', borderBottom: '1px solid #f1f5f9', fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Información General
-                  </div>
+                    {tr("Información General")} </div>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     {[
                       { label: 'Correo', value: selectedUser.correo, highlight: true },
@@ -1726,7 +1717,7 @@ const Usuarios: React.FC = () => {
                         borderTop: '1px solid #f1f5f9',
                       }}
                     >
-                      <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748b' }}>Estado</span>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748b' }}>{tr("Estado")}</span>
                       <span
                         style={{
                           display: 'inline-flex',
@@ -1764,8 +1755,7 @@ const Usuarios: React.FC = () => {
                     <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '14px 16px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '10px' }}>
                         <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                          Sedes Asignadas
-                        </span>
+                          {tr("Sedes Asignadas")} </span>
                         {isCurrentUserAdmin && (
                           <button
                             type="button"
@@ -1839,8 +1829,7 @@ const Usuarios: React.FC = () => {
                     <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '14px 16px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                         <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                          Documentación Oficial
-                        </div>
+                          {tr("Documentación Oficial")} </div>
                         {doc?.codigoVerificacionSunarp && (
                           <span
                             style={{
@@ -1853,7 +1842,7 @@ const Usuarios: React.FC = () => {
                               borderRadius: '6px',
                             }}
                           >
-                            Cód. SUNARP: {doc.codigoVerificacionSunarp}
+                            {tr("Cód. SUNARP:")} {doc.codigoVerificacionSunarp}
                           </span>
                         )}
                       </div>
@@ -1895,14 +1884,14 @@ const Usuarios: React.FC = () => {
                                 {activeEntry.label}: {activeEntry.item.nombreArchivo}
                               </div>
                               <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
-                                Subido el {activeEntry.item.fechaSubida}
+                                {tr("Subido el")} {activeEntry.item.fechaSubida}
                               </div>
                             </div>
                           </div>
                           {loadingDocPreview ? (
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '24px 12px', color: '#475569', fontSize: '0.84rem' }}>
                               <IonSpinner name="crescent" style={{ color: '#0c66e4', width: '20px', height: '20px' }} />
-                              <span>Cargando vista previa del documento...</span>
+                              <span>{tr("Cargando vista previa del documento...")}</span>
                             </div>
                           ) : selectedDocUrl ? (
                             selectedDocIsPdf ? (
@@ -1916,14 +1905,12 @@ const Usuarios: React.FC = () => {
                             )
                           ) : (
                             <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '6px' }}>
-                              Vista previa no disponible localmente.
-                            </div>
+                              {tr("Vista previa no disponible localmente.")} </div>
                           )}
                         </div>
                       ) : (
                         <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                          El usuario aún no ha subido documentación de verificación.
-                        </div>
+                          {tr("El usuario aún no ha subido documentación de verificación.")} </div>
                       )}
                     </div>
                   );
@@ -1939,8 +1926,7 @@ const Usuarios: React.FC = () => {
                     }}
                   >
                     <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '10px' }}>
-                      Revisión del Administrador
-                    </div>
+                      {tr("Revisión del Administrador")} </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '8px', marginBottom: '12px' }}>
                       {[
@@ -1982,13 +1968,12 @@ const Usuarios: React.FC = () => {
 
                     <div style={{ marginBottom: '12px' }}>
                       <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: '6px' }}>
-                        Observación de la revisión
-                      </label>
+                        {tr("Observación de la revisión")} </label>
                       <textarea
                         rows={2}
                         value={adminMotivoInput}
                         onChange={(e) => setAdminMotivoInput(e.target.value)}
-                        placeholder="Indica observaciones de revisión para la empresa..."
+                        placeholder={tr("Indica observaciones de revisión para la empresa...")}
                         style={{
                           width: '100%',
                           borderRadius: '8px',
@@ -2100,7 +2085,7 @@ const Usuarios: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={trashOutline} style={{ fontSize: '15px' }} />
-                  <span>Eliminar</span>
+                  <span>{tr("Eliminar")}</span>
                 </button>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <button
@@ -2121,7 +2106,7 @@ const Usuarios: React.FC = () => {
                     }}
                   >
                     <IonIcon icon={createOutline} style={{ fontSize: '15px' }} />
-                    <span>Editar</span>
+                    <span>{tr("Editar")}</span>
                   </button>
                   <button
                     type="button"
@@ -2139,8 +2124,7 @@ const Usuarios: React.FC = () => {
                       cursor: 'pointer',
                     }}
                   >
-                    Cerrar
-                  </button>
+                    {tr("Cerrar")} </button>
                 </div>
               </div>
             )}
@@ -2161,12 +2145,10 @@ const Usuarios: React.FC = () => {
             >
               <IonButtons slot="start" style={{ paddingLeft: '4px' }}>
                 <IonButton color="medium" onClick={() => setShowCreateModal(false)}>
-                  Cerrar
-                </IonButton>
+                  {tr("Cerrar")} </IonButton>
               </IonButtons>
               <IonTitle style={{ fontWeight: 700, color: '#0f172a', fontSize: '1.02rem' }}>
-                Nuevo Usuario del Sistema
-              </IonTitle>
+                {tr("Nuevo Usuario del Sistema")} </IonTitle>
               <IonButtons slot="end" style={{ paddingRight: '6px' }}>
                 <button
                   type="submit"
@@ -2192,7 +2174,7 @@ const Usuarios: React.FC = () => {
                   ) : (
                     <IonIcon icon={saveOutline} style={{ fontSize: '15px' }} />
                   )}
-                  <span>{creatingUser ? 'Guardando...' : 'Guardar'}</span>
+                  <span>{creatingUser ? 'Guardando...' : tr("Guardar")}</span>
                 </button>
               </IonButtons>
             </IonToolbar>
@@ -2212,8 +2194,7 @@ const Usuarios: React.FC = () => {
                     }}
                   >
                     <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      Clasificación
-                    </div>
+                      {tr("Clasificación")} </div>
                     <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#0f172a', marginBottom: '12px' }}>
                       {formData.tipo_persona === 'ENAPU' ? 'Tipo de Cuenta y Rol' : 'Tipo de Cuenta'}
                     </div>
@@ -2290,8 +2271,7 @@ const Usuarios: React.FC = () => {
                     {formData.tipo_persona === 'ENAPU' && (
                       <div>
                         <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                          Rol *
-                        </label>
+                          {tr("Rol *")} </label>
                         <select
                           value={formData.rol}
                           onChange={(e) => {
@@ -2353,8 +2333,7 @@ const Usuarios: React.FC = () => {
                     }}
                   >
                     <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      Identificación
-                    </div>
+                      {tr("Identificación")} </div>
                     <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#0f172a', marginBottom: '12px' }}>
                       {formData.tipo_persona === 'JURIDICA' ? 'Datos de la Empresa' : 'Datos Personales'}
                     </div>
@@ -2362,7 +2341,7 @@ const Usuarios: React.FC = () => {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                       <div>
                         <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                          {formData.tipo_persona === 'JURIDICA' ? 'Razón Social de la Empresa *' : 'Nombres y Apellidos *'}
+                          {formData.tipo_persona === 'JURIDICA' ? 'Razón Social de la Empresa *' : tr("Nombres y Apellidos *")}
                         </label>
                         <input
                           type="text"
@@ -2412,8 +2391,7 @@ const Usuarios: React.FC = () => {
 
                         <div>
                           <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                            Correo Electrónico *
-                          </label>
+                            {tr("Correo Electrónico *")} </label>
                           <input
                             type="email"
                             value={formData.correo}
@@ -2448,17 +2426,14 @@ const Usuarios: React.FC = () => {
                     }}
                   >
                     <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      Seguridad y Acceso
-                    </div>
+                      {tr("Seguridad y Acceso")} </div>
                     <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#0f172a', marginBottom: '12px' }}>
-                      Credenciales de Ingreso
-                    </div>
+                      {tr("Credenciales de Ingreso")} </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '14px' }}>
                       <div>
                         <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                          Nombre de Usuario (Alias) *
-                        </label>
+                          {tr("Nombre de Usuario (Alias) *")} </label>
                         <input
                           type="text"
                           value={formData.nombre_usuario}
@@ -2482,14 +2457,13 @@ const Usuarios: React.FC = () => {
 
                       <div>
                         <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                          Contraseña de Acceso *
-                        </label>
+                          {tr("Contraseña de Acceso *")} </label>
                         <div style={{ position: 'relative' }}>
                           <input
                             type={showCreatePass ? 'text' : 'password'}
                             value={formData.clave_hash}
                             onChange={(e) => setFormData({ ...formData, clave_hash: e.target.value })}
-                            placeholder="Mínimo 6 caracteres"
+                            placeholder={tr("Mínimo 6 caracteres")}
                             required
                             style={{
                               width: '100%',
@@ -2533,8 +2507,7 @@ const Usuarios: React.FC = () => {
 
                     <div>
                       <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                        Estado Inicial de la Cuenta
-                      </label>
+                        {tr("Estado Inicial de la Cuenta")} </label>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                         {[
                           { val: 'Activo', label: 'Activo', color: '#059669', bg: '#ecfdf5', border: '#6ee7b7' },
@@ -2589,11 +2562,10 @@ const Usuarios: React.FC = () => {
             >
               <IonButtons slot="start" style={{ paddingLeft: '4px' }}>
                 <IonButton color="medium" onClick={() => setShowEditModal(false)}>
-                  Cerrar
-                </IonButton>
+                  {tr("Cerrar")} </IonButton>
               </IonButtons>
               <IonTitle style={{ fontWeight: 700, color: '#0f172a', fontSize: '1.02rem' }}>
-                Editar Usuario #{editFormData.id_usuario}
+                {tr("Editar Usuario #")}{editFormData.id_usuario}
               </IonTitle>
               <IonButtons slot="end" style={{ paddingRight: '6px' }}>
                 <button
@@ -2614,7 +2586,7 @@ const Usuarios: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={saveOutline} style={{ fontSize: '15px' }} />
-                  <span>Guardar</span>
+                  <span>{tr("Guardar")}</span>
                 </button>
               </IonButtons>
             </IonToolbar>
@@ -2636,8 +2608,7 @@ const Usuarios: React.FC = () => {
                 >
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                      Nombres y Apellidos *
-                    </label>
+                      {tr("Nombres y Apellidos *")} </label>
                     <input
                       type="text"
                       value={editFormData.nombres_apellidos}
@@ -2661,8 +2632,7 @@ const Usuarios: React.FC = () => {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
                     <div>
                       <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                        Alias *
-                      </label>
+                        {tr("Alias *")} </label>
                       <input
                         type="text"
                         value={editFormData.nombre_usuario}
@@ -2690,8 +2660,7 @@ const Usuarios: React.FC = () => {
                       editFormData.tipo_persona !== 'NATURAL' && (
                         <div>
                           <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                            Rol *
-                          </label>
+                            {tr("Rol *")} </label>
                           <select
                             value={editFormData.rol}
                             onChange={(e) => setEditFormData({ ...editFormData, rol: e.target.value })}
@@ -2719,8 +2688,7 @@ const Usuarios: React.FC = () => {
 
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                      Correo Electrónico *
-                    </label>
+                      {tr("Correo Electrónico *")} </label>
                     <input
                       type="email"
                       value={editFormData.correo}
@@ -2743,8 +2711,7 @@ const Usuarios: React.FC = () => {
 
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '6px' }}>
-                      Estado de la Cuenta
-                    </label>
+                      {tr("Estado de la Cuenta")} </label>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                       {[
                         { val: 'Activo', label: 'Activo', color: '#059669', bg: '#ecfdf5', border: '#6ee7b7' },
@@ -2798,12 +2765,10 @@ const Usuarios: React.FC = () => {
             >
               <IonButtons slot="start" style={{ paddingLeft: '4px' }}>
                 <IonButton color="medium" onClick={() => setShowPermisosModal(false)}>
-                  Cerrar
-                </IonButton>
+                  {tr("Cerrar")} </IonButton>
               </IonButtons>
               <IonTitle style={{ fontWeight: 700, color: '#0f172a', fontSize: '1.02rem' }}>
-                Gestionar Privilegios
-              </IonTitle>
+                {tr("Gestionar Privilegios")} </IonTitle>
               <IonButtons slot="end" style={{ paddingRight: '6px' }}>
                 <button
                   type="button"
@@ -2829,7 +2794,7 @@ const Usuarios: React.FC = () => {
                   ) : (
                     <IonIcon icon={saveOutline} style={{ fontSize: '15px' }} />
                   )}
-                  <span>{guardandoPermisos ? 'Guardando...' : 'Guardar'}</span>
+                  <span>{guardandoPermisos ? 'Guardando...' : tr("Guardar")}</span>
                 </button>
               </IonButtons>
             </IonToolbar>
@@ -2839,7 +2804,7 @@ const Usuarios: React.FC = () => {
             {loadingPermisos ? (
               <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
                 <IonSpinner name="crescent" color="primary" />
-                <div style={{ marginTop: '12px', fontWeight: 600 }}>Cargando privilegios y sedes...</div>
+                <div style={{ marginTop: '12px', fontWeight: 600 }}>{tr("Cargando privilegios y sedes...")}</div>
               </div>
             ) : (
               <div style={{ maxWidth: '720px', margin: '0 auto', paddingBottom: '40px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -2859,8 +2824,7 @@ const Usuarios: React.FC = () => {
                 >
                   <div>
                     <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      Cuenta Seleccionada
-                    </div>
+                      {tr("Cuenta Seleccionada")} </div>
                     <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>
                       {selectedUser?.nombres_apellidos}
                     </div>
@@ -2930,7 +2894,7 @@ const Usuarios: React.FC = () => {
               }}
             >
               <IonIcon icon={personOutline} />
-              <span>Ver Perfil</span>
+              <span>{tr("Ver Perfil")}</span>
             </button>
 
             {!(
@@ -2951,7 +2915,7 @@ const Usuarios: React.FC = () => {
                 }}
               >
                 <IonIcon icon={keyOutline} />
-                <span>Permisos y Sedes</span>
+                <span>{tr("Permisos y Sedes")}</span>
               </button>
             )}
 
@@ -2968,7 +2932,7 @@ const Usuarios: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={createOutline} />
-                  <span>Editar Cuenta</span>
+                  <span>{tr("Editar Cuenta")}</span>
                 </button>
 
                 <button
@@ -2982,7 +2946,7 @@ const Usuarios: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={trashOutline} />
-                  <span>Eliminar Usuario</span>
+                  <span>{tr("Eliminar Usuario")}</span>
                 </button>
               </>
             )}

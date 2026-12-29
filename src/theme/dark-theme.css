@@ -1,0 +1,393 @@
+/* ==========================================================================
+   MODO OSCURO GLOBAL (SIGEP-ENAPU DARK EDITION)
+   Activado cuando html.dark-theme está presente
+   ========================================================================== */
+
+html.dark-theme {
+  --ion-background-color: #0b1120;
+  --ion-background-color-rgb: 11, 17, 32;
+  --ion-text-color: #f1f5f9;
+  --ion-text-color-rgb: 241, 245, 249;
+  --ion-item-background: #111827;
+  --ion-card-background: #111827;
+  --ion-toolbar-background: #0f172a;
+  --ion-tab-bar-background: #0f172a;
+  --ion-border-color: #1e293b;
+  --ion-color-light: #1e293b;
+  --ion-color-medium: #94a3b8;
+  --ion-color-dark: #f1f5f9;
+}
+
+html.dark-theme body {
+  background-color: #0b1120 !important;
+  color: #f1f5f9 !important;
+}
+
+/* Componentes base Ionic */
+html.dark-theme ion-content {
+  --background: #0b1120 !important;
+  --color: #f1f5f9 !important;
+}
+
+html.dark-theme ion-toolbar {
+  --background: #0f172a !important;
+  --color: #f1f5f9 !important;
+  --border-color: #1e293b !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+html.dark-theme ion-title {
+  color: #f1f5f9 !important;
+}
+
+html.dark-theme ion-menu {
+  --background: #0f172a !important;
+  border-right-color: #1e293b !important;
+}
+
+html.dark-theme ion-menu ion-content {
+  --background: #0f172a !important;
+  --color: #f1f5f9 !important;
+}
+
+html.dark-theme ion-modal {
+  --background: #0f172a;
+  --color: #f1f5f9;
+}
+
+html.dark-theme ion-popover::part(content) {
+  background: #111827;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+}
+
+html.dark-theme ion-searchbar,
+html.dark-theme .sc-ion-searchbar-ios-h,
+html.dark-theme .hub-searchbar,
+html.dark-theme .hub-searchbar.sc-ion-searchbar-ios-h {
+  --background: #111827 !important;
+  --color: #f1f5f9 !important;
+  --placeholder-color: #64748b !important;
+  --icon-color: #94a3b8 !important;
+  border-color: #334155 !important;
+}
+
+html.dark-theme ion-segment {
+  --background: #1e293b !important;
+}
+
+html.dark-theme ion-segment-button {
+  --color: #94a3b8;
+  --color-checked: #f8fafc;
+  --indicator-color: #2563eb;
+}
+
+html.dark-theme ion-toast,
+html.dark-theme ion-toast::part(container) {
+  --background: #111827 !important;
+  --color: #f1f5f9 !important;
+  background: #111827;
+  color: #f1f5f9;
+  border-color: #334155 !important;
+}
+
+html.dark-theme ion-toast::part(message) {
+  color: #f1f5f9;
+}
+
+/* Sidebar Cloudflare en Dark */
+html.dark-theme .cf-menu-wrapper {
+  background: #0f172a;
+}
+
+html.dark-theme .cf-account-header {
+  border-bottom-color: #1e293b;
+}
+
+html.dark-theme .cf-account-header:hover {
+  background: #1e293b;
+}
+
+html.dark-theme .cf-account-name {
+  color: #f8fafc;
+}
+
+html.dark-theme .cf-account-sub {
+  color: #60a5fa;
+}
+
+html.dark-theme .cf-quick-search-box {
+  background: #111827;
+  border-color: #334155;
+}
+
+html.dark-theme .cf-quick-search-box:focus-within {
+  background: #1e293b;
+  border-color: #3b82f6;
+}
+
+html.dark-theme .cf-search-input {
+  color: #f1f5f9;
+}
+
+html.dark-theme .cf-kbd-badge {
+  background: #1e293b;
+  border-color: #334155;
+  color: #94a3b8;
+}
+
+html.dark-theme .cf-nav-item-root {
+  color: #cbd5e1;
+}
+
+html.dark-theme .cf-nav-item-root:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+html.dark-theme .cf-nav-item-root.active {
+  background: rgba(37, 99, 235, 0.22);
+  color: #93c5fd;
+}
+
+html.dark-theme .cf-nav-item-root.active .cf-item-icon {
+  color: #93c5fd;
+}
+
+html.dark-theme .cf-section-label {
+  color: #64748b;
+}
+
+html.dark-theme .cf-tree-sublist {
+  border-left-color: #334155;
+}
+
+html.dark-theme .cf-tree-item {
+  color: #94a3b8;
+}
+
+html.dark-theme .cf-tree-item:hover {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+html.dark-theme .cf-tree-item.active {
+  background: rgba(37, 99, 235, 0.22);
+  color: #93c5fd;
+}
+
+html.dark-theme .cf-sidebar-footer {
+  background: #0f172a;
+  border-top-color: #1e293b;
+}
+
+html.dark-theme .cf-footer-btn {
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+html.dark-theme .cf-footer-btn:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+/* Cards y contenedores Postman / Unity Hub */
+html.dark-theme .min-page-hero,
+html.dark-theme .min-kpi-card,
+html.dark-theme .min-terminal-card,
+html.dark-theme .min-table-wrapper,
+html.dark-theme .hub-item-card,
+html.dark-theme .pm-account-hero,
+html.dark-theme .pm-card,
+html.dark-theme .pm-min-modal-wrap,
+html.dark-theme .pm-term-modal-wrap,
+html.dark-theme .pm-muelle-card,
+html.dark-theme .pm-nave-simple-row,
+html.dark-theme .pm-validation-switch-card,
+html.dark-theme .ecom-hero,
+html.dark-theme .ecom-kpi-card,
+html.dark-theme .fact-card-bonito,
+html.dark-theme .fact-detail-section,
+html.dark-theme .fact-detail-header,
+html.dark-theme .dash-kpi-card {
+  background: #111827 !important;
+  --background: #111827 !important;
+  border-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark-theme .fact-detail-sheet,
+html.dark-theme .dash-page,
+html.dark-theme .dash-content,
+html.dark-theme .ecom-page-content {
+  background: #0b1120 !important;
+  --background: #0b1120 !important;
+}
+
+html.dark-theme .min-hero-title,
+html.dark-theme .min-kpi-value,
+html.dark-theme .hub-title,
+html.dark-theme .hub-item-name,
+html.dark-theme .pm-hero-name,
+html.dark-theme .pm-card-header,
+html.dark-theme .pm-val,
+html.dark-theme .pm-min-modal-title,
+html.dark-theme .pm-term-modal-title,
+html.dark-theme .pm-muelle-num-title,
+html.dark-theme .pm-nave-simple-name,
+html.dark-theme .ecom-hero-title,
+html.dark-theme .fact-title-group h1,
+html.dark-theme .fact-cb-client,
+html.dark-theme .fact-cb-amount,
+html.dark-theme .clients-title-group h1,
+html.dark-theme .op-clean-title-group h1,
+html.dark-theme .dash-section-title,
+html.dark-theme .dash-kpi-title {
+  color: #f1f5f9 !important;
+}
+
+html.dark-theme .min-hero-subtitle,
+html.dark-theme .min-kpi-label,
+html.dark-theme .hub-item-path,
+html.dark-theme .pm-label,
+html.dark-theme .pm-hero-email,
+html.dark-theme .pm-min-modal-sub,
+html.dark-theme .pm-term-modal-sub,
+html.dark-theme .pm-security-desc,
+html.dark-theme .ecom-hero-sub,
+html.dark-theme .ecom-kpi-label,
+html.dark-theme .fact-title-group p,
+html.dark-theme .fact-cb-reason,
+html.dark-theme .fact-cb-currency,
+html.dark-theme .clients-title-group p,
+html.dark-theme .op-clean-title-group p {
+  color: #94a3b8 !important;
+}
+
+html.dark-theme .hub-item-card:hover,
+html.dark-theme .min-table tr:hover td,
+html.dark-theme .pm-muelle-card:hover,
+html.dark-theme .pm-nave-simple-row:hover {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+html.dark-theme .hub-filter-chip,
+html.dark-theme .hub-secondary-btn,
+html.dark-theme .clients-secondary-btn,
+html.dark-theme .clients-qr-btn,
+html.dark-theme .op-secondary-action-btn,
+html.dark-theme .fact-filter-chip,
+html.dark-theme .dash-filter-chip,
+html.dark-theme .min-chip,
+html.dark-theme .wa-date-badge,
+html.dark-theme .pm-min-spec-row,
+html.dark-theme .pm-edit-input,
+html.dark-theme .pm-form-input,
+html.dark-theme .pm-form-select {
+  background: #1e293b !important;
+  --background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark-theme .fact-filter-chip.active {
+  background: #0c66e4 !important;
+  border-color: #0c66e4 !important;
+  color: #ffffff !important;
+}
+
+html.dark-theme .min-table th {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-bottom-color: #334155;
+}
+
+html.dark-theme .min-table td {
+  color: #e2e8f0;
+  border-bottom-color: #1e293b;
+}
+
+html.dark-theme .pm-card-header,
+html.dark-theme .clients-clean-header,
+html.dark-theme .op-clean-header,
+html.dark-theme .fact-clean-header,
+html.dark-theme .pm-item,
+html.dark-theme .hub-list-header {
+  border-color: #1e293b !important;
+}
+
+html.dark-theme .client-popover-item {
+  background: transparent;
+  color: #e2e8f0;
+}
+
+html.dark-theme .client-popover-item:hover {
+  background: #1e293b;
+}
+
+html.dark-theme .dash-actions-card {
+  background: #111827 !important;
+  border-color: #1e293b !important;
+}
+
+html.dark-theme .dash-action-label {
+  color: #cbd5e1 !important;
+}
+
+html.dark-theme .dash-action-col:not(:last-child) {
+  border-right-color: #1e293b;
+}
+
+/* Ajuste seguro para contenedores claros con estilos en línea dentro de vistas y modales */
+html.dark-theme ion-content [style*="background: #ffffff"],
+html.dark-theme ion-content [style*="background: rgb(255, 255, 255)"],
+html.dark-theme ion-modal [style*="background: #ffffff"],
+html.dark-theme ion-modal [style*="background: rgb(255, 255, 255)"] {
+  background: #111827 !important;
+  border-color: #1e293b !important;
+}
+
+html.dark-theme ion-content [style*="background: #f8fafc"],
+html.dark-theme ion-content [style*="background: #f1f5f9"],
+html.dark-theme ion-modal [style*="background: #f8fafc"],
+html.dark-theme ion-modal [style*="background: #f1f5f9"] {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+html.dark-theme ion-content [style*="color: #0f172a"],
+html.dark-theme ion-content [style*="color: #1e293b"],
+html.dark-theme ion-modal [style*="color: #0f172a"],
+html.dark-theme ion-modal [style*="color: #1e293b"] {
+  color: #f1f5f9 !important;
+}
+
+html.dark-theme ion-content [style*="color: #334155"],
+html.dark-theme ion-content [style*="color: #475569"],
+html.dark-theme ion-modal [style*="color: #334155"],
+html.dark-theme ion-modal [style*="color: #475569"] {
+  color: #cbd5e1 !important;
+}
+
+html.dark-theme ion-content input,
+html.dark-theme ion-content select,
+html.dark-theme ion-content textarea,
+html.dark-theme ion-modal input,
+html.dark-theme ion-modal select,
+html.dark-theme ion-modal textarea {
+  color: #f1f5f9;
+}
+
+html.dark-theme .cf-search-input {
+  color: #f1f5f9 !important;
+}
+
+html.dark-theme .dash-hero-search-input {
+  color: #ffffff !important;
+}
+
+html.dark-theme .dash-hero-search:focus-within {
+  background: #111827 !important;
+  border-color: #3b82f6 !important;
+}

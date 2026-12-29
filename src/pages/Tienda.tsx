@@ -19,6 +19,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { ENDPOINTS } from '../config/api';
 import { CatalogProduct, useCart } from '../context/CartContext';
+import { useLanguage } from '../context/LanguageContext';
 import './Ecommerce.css';
 
 const PRODUCT_IMAGES: Record<string, string> = {
@@ -113,6 +114,7 @@ const CATALOGO_DEMO: CatalogProduct[] = [
 ];
 
 const Tienda: React.FC = () => {
+  const { t, tr } = useLanguage();
   const navigate = useNavigate();
   const { addItem, totalItems } = useCart();
 
@@ -194,7 +196,7 @@ const Tienda: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Catálogo E-Commerce</IonTitle>
+          <IonTitle>{t('Catálogo E-Commerce', 'E-Commerce Catalog')}</IonTitle>
           <IonButtons slot="end">
             <button
               type="button"
@@ -202,7 +204,7 @@ const Tienda: React.FC = () => {
               onClick={() => navigate('/carrito')}
             >
               <IonIcon icon={cartOutline} />
-              <span>Carrito</span>
+              <span>{tr("Carrito")}</span>
               <span className="ecom-cart-count-pill">{totalItems}</span>
             </button>
           </IonButtons>
@@ -215,7 +217,7 @@ const Tienda: React.FC = () => {
             <IonSearchbar
               className="ecom-searchbar"
               style={{ marginBottom: 0 }}
-              placeholder="Buscar servicio, código o tipo de operación..."
+              placeholder={tr("Buscar servicio, código o tipo de operación...")}
               value={searchTerm}
               onIonInput={(e) => setSearchTerm(e.detail.value || '')}
             />
@@ -227,8 +229,7 @@ const Tienda: React.FC = () => {
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="ecom-empty-box">
-              No se encontraron servicios que coincidan con tu búsqueda.
-            </div>
+              {tr("No se encontraron servicios que coincidan con tu búsqueda.")} </div>
           ) : (
             <div className="ecom-catalog-grid">
               {filteredProducts.map((product) => (
@@ -281,7 +282,7 @@ const Tienda: React.FC = () => {
                         onClick={() => handleAdd(product)}
                       >
                         <IonIcon icon={checkmarkCircleOutline} />
-                        <span>Agregar</span>
+                        <span>{tr("Agregar")}</span>
                       </button>
                     </div>
                   </div>

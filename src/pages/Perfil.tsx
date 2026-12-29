@@ -32,6 +32,7 @@ import {
 } from 'ionicons/icons';
 import { useAuth } from '../context/AuthContext';
 import { useFleet } from '../context/FleetContext';
+import { useLanguage } from '../context/LanguageContext';
 import { ENDPOINTS } from '../config/api';
 import { Capacitor } from '@capacitor/core';
 import { NativeBiometric } from '@capgo/capacitor-native-biometric';
@@ -94,6 +95,7 @@ const compressImageToDataUrl = (file: File, maxSize = 360, quality = 0.82): Prom
 
 const Perfil: React.FC = () => {
   const navigate = useNavigate();
+  const { t, tr } = useLanguage();
   const {
     user,
     updateUserPhoto,
@@ -194,7 +196,7 @@ const Perfil: React.FC = () => {
     if (val) {
       // Si está en navegador web, alertar que solo funciona en la app nativa de Android
       if (!Capacitor.isNativePlatform()) {
-        notificar('El sensor biométrico no es compatible con el navegador web (solo en app nativa Android)');
+        notificar(tr("El sensor biométrico no es compatible con el navegador web (solo en app nativa Android)"));
         setBiometricActive(false);
         return;
       }
@@ -202,7 +204,7 @@ const Perfil: React.FC = () => {
       try {
         const check = await NativeBiometric.isAvailable().catch(() => ({ isAvailable: false }));
         if (!check || !check.isAvailable) {
-          notificar('Este teléfono no cuenta con sensor de huella disponible');
+          notificar(tr("Este teléfono no cuenta con sensor de huella disponible"));
           setBiometricActive(false);
           return;
         }
@@ -214,7 +216,7 @@ const Perfil: React.FC = () => {
           negativeButtonText: 'Cancelar',
         });
       } catch {
-        notificar('Verificación de huella cancelada');
+        notificar(tr("Verificación de huella cancelada"));
         setBiometricActive(false);
         return;
       }
@@ -298,7 +300,7 @@ const Perfil: React.FC = () => {
     setAvatarUrl(url);
     updateUserPhoto(url);
     setShowAvatarModal(false);
-    notificar('Foto de perfil actualizada');
+    notificar(tr("Foto de perfil actualizada"));
 
     if (user?.id_usuario) {
       try {
@@ -320,7 +322,7 @@ const Perfil: React.FC = () => {
     if (!file) return;
 
     if (file.size > 10 * 1024 * 1024) {
-      notificar('La imagen debe ser menor a 10MB');
+      notificar(tr("La imagen debe ser menor a 10MB"));
       return;
     }
 
@@ -341,7 +343,7 @@ const Perfil: React.FC = () => {
           if (res.ok && json.success && json.url) {
             setAvatarUrl(json.url);
             updateUserPhoto(json.url);
-            notificar('Foto subida y guardada en base de datos');
+            notificar(tr("Foto subida y guardada en base de datos"));
             setShowAvatarModal(false);
             return;
           }
@@ -350,10 +352,10 @@ const Perfil: React.FC = () => {
         }
       }
 
-      notificar('Foto guardada en tu perfil');
+      notificar(tr("Foto guardada en tu perfil"));
       setShowAvatarModal(false);
     } catch {
-      notificar('No se pudo procesar la imagen seleccionada');
+      notificar(tr("No se pudo procesar la imagen seleccionada"));
     } finally {
       setSubiendoFoto(false);
     }
@@ -363,15 +365,15 @@ const Perfil: React.FC = () => {
   const handleCambiarPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPass || !newPass || !confirmPass) {
-      notificar('Complete todos los campos');
+      notificar(tr("Complete todos los campos"));
       return;
     }
     if (newPass !== confirmPass) {
-      notificar('Las contraseñas no coinciden');
+      notificar(tr("Las contraseñas no coinciden"));
       return;
     }
     if (newPass.length < 6) {
-      notificar('Mínimo 6 caracteres');
+      notificar(tr("Mínimo 6 caracteres"));
       return;
     }
 
@@ -396,9 +398,9 @@ const Perfil: React.FC = () => {
       setNewPass('');
       setConfirmPass('');
       setShowPasswordModal(false);
-      notificar('Contraseña actualizada correctamente');
+      notificar(tr("Contraseña actualizada correctamente"));
     } catch {
-      notificar('Error al conectar con el servidor');
+      notificar(tr("Error al conectar con el servidor"));
     } finally {
       setCambiandoClave(false);
     }
@@ -420,7 +422,7 @@ const Perfil: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Mi Perfil</IonTitle>
+          <IonTitle>{t('Mi Perfil', 'My Profile')}</IonTitle>
         </IonToolbar>
       </IonHeader>
 
@@ -439,7 +441,7 @@ const Perfil: React.FC = () => {
                 <button
                   type="button"
                   className="pm-avatar-camera-btn"
-                  title="Cambiar foto en Neon S3"
+                  title={t('Cambiar foto', 'Change photo')}
                   onClick={() => setShowAvatarModal(true)}
                 >
                   <IonIcon icon={cameraOutline} />
@@ -448,10 +450,10 @@ const Perfil: React.FC = () => {
 
               <div className="pm-hero-meta">
                 <h1 className="pm-hero-name">
-                  {user?.nombres_apellidos || 'Usuario'}
+                  {user?.nombres_apellidos || t('Usuario', 'User')}
                 </h1>
                 <div className="pm-hero-sub">
-                  {user?.rol || 'Operador'}
+                  {user?.rol || t('Operador', 'Operator')}
                 </div>
                 <div className="pm-hero-email">
                   {user?.correo || '-'}
@@ -466,7 +468,7 @@ const Perfil: React.FC = () => {
                 onClick={() => setShowPasswordModal(true)}
               >
                 <IonIcon icon={keyOutline} />
-                <span>Cambiar Contraseña</span>
+                <span>{t('Cambiar Contraseña', 'Change Password')}</span>
               </button>
             </div>
           </div>
@@ -499,7 +501,7 @@ const Perfil: React.FC = () => {
                   <div>
                     <div style={{ fontSize: '0.92rem', fontWeight: 700, color: user?.verificacion_estado === 'Rechazada' ? '#dc2626' : '#0f172a' }}>
                       {user?.verificacion_estado === 'Rechazada'
-                        ? 'Validación de Empresa Rechazada'
+                        ? tr("Validación de Empresa Rechazada")
                         : user?.verificacion_estado === 'Enviado' || user?.verificacion_estado === 'Revisado'
                           ? `Solicitud de Empresa: ${user.verificacion_estado}`
                           : 'Empresa pendiente de validación'}
@@ -508,11 +510,11 @@ const Perfil: React.FC = () => {
                       {user?.verificacion_estado === 'Rechazada'
                         ? (
                           <>
-                            <strong>Motivo:</strong>{' '}
+                            <strong>{tr("Motivo:")}</strong>{' '}
                             {user?.verificacion_motivo || 'Documentación observada por el Administrador.'}
                           </>
                         )
-                        : 'Consulta o envía tus documentos oficiales en Validación de Empresa.'}
+                        : tr("Consulta o envía tus documentos oficiales en Validación de Empresa.")}
                     </div>
                   </div>
                 </div>
@@ -521,7 +523,7 @@ const Perfil: React.FC = () => {
                   className="pm-btn-primary"
                   onClick={() => navigate('/validacion-empresa')}
                 >
-                  {user?.verificacion_estado === 'Rechazada' ? 'Corregir y reenviar' : 'Ir a Validación'}
+                  {user?.verificacion_estado === 'Rechazada' ? tr("Corregir y reenviar") : tr("Ir a Validación")}
                 </button>
               </div>
             </div>
@@ -531,39 +533,39 @@ const Perfil: React.FC = () => {
           <div className="pm-card">
             <div className="pm-card-header">
               <IonIcon icon={personOutline} />
-              <span>Datos del Usuario</span>
+              <span>{t('Datos del Usuario', 'User Information')}</span>
             </div>
 
             <div className="pm-list">
               <div className="pm-item">
-                <div className="pm-label">Nombre</div>
+                <div className="pm-label">{t('Nombre', 'Name')}</div>
                 <div className="pm-value">{user?.nombres_apellidos || '-'}</div>
               </div>
 
               <div className="pm-item">
-                <div className="pm-label">Nombre de usuario</div>
+                <div className="pm-label">{t('Nombre de usuario', 'Username')}</div>
                 <div className="pm-value">{user?.nombre_usuario || '-'}</div>
               </div>
 
               <div className="pm-item">
-                <div className="pm-label">Correo</div>
+                <div className="pm-label">{t('Correo', 'Email')}</div>
                 <div className="pm-value">{user?.correo || '-'}</div>
               </div>
 
               <div className="pm-item">
-                <div className="pm-label">Rol</div>
+                <div className="pm-label">{t('Rol', 'Role')}</div>
                 <div className="pm-value" style={{ fontWeight: 600, color: '#0c66e4' }}>
-                  {user?.rol || 'Operador'}
+                  {user?.rol || t('Operador', 'Operator')}
                 </div>
               </div>
 
               <div className="pm-item">
-                <div className="pm-label">Estado</div>
+                <div className="pm-label">{t('Estado', 'Status')}</div>
                 <div className="pm-value">
                   {isAccountActivated ? (
-                    <span className="pm-status-text">Activado</span>
+                    <span className="pm-status-text">{t('Activado', 'Active')}</span>
                   ) : (
-                    <span className="pm-status-text inactive">Desactivado</span>
+                    <span className="pm-status-text inactive">{t('Desactivado', 'Inactive')}</span>
                   )}
                 </div>
               </div>
@@ -578,19 +580,19 @@ const Perfil: React.FC = () => {
                   )}
                   {user?.representante_legal && (
                     <div className="pm-item">
-                      <div className="pm-label">Representante Legal</div>
+                      <div className="pm-label">{tr("Representante Legal")}</div>
                       <div className="pm-value">{user.representante_legal}</div>
                     </div>
                   )}
                   {user?.telefono && (
                     <div className="pm-item">
-                      <div className="pm-label">Teléfono Corporativo</div>
+                      <div className="pm-label">{tr("Teléfono Corporativo")}</div>
                       <div className="pm-value">{user.telefono}</div>
                     </div>
                   )}
                   {user?.direccion_fiscal && (
                     <div className="pm-item">
-                      <div className="pm-label">Dirección Fiscal</div>
+                      <div className="pm-label">{tr("Dirección Fiscal")}</div>
                       <div className="pm-value">{user.direccion_fiscal}</div>
                     </div>
                   )}
@@ -601,13 +603,13 @@ const Perfil: React.FC = () => {
                 <>
                   {user?.dni && (
                     <div className="pm-item">
-                      <div className="pm-label">DNI / Documento</div>
+                      <div className="pm-label">{tr("DNI / Documento")}</div>
                       <div className="pm-value">{user.dni}</div>
                     </div>
                   )}
                   {user?.telefono && (
                     <div className="pm-item">
-                      <div className="pm-label">Teléfono</div>
+                      <div className="pm-label">{tr("Teléfono")}</div>
                       <div className="pm-value">{user.telefono}</div>
                     </div>
                   )}
@@ -629,18 +631,18 @@ const Perfil: React.FC = () => {
               <div className="pm-card">
                 <div className="pm-card-header">
                   <IonIcon icon={businessOutline} />
-                  <span>Sedes Disponibles</span>
+                  <span>{t('Sedes Disponibles', 'Available Branches')}</span>
                 </div>
 
                 <div className="pm-list">
                   <div className="pm-item">
-                    <div className="pm-label">Acceso</div>
+                    <div className="pm-label">{t('Acceso', 'Access')}</div>
                     <div className="pm-value" style={{ fontWeight: 600 }}>
                       {accesoSedesMode === 'TODAS_SEDES'
-                        ? 'Todas las Sedes'
+                        ? t('Todas las Sedes', 'All Branches')
                         : sedesVisibles.length > 1
-                          ? `${sedesVisibles.length} Sedes Asignadas`
-                          : 'Sede Asignada'}
+                          ? t(`${sedesVisibles.length} Sedes Asignadas`, `${sedesVisibles.length} Assigned Branches`)
+                          : t('Sede Asignada', 'Assigned Branch')}
                     </div>
                   </div>
                 </div>
@@ -661,7 +663,7 @@ const Perfil: React.FC = () => {
           <div className="pm-card">
             <div className="pm-card-header">
               <IonIcon icon={shieldCheckmarkOutline} />
-              <span>Activar Seguridad</span>
+              <span>{t('Activar Seguridad', 'Security Settings')}</span>
             </div>
 
             <div className="pm-list">
@@ -669,10 +671,13 @@ const Perfil: React.FC = () => {
                 <div className="pm-security-left">
                   <div className="pm-security-header">
                     <IonIcon icon={fingerPrintOutline} className="pm-security-icon" />
-                    <span className="pm-label pm-security-title">Huella Dactilar</span>
+                    <span className="pm-label pm-security-title">{t('Huella Dactilar', 'Fingerprint')}</span>
                   </div>
                   <div className="pm-security-desc">
-                    Inicia sesión rápidamente y de forma segura usando el sensor biométrico de tu teléfono
+                    {t(
+                      'Inicia sesión rápidamente y de forma segura usando el sensor biométrico de tu teléfono',
+                      'Sign in quickly and securely using your phone biometric sensor'
+                    )}
                   </div>
                 </div>
 
@@ -700,12 +705,12 @@ const Perfil: React.FC = () => {
             
             {/* Header Postman Minimalista */}
             <div className="pm-modal-header">
-              <h2 className="pm-modal-title">Actualizar Foto de Perfil</h2>
+              <h2 className="pm-modal-title">{t('Actualizar Foto de Perfil', 'Update Profile Photo')}</h2>
               <button
                 type="button"
                 className="pm-modal-close-btn"
                 onClick={() => setShowAvatarModal(false)}
-                title="Cerrar ventana"
+                title={t('Cerrar ventana', 'Close window')}
               >
                 <IonIcon icon={closeOutline} />
               </button>
@@ -715,7 +720,7 @@ const Perfil: React.FC = () => {
               
               {/* Sección 1: Cargar Archivo */}
               <div className="pm-form-field">
-                <label className="pm-field-label">Cargar imagen desde tu dispositivo</label>
+                <label className="pm-field-label">{tr("Cargar imagen desde tu dispositivo")}</label>
                 <div className="pm-file-upload-zone">
                   <input
                     type="file"
@@ -727,21 +732,21 @@ const Perfil: React.FC = () => {
                   />
                   <label htmlFor="pm-avatar-file-input" className="pm-upload-btn-label">
                     <IonIcon icon={cameraOutline} style={{ fontSize: '18px' }} />
-                    <span>Seleccionar archivo (JPG, PNG)</span>
+                    <span>{tr("Seleccionar archivo (JPG, PNG)")}</span>
                   </label>
                   <span className="pm-file-hint">Máximo 5MB &bull; Resolución recomendada 400x400 px</span>
                 </div>
                 {subiendoFoto && (
                   <div className="pm-upload-loading">
                     <IonSpinner name="crescent" style={{ width: '16px', height: '16px' }} />
-                    <span>Guardando en Neon S3...</span>
+                    <span>{tr("Guardando en Neon S3...")}</span>
                   </div>
                 )}
               </div>
 
               {/* Sección 2: Avatares Predeterminados */}
               <div className="pm-form-field" style={{ marginTop: '4px' }}>
-                <label className="pm-field-label">O selecciona un avatar sugerido</label>
+                <label className="pm-field-label">{tr("O selecciona un avatar sugerido")}</label>
                 <div className="pm-preset-avatars-grid">
                   {PRESET_AVATARS.map((url, i) => (
                     <button
@@ -766,7 +771,7 @@ const Perfil: React.FC = () => {
                 className="pm-btn-secondary"
                 onClick={() => setShowAvatarModal(false)}
               >
-                Cancelar
+                {t('Cancelar', 'Cancel')}
               </button>
             </div>
 
@@ -791,12 +796,12 @@ const Perfil: React.FC = () => {
             
             {/* Header Postman Minimalista */}
             <div className="pm-modal-header">
-              <h2 className="pm-modal-title">Cambiar Contraseña</h2>
+              <h2 className="pm-modal-title">{t('Cambiar Contraseña', 'Change Password')}</h2>
               <button
                 type="button"
                 className="pm-modal-close-btn"
                 onClick={() => setShowPasswordModal(false)}
-                title="Cerrar ventana"
+                title={t('Cerrar ventana', 'Close window')}
               >
                 <IonIcon icon={closeOutline} />
               </button>
@@ -808,7 +813,7 @@ const Perfil: React.FC = () => {
                 
                 {/* Campo 1: Contraseña Actual */}
                 <div className="pm-form-field">
-                  <label className="pm-field-label">Contraseña actual</label>
+                  <label className="pm-field-label">{t('Contraseña actual', 'Current password')}</label>
                   <div className="pm-field-input-wrap">
                     <input
                       type={showCurrentPass ? 'text' : 'password'}
@@ -832,13 +837,13 @@ const Perfil: React.FC = () => {
 
                 {/* Campo 2: Nueva Contraseña */}
                 <div className="pm-form-field">
-                  <label className="pm-field-label">Nueva contraseña</label>
+                  <label className="pm-field-label">{t('Nueva contraseña', 'New password')}</label>
                   <div className="pm-field-input-wrap">
                     <input
                       type={showNewPass ? 'text' : 'password'}
                       value={newPass}
                       onChange={(e) => setNewPass(e.target.value)}
-                      placeholder="Mínimo 6 caracteres"
+                      placeholder={t('Mínimo 6 caracteres', 'At least 6 characters')}
                       className="pm-modal-input"
                       required
                     />
@@ -856,13 +861,13 @@ const Perfil: React.FC = () => {
 
                 {/* Campo 3: Confirmar Contraseña */}
                 <div className="pm-form-field">
-                  <label className="pm-field-label">Confirmar nueva contraseña</label>
+                  <label className="pm-field-label">{t('Confirmar nueva contraseña', 'Confirm new password')}</label>
                   <div className="pm-field-input-wrap">
                     <input
                       type={showConfirmPass ? 'text' : 'password'}
                       value={confirmPass}
                       onChange={(e) => setConfirmPass(e.target.value)}
-                      placeholder="Repite la nueva contraseña"
+                      placeholder={t('Repite la nueva contraseña', 'Repeat new password')}
                       className="pm-modal-input"
                       required
                     />
@@ -887,14 +892,14 @@ const Perfil: React.FC = () => {
                   className="pm-btn-secondary"
                   onClick={() => setShowPasswordModal(false)}
                 >
-                  Cancelar
+                  {t('Cancelar', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="pm-btn-primary"
                   disabled={cambiandoClave}
                 >
-                  {cambiandoClave ? 'Guardando...' : 'Actualizar contraseña'}
+                  {cambiandoClave ? t('Guardando...', 'Saving...') : t('Actualizar contraseña', 'Update password')}
                 </button>
               </div>
             </form>

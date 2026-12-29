@@ -102,7 +102,9 @@ export interface CulqiTokenResult {
 
 export interface AbrirCulqiCheckoutInput {
   title: string;
-  amountPen: number;
+  amount?: number;
+  amountPen?: number;
+  currency?: 'PEN' | 'USD';
 }
 
 export const abrirCulqiCheckout = async (
@@ -118,12 +120,15 @@ export const abrirCulqiCheckout = async (
     throw new Error('Culqi Checkout no se inicializó correctamente.');
   }
 
+  const currency: 'PEN' | 'USD' = input.currency === 'USD' ? 'USD' : 'PEN';
+  const amountVal = Number(input.amount ?? input.amountPen ?? 0);
+
   return new Promise((resolve, reject) => {
     Culqi.publicKey = CULQI_CONFIG.publicKey;
     Culqi.settings({
       title: input.title,
-      currency: 'PEN',
-      amount: toCulqiAmountCents(input.amountPen),
+      currency,
+      amount: toCulqiAmountCents(amountVal),
       ...(CULQI_CONFIG.rsaId && CULQI_CONFIG.rsaPublicKey
         ? {
             xculqirsaid: CULQI_CONFIG.rsaId,
@@ -193,7 +198,9 @@ export const abrirCulqiCheckout = async (
 
 export interface CobrarCulqiBackendInput {
   tokenId: string;
-  amountPen: number;
+  amount?: number;
+  amountPen?: number;
+  currency_code?: 'PEN' | 'USD';
   email: string;
   description: string;
   metadata?: Record<string, unknown>;
@@ -207,13 +214,15 @@ export interface CobrarCulqiBackendResult {
 export const cobrarTokenCulqiEnBackend = async (
   input: CobrarCulqiBackendInput
 ): Promise<CobrarCulqiBackendResult> => {
+  const currencyCode: 'PEN' | 'USD' = input.currency_code === 'USD' ? 'USD' : 'PEN';
+  const amountVal = Number(input.amount ?? input.amountPen ?? 0);
   const res = await fetch(CULQI_CONFIG.chargeEndpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       tokenId: input.tokenId,
-      amount: toCulqiAmountCents(input.amountPen),
-      currency_code: 'PEN',
+      amount: toCulqiAmountCents(amountVal),
+      currency_code: currencyCode,
       email: input.email,
       description: input.description,
       metadata: input.metadata,

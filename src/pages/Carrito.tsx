@@ -25,6 +25,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { CULQI_CONFIG, ENDPOINTS } from '../config/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { MetodoPago, useCart } from '../context/CartContext';
 import {
   abrirCulqiCheckout,
@@ -36,12 +37,14 @@ import './Ecommerce.css';
 const Carrito: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t, tr } = useLanguage();
   const { items, totalItems, subtotal, igv, total, updateQuantity, removeItem, clearCart, checkout } = useCart();
 
   const [cliente, setCliente] = useState(user?.nombres_apellidos || 'MAERSK PERU S.A.');
   const [ruc, setRuc] = useState(user?.ruc || '');
   const [notas, setNotas] = useState('');
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('Pago Online Culqi');
+  const [monedaPago, setMonedaPago] = useState<'PEN' | 'USD'>('PEN');
   const [referenciaPago, setReferenciaPago] = useState('');
   const [comprobanteUrl, setComprobanteUrl] = useState('');
   const [uploadingProof, setUploadingProof] = useState(false);
@@ -50,7 +53,9 @@ const Carrito: React.FC = () => {
   const [toastMsg, setToastMsg] = useState('');
   const [showToast, setShowToast] = useState(false);
 
-  const totalPenEstimado = total * CULQI_CONFIG.usdToPenRate;
+  const totalPenEstimado = Number((total * CULQI_CONFIG.usdToPenRate).toFixed(2));
+  const amountToPay = monedaPago === 'USD' ? Number(total.toFixed(2)) : totalPenEstimado;
+  const payCurrPrefix = monedaPago === 'USD' ? 'USD' : 'S/';
 
   const notify = (msg: string) => {
     setToastMsg(msg);
@@ -85,9 +90,9 @@ const Carrito: React.FC = () => {
       }).then((r) => r.json());
 
       setComprobanteUrl(resp?.success && resp.url ? String(resp.url) : dataUrl);
-      notify('Captura de pago cargada correctamente');
+      notify(tr("Captura de pago cargada correctamente"));
     } catch {
-      notify('No se pudo cargar la captura seleccionada');
+      notify(tr("No se pudo cargar la captura seleccionada"));
     } finally {
       setUploadingProof(false);
     }
@@ -97,12 +102,12 @@ const Carrito: React.FC = () => {
     e.preventDefault();
     if (items.length === 0) return;
     if (!cliente.trim()) {
-      notify('Ingresa la razón social');
+      notify(tr("Ingresa la razón social"));
       return;
     }
 
     if (metodoPago !== 'Pago Online Culqi' && !comprobanteUrl) {
-      notify('Debes subir la captura del pago para confirmar; también puedes pagar en línea con Culqi.');
+      notify(tr("Debes subir la captura del pago para confirmar; también puedes pagar en línea con Culqi."));
       return;
     }
 
@@ -110,15 +115,17 @@ const Carrito: React.FC = () => {
       try {
         const tokenRes = await abrirCulqiCheckout({
           title: `ENAPU - ${cliente.trim()}`,
-          amountPen: totalPenEstimado,
+          amount: amountToPay,
+          currency: monedaPago,
         });
         setSubmitting(true);
         const chargeRes = await cobrarTokenCulqiEnBackend({
           tokenId: tokenRes.tokenId,
-          amountPen: totalPenEstimado,
+          amount: amountToPay,
+          currency_code: monedaPago,
           email: tokenRes.email || user?.correo || 'pagos@enapu.gob.pe',
           description: `Servicios Portuarios ENAPU (${totalItems} ítems)`,
-          metadata: { cliente: cliente.trim(), ruc: ruc.trim() || undefined },
+          metadata: { cliente: cliente.trim(), ruc: ruc.trim() || undefined, currency: monedaPago },
         });
         const pedido = await checkout({
           cliente,
@@ -163,7 +170,7 @@ const Carrito: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Carrito y Checkout</IonTitle>
+          <IonTitle>{t('Carrito y Checkout', 'Cart & Checkout')}</IonTitle>
           <IonButtons slot="end">
             <button
               type="button"
@@ -171,7 +178,7 @@ const Carrito: React.FC = () => {
               onClick={() => navigate('/tienda')}
             >
               <IonIcon icon={arrowBackOutline} />
-              <span>Seguir comprando</span>
+              <span>{tr("Seguir comprando")}</span>
             </button>
           </IonButtons>
         </IonToolbar>
@@ -182,18 +189,16 @@ const Carrito: React.FC = () => {
           {items.length === 0 ? (
             <div className="ecom-empty-box">
               <IonIcon icon={cartOutline} style={{ fontSize: '42px', color: '#94a3b8' }} />
-              <h3 style={{ color: '#0f172a', margin: '10px 0 6px 0' }}>Tu carrito está vacío</h3>
+              <h3 style={{ color: '#0f172a', margin: '10px 0 6px 0' }}>{tr("Tu carrito está vacío")}</h3>
               <p style={{ margin: '0 0 16px 0', fontSize: '0.9rem' }}>
-                Explora el catálogo de servicios portuarios para agregar ítems a tu orden.
-              </p>
+                {tr("Explora el catálogo de servicios portuarios para agregar ítems a tu orden.")} </p>
               <button
                 type="button"
                 className="ecom-primary-btn"
                 style={{ width: 'auto', padding: '0 20px' }}
                 onClick={() => navigate('/tienda')}
               >
-                Ir al Catálogo
-              </button>
+                {tr("Ir al Catálogo")} </button>
             </div>
           ) : (
             <div className="ecom-cart-layout">
@@ -201,11 +206,11 @@ const Carrito: React.FC = () => {
                 <div className="ecom-panel-header">
                   <h2 className="ecom-panel-title">
                     <IonIcon icon={cartOutline} style={{ color: '#0c66e4' }} />
-                    <span>Servicios en tu Carrito ({totalItems})</span>
+                    <span>{tr("Servicios en tu Carrito (")}{totalItems})</span>
                   </h2>
                   <button type="button" className="ecom-clear-link" onClick={clearCart}>
                     <IonIcon icon={trashOutline} />
-                    <span>Vaciar</span>
+                    <span>{tr("Vaciar")}</span>
                   </button>
                 </div>
 
@@ -229,7 +234,7 @@ const Carrito: React.FC = () => {
                             type="button"
                             className="ecom-remove-btn"
                             onClick={() => removeItem(product.id)}
-                            title="Quitar ítem"
+                            title={tr("Quitar ítem")}
                           >
                             <IonIcon icon={trashOutline} />
                           </button>
@@ -268,11 +273,11 @@ const Carrito: React.FC = () => {
                 <div className="ecom-panel-header">
                   <h2 className="ecom-panel-title">
                     <IonIcon icon={receiptOutline} style={{ color: '#0c66e4' }} />
-                    <span>Facturación y Pago</span>
+                    <span>{tr("Facturación y Pago")}</span>
                   </h2>
                 </div>
 
-                <label className="ecom-field-label">Razón Social *</label>
+                <label className="ecom-field-label">{tr("Razón Social *")}</label>
                 <input
                   type="text"
                   className="ecom-input"
@@ -294,7 +299,7 @@ const Carrito: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="ecom-field-label">Observación (Opcional)</label>
+                    <label className="ecom-field-label">{tr("Observación (Opcional)")}</label>
                     <input
                       type="text"
                       className="ecom-input"
@@ -305,7 +310,30 @@ const Carrito: React.FC = () => {
                   </div>
                 </div>
 
-                <label className="ecom-field-label">Método de Pago Online</label>
+                <label className="ecom-field-label">{t('Moneda de pago', 'Payment currency')}</label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
+                  {(['PEN', 'USD'] as const).map((curr) => (
+                    <button
+                      key={curr}
+                      type="button"
+                      onClick={() => setMonedaPago(curr)}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: monedaPago === curr ? '1.5px solid #0c66e4' : '1px solid #cbd5e1',
+                        background: monedaPago === curr ? '#eff6ff' : '#f8fafc',
+                        color: monedaPago === curr ? '#0c66e4' : '#475569',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {curr === 'PEN' ? 'Soles (PEN · S/)' : t('Dólares (USD)', 'US Dollars (USD)')}
+                    </button>
+                  ))}
+                </div>
+
+                <label className="ecom-field-label">{tr("Método de Pago Online")}</label>
                 <div className="ecom-pay-methods">
                   <div
                     className={`ecom-pay-option ${metodoPago === 'Pago Online Culqi' ? 'selected' : ''}`}
@@ -316,9 +344,9 @@ const Carrito: React.FC = () => {
                         <IonIcon icon={cardOutline} />
                       </span>
                       <div>
-                        <div className="ecom-pay-title">Pago Online (Culqi)</div>
+                        <div className="ecom-pay-title">{tr("Pago Online (Culqi)")}</div>
                         <div className="ecom-pay-sub">
-                          Tarjeta Visa, Mastercard y Yape en línea ({isCulqiLiveMode() ? 'Producción' : 'Modo Pruebas'})
+                          {tr("Tarjeta Visa, Mastercard y Yape en línea (")}{isCulqiLiveMode() ? 'Producción' : 'Modo Pruebas'})
                         </div>
                       </div>
                     </div>
@@ -334,8 +362,10 @@ const Carrito: React.FC = () => {
                         <IonIcon icon={phonePortraitOutline} />
                       </span>
                       <div>
-                        <div className="ecom-pay-title">Yape (subiendo captura)</div>
-                        <div className="ecom-pay-sub">Captura obligatoria &bull; S/ {totalPenEstimado.toFixed(2)}</div>
+                        <div className="ecom-pay-title">{tr("Yape (subiendo captura)")}</div>
+                        <div className="ecom-pay-sub">
+                          Captura obligatoria &bull; {payCurrPrefix} {amountToPay.toFixed(2)}
+                        </div>
                       </div>
                     </div>
                     <span className="ecom-pay-radio" />
@@ -350,7 +380,7 @@ const Carrito: React.FC = () => {
                         <IonIcon icon={receiptOutline} />
                       </span>
                       <div>
-                        <div className="ecom-pay-title">Transferencia Bancaria (subiendo captura)</div>
+                        <div className="ecom-pay-title">{tr("Transferencia Bancaria (subiendo captura)")}</div>
                         <div className="ecom-pay-sub">Cuenta BCP y CCI &bull; Captura obligatoria</div>
                       </div>
                     </div>
@@ -372,19 +402,18 @@ const Carrito: React.FC = () => {
                     }}
                   >
                     <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: '4px' }}>
-                      Pasarela Segura Culqi ({isCulqiLiveMode() ? 'Producción' : 'Integración Pruebas'})
+                      {tr("Pasarela Segura Culqi (")}{isCulqiLiveMode() ? 'Producción' : 'Integración Pruebas'})
                     </div>
-                    Al confirmar, se abrirá la ventana oficial de Culqi para procesar{' '}
-                    <strong style={{ color: '#0f172a' }}>S/ {totalPenEstimado.toFixed(2)}</strong> y registrar tu pedido al instante.
-                  </div>
+                    {tr("Al confirmar, se abrirá la ventana oficial de Culqi para procesar")}{' '}
+                    <strong style={{ color: '#0f172a' }}>{payCurrPrefix} {amountToPay.toFixed(2)}</strong> {tr("y registrar tu pedido al instante.")} </div>
                 ) : metodoPago === 'Yape' ? (
                   <div className="ecom-yape-banner">
                     <div className="ecom-yape-banner-head">
-                      <strong>Yape Oficial ENAPU</strong>
-                      <strong>S/ {totalPenEstimado.toFixed(2)}</strong>
+                      <strong>{tr("Yape Oficial ENAPU")}</strong>
+                      <strong>{payCurrPrefix} {amountToPay.toFixed(2)}</strong>
                     </div>
                     <div style={{ fontSize: '0.78rem', color: '#475569', marginBottom: '8px' }}>
-                      Titular: <strong>ENAPU S.A. - Recaudación Portuaria</strong>
+                      {tr("Titular:")} <strong>{tr("ENAPU S.A. - Recaudación Portuaria")}</strong>
                     </div>
                     <div
                       style={{
@@ -400,8 +429,7 @@ const Carrito: React.FC = () => {
                     >
                       <div>
                         <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                          Número Yape
-                        </div>
+                          {tr("Número Yape")} </div>
                         <strong style={{ fontSize: '0.96rem', color: '#0f172a', letterSpacing: '0.03em' }}>
                           987 654 321
                         </strong>
@@ -424,7 +452,7 @@ const Carrito: React.FC = () => {
                         }}
                       >
                         <IonIcon icon={copyOutline} style={{ fontSize: '14px' }} />
-                        <span>Copiar</span>
+                        <span>{tr("Copiar")}</span>
                       </button>
                     </div>
                   </div>
@@ -443,14 +471,13 @@ const Carrito: React.FC = () => {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#0f172a', textTransform: 'uppercase' }}>
-                        Cuenta Corriente ENAPU S.A.
-                      </span>
+                        {tr("Cuenta Corriente ENAPU S.A.")} </span>
                       <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#475569', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '2px 8px' }}>
                         BCP
                       </span>
                     </div>
                     <div style={{ fontSize: '0.78rem', color: '#475569' }}>
-                      Titular: <strong>Empresa Nacional de Puertos S.A.</strong> &bull; RUC <strong>20100003199</strong>
+                      {tr("Titular:")} <strong>Empresa Nacional de Puertos S.A.</strong> &bull; RUC <strong>20100003199</strong>
                     </div>
                     <div
                       style={{
@@ -466,13 +493,15 @@ const Carrito: React.FC = () => {
                     >
                       <div>
                         <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                          Cuenta Corriente
+                          {monedaPago === 'USD' ? t('Cuenta Corriente USD', 'Checking Account USD') : tr("Cuenta Corriente")}
                         </div>
-                        <strong style={{ fontSize: '0.86rem', color: '#0f172a' }}>191-00012345-6-78</strong>
+                        <strong style={{ fontSize: '0.86rem', color: '#0f172a' }}>
+                          {monedaPago === 'USD' ? '191-00098765-1-12' : '191-00012345-6-78'}
+                        </strong>
                       </div>
                       <button
                         type="button"
-                        onClick={() => copiarDatoPago('191-00012345-6-78', 'Número de cuenta')}
+                        onClick={() => copiarDatoPago(monedaPago === 'USD' ? '191-00098765-1-12' : '191-00012345-6-78', 'Número de cuenta')}
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -488,7 +517,7 @@ const Carrito: React.FC = () => {
                         }}
                       >
                         <IonIcon icon={copyOutline} style={{ fontSize: '14px' }} />
-                        <span>Copiar</span>
+                        <span>{tr("Copiar")}</span>
                       </button>
                     </div>
                     <div
@@ -505,8 +534,7 @@ const Carrito: React.FC = () => {
                     >
                       <div>
                         <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                          CCI Interbancario
-                        </div>
+                          {tr("CCI Interbancario")} </div>
                         <strong style={{ fontSize: '0.84rem', color: '#0f172a' }}>002-191-000123456789-54</strong>
                       </div>
                       <button
@@ -527,7 +555,7 @@ const Carrito: React.FC = () => {
                         }}
                       >
                         <IonIcon icon={copyOutline} style={{ fontSize: '14px' }} />
-                        <span>Copiar</span>
+                        <span>{tr("Copiar")}</span>
                       </button>
                     </div>
                   </div>
@@ -536,8 +564,7 @@ const Carrito: React.FC = () => {
                 {metodoPago !== 'Pago Online Culqi' && (
                   <>
                     <label className="ecom-field-label" style={{ marginTop: '10px' }}>
-                      Número de operación (opcional)
-                    </label>
+                      {tr("Número de operación (opcional)")} </label>
                     <input
                       type="text"
                       className="ecom-input"
@@ -588,11 +615,10 @@ const Carrito: React.FC = () => {
                             />
                             <div style={{ minWidth: 0 }}>
                               <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0f172a' }}>
-                                Captura adjunta ({metodoPago})
+                                {tr("Captura adjunta (")}{metodoPago})
                               </div>
                               <div style={{ fontSize: '0.7rem', color: '#16a34a', fontWeight: 600 }}>
-                                Lista para registrar con el pedido
-                              </div>
+                                {tr("Lista para registrar con el pedido")} </div>
                             </div>
                           </div>
                           <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
@@ -609,8 +635,7 @@ const Carrito: React.FC = () => {
                                 cursor: 'pointer',
                               }}
                             >
-                              Cambiar
-                            </label>
+                              {tr("Cambiar")} </label>
                             <button
                               type="button"
                               onClick={() => setComprobanteUrl('')}
@@ -625,8 +650,7 @@ const Carrito: React.FC = () => {
                                 cursor: 'pointer',
                               }}
                             >
-                              Quitar
-                            </button>
+                              {tr("Quitar")} </button>
                           </div>
                         </div>
                       ) : (
@@ -658,8 +682,7 @@ const Carrito: React.FC = () => {
                             </span>
                           </label>
                           <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 500, marginTop: '6px' }}>
-                            Debes subir la captura para facturar tu pedido, salvo si eliges Pago Online (Culqi).
-                          </div>
+                            {tr("Debes subir la captura para facturar tu pedido, salvo si eliges Pago Online (Culqi).")} </div>
                         </>
                       )}
                     </div>
@@ -668,7 +691,7 @@ const Carrito: React.FC = () => {
 
                 <div className="ecom-summary-box">
                   <div className="ecom-summary-line">
-                    <span>Subtotal</span>
+                    <span>{tr("Subtotal")}</span>
                     <span>USD {subtotal.toFixed(2)}</span>
                   </div>
                   <div className="ecom-summary-line">
@@ -676,12 +699,12 @@ const Carrito: React.FC = () => {
                     <span>USD {igv.toFixed(2)}</span>
                   </div>
                   <div className="ecom-summary-total">
-                    <span>Total a Pagar</span>
+                    <span>{tr("Total a Pagar")}</span>
                     <span>USD {total.toFixed(2)}</span>
                   </div>
                   {(metodoPago === 'Yape' || metodoPago === 'Pago Online Culqi') && (
                     <div style={{ textAlign: 'right', fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
-                      Equivalente referencial: S/ {totalPenEstimado.toFixed(2)} (TC {CULQI_CONFIG.usdToPenRate})
+                      {tr("Equivalente referencial: S/")} {totalPenEstimado.toFixed(2)} (TC {CULQI_CONFIG.usdToPenRate})
                     </div>
                   )}
                 </div>

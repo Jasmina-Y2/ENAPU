@@ -23,6 +23,7 @@ import {
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { FleetDocumentMeta, SolicitudFlota, useFleet } from '../context/FleetContext';
 import PdfViewer from '../components/PdfViewer';
 import {
@@ -211,6 +212,7 @@ const compressImageFile = (file: File, maxSize = 1280, quality = 0.82): Promise<
   });
 
 const DocumentoFlota: React.FC = () => {
+  const { t, tr } = useLanguage();
   const {
     user,
     empresas,
@@ -446,9 +448,9 @@ const DocumentoFlota: React.FC = () => {
         almacenamiento: cloudUrl ? 'AWS S3' : 'Local',
       });
 
-      notificar('PDF de documentos oficiales adjuntado. Elige la empresa y presiona Enviar.');
+      notificar(tr("PDF de documentos oficiales adjuntado. Elige la empresa y presiona Enviar."));
     } catch {
-      notificar('No se pudo adjuntar el documento');
+      notificar(tr("No se pudo adjuntar el documento"));
     } finally {
       setSubiendoDoc(false);
     }
@@ -483,9 +485,9 @@ const DocumentoFlota: React.FC = () => {
         }
       }
       setNaveFotoUrl(serverUrl);
-      notificar('Foto del barco cargada correctamente.');
+      notificar(tr("Foto del barco cargada correctamente."));
     } catch {
-      notificar('No se pudo cargar la foto del barco');
+      notificar(tr("No se pudo cargar la foto del barco"));
     } finally {
       setSubiendoFotoBarco(false);
     }
@@ -514,11 +516,11 @@ const DocumentoFlota: React.FC = () => {
     if (!user) return;
     const emp = empresasDisponibles.find((e) => e.id === selectedEmpresaId);
     if (!emp) {
-      notificar('Selecciona la empresa a la que pertenece tu flota');
+      notificar(tr("Selecciona la empresa a la que pertenece tu flota"));
       return;
     }
     if (!activeDocMeta) {
-      notificar('Primero sube el documento PDF o imagen de tu flota');
+      notificar(tr("Primero sube el documento PDF o imagen de tu flota"));
       return;
     }
 
@@ -582,7 +584,7 @@ const DocumentoFlota: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Documento de Flota</IonTitle>
+          <IonTitle>{t('Documento de Flota', 'Fleet Document')}</IonTitle>
         </IonToolbar>
       </IonHeader>
 
@@ -594,23 +596,23 @@ const DocumentoFlota: React.FC = () => {
               <div className="pm-card">
                 <div className="pm-card-header">
                   <IonIcon icon={boatOutline} />
-                  <span>Seguimiento de tu Flota</span>
+                  <span>{tr("Seguimiento de tu Flota")}</span>
                 </div>
 
                 <div className="pm-list">
                   <div className="pm-item">
-                    <div className="pm-label">Estado de cuenta</div>
+                    <div className="pm-label">{tr("Estado de cuenta")}</div>
                     <div className="pm-value">
                       {isAccountActivated ? (
-                        <span className="pm-status-text">Activado</span>
+                        <span className="pm-status-text">{tr("Activado")}</span>
                       ) : (
-                        <span className="pm-status-text inactive">Desactivado</span>
+                        <span className="pm-status-text inactive">{tr("Desactivado")}</span>
                       )}
                     </div>
                   </div>
 
                   <div className="pm-item">
-                    <div className="pm-label">Empresa</div>
+                    <div className="pm-label">{tr("Empresa")}</div>
                     <div className="pm-value" style={{ fontWeight: 600 }}>
                       {latestFlotaSolicitud.empresaNombre}
                     </div>
@@ -618,7 +620,7 @@ const DocumentoFlota: React.FC = () => {
 
                   {latestFlotaSolicitud.motivoRespuesta && (
                     <div className="pm-item">
-                      <div className="pm-label">Observación</div>
+                      <div className="pm-label">{tr("Observación")}</div>
                       <div className="pm-value" style={{ color: '#dc2626' }}>
                         {latestFlotaSolicitud.motivoRespuesta}
                       </div>
@@ -651,7 +653,7 @@ const DocumentoFlota: React.FC = () => {
                     onClick={openUpdateForm}
                   >
                     {latestFlotaSolicitud.estado === 'Rechazada'
-                      ? 'Corregir y Reenviar'
+                      ? tr("Corregir y Reenviar")
                       : 'Actualizar y Reenviar'}
                   </button>
                 </div>
@@ -661,7 +663,7 @@ const DocumentoFlota: React.FC = () => {
               <div className="pm-card">
                 <div className="pm-card-header">
                   <IonIcon icon={documentTextOutline} />
-                  <span>Resumen Enviado</span>
+                  <span>{tr("Resumen Enviado")}</span>
                 </div>
 
                 <div className="pm-list">
@@ -683,36 +685,34 @@ const DocumentoFlota: React.FC = () => {
                       />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
-                          Foto del Barco
-                        </div>
+                          {tr("Foto del Barco")} </div>
                         <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                          Toca la imagen para ampliar
-                        </div>
+                          {tr("Toca la imagen para ampliar")} </div>
                       </div>
                     </div>
                   )}
 
                   <div className="pm-item">
-                    <div className="pm-label">Nave</div>
+                    <div className="pm-label">{tr("Nave")}</div>
                     <div className="pm-value" style={{ fontWeight: 600 }}>
                       {latestFlotaSolicitud.naveNombre} ({latestFlotaSolicitud.imo})
                     </div>
                   </div>
 
                   <div className="pm-item">
-                    <div className="pm-label">Flota</div>
+                    <div className="pm-label">{tr("Flota")}</div>
                     <div className="pm-value">{latestFlotaSolicitud.flotaNombre}</div>
                   </div>
 
                   <div className="pm-item">
-                    <div className="pm-label">Tipo / Capacidad</div>
+                    <div className="pm-label">{tr("Tipo / Capacidad")}</div>
                     <div className="pm-value">
                       {latestFlotaSolicitud.tipo} &bull; {latestFlotaSolicitud.trb}
                     </div>
                   </div>
 
                   <div className="pm-item">
-                    <div className="pm-label">PDF Oficial</div>
+                    <div className="pm-label">{tr("PDF Oficial")}</div>
                     <div className="pm-value" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 600 }}>
                         {latestFlotaSolicitud.documento_pdf?.nombreArchivo || user?.documento_verificacion?.nombreArchivo || 'Documento PDF'}
@@ -732,8 +732,7 @@ const DocumentoFlota: React.FC = () => {
                             cursor: 'pointer',
                           }}
                         >
-                          Ver PDF
-                        </button>
+                          {tr("Ver PDF")} </button>
                       )}
                     </div>
                   </div>
@@ -745,7 +744,7 @@ const DocumentoFlota: React.FC = () => {
             <div className="pm-card">
               <div className="pm-card-header">
                 <IonIcon icon={documentTextOutline} />
-                <span>Documento de la Flota</span>
+                <span>{tr("Documento de la Flota")}</span>
               </div>
 
             <input
@@ -769,8 +768,7 @@ const DocumentoFlota: React.FC = () => {
             <div className="pm-list">
               <div className="pm-item" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
                 <label className="pm-label" style={{ width: 'auto' }}>
-                  Empresa a la que pertenece *
-                </label>
+                  {tr("Empresa a la que pertenece *")} </label>
                 <select
                   value={selectedEmpresaId}
                   onChange={(e) => setSelectedEmpresaId(e.target.value)}
@@ -796,8 +794,7 @@ const DocumentoFlota: React.FC = () => {
 
               <div className="pm-item" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
                 <label className="pm-label" style={{ width: 'auto' }}>
-                  Nombre de la Flota
-                </label>
+                  {tr("Nombre de la Flota")} </label>
                 <input
                   type="text"
                   value={flotaNombreInput}
@@ -820,8 +817,7 @@ const DocumentoFlota: React.FC = () => {
               <div className="pm-item" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <label className="pm-label" style={{ width: 'auto' }}>
-                    Nombre de tu Nave *
-                  </label>
+                    {tr("Nombre de tu Nave *")} </label>
                   <input
                     type="text"
                     value={naveNombreInput}
@@ -842,8 +838,7 @@ const DocumentoFlota: React.FC = () => {
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <label className="pm-label" style={{ width: 'auto' }}>
-                    Matrícula / IMO
-                  </label>
+                    {tr("Matrícula / IMO")} </label>
                   <input
                     type="text"
                     value={naveImoInput}
@@ -867,8 +862,7 @@ const DocumentoFlota: React.FC = () => {
               <div className="pm-item" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <label className="pm-label" style={{ width: 'auto' }}>
-                    Tipo de Embarcación
-                  </label>
+                    {tr("Tipo de Embarcación")} </label>
                   <select
                     value={naveTipoInput}
                     onChange={(e) => setNaveTipoInput(e.target.value)}
@@ -883,17 +877,16 @@ const DocumentoFlota: React.FC = () => {
                       outline: 'none',
                     }}
                   >
-                    <option value="Portacontenedores">Portacontenedores</option>
-                    <option value="Granelero">Granelero</option>
-                    <option value="Barcaza Fluvial">Barcaza Fluvial</option>
-                    <option value="Petrolero">Petrolero</option>
-                    <option value="Remolcador">Remolcador</option>
+                    <option value="Portacontenedores">{tr("Portacontenedores")}</option>
+                    <option value="Granelero">{tr("Granelero")}</option>
+                    <option value="Barcaza Fluvial">{tr("Barcaza Fluvial")}</option>
+                    <option value="Petrolero">{tr("Petrolero")}</option>
+                    <option value="Remolcador">{tr("Remolcador")}</option>
                   </select>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <label className="pm-label" style={{ width: 'auto' }}>
-                    Capacidad (TRB)
-                  </label>
+                    {tr("Capacidad (TRB)")} </label>
                   <input
                     type="text"
                     value={naveTrbInput}
@@ -920,11 +913,10 @@ const DocumentoFlota: React.FC = () => {
                   <div className="pm-security-left" style={{ flex: 1, minWidth: '220px' }}>
                     <div className="pm-security-header">
                       <IonIcon icon={imageOutline} className="pm-security-icon" />
-                      <span className="pm-label pm-security-title">Foto del Barco / Embarcación</span>
+                      <span className="pm-label pm-security-title">{tr("Foto del Barco / Embarcación")}</span>
                     </div>
                     <div className="pm-security-desc">
-                      Sube una fotografía actual de tu barco o embarcación (JPG, PNG o WebP) para que la empresa la identifique.
-                    </div>
+                      {tr("Sube una fotografía actual de tu barco o embarcación (JPG, PNG o WebP) para que la empresa la identifique.")} </div>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -968,18 +960,16 @@ const DocumentoFlota: React.FC = () => {
                   />
                   <div style={{ flex: 1, minWidth: '160px' }}>
                     <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
-                      Foto del Barco Adjuntada
-                    </div>
+                      {tr("Foto del Barco Adjuntada")} </div>
                     <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
-                      Se enviará junto a la solicitud a la empresa
-                    </div>
+                      {tr("Se enviará junto a la solicitud a la empresa")} </div>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <button
                       type="button"
                       onClick={() => setShowShipPhotoModal(true)}
-                      title="Ampliar foto del barco"
+                      title={tr("Ampliar foto del barco")}
                       style={{
                         width: '32px',
                         height: '32px',
@@ -1011,13 +1001,13 @@ const DocumentoFlota: React.FC = () => {
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {subiendoFotoBarco ? 'Cargando...' : 'Cambiar'}
+                      {subiendoFotoBarco ? 'Cargando...' : tr("Cambiar")}
                     </label>
 
                     <button
                       type="button"
                       onClick={handleRemoveShipPhoto}
-                      title="Quitar foto"
+                      title={tr("Quitar foto")}
                       style={{
                         width: '32px',
                         height: '32px',
@@ -1044,11 +1034,10 @@ const DocumentoFlota: React.FC = () => {
                   <div className="pm-security-left" style={{ flex: 1, minWidth: '220px' }}>
                     <div className="pm-security-header">
                       <IonIcon icon={cloudUploadOutline} className="pm-security-icon" />
-                      <span className="pm-label pm-security-title">PDF de Documentos Oficiales *</span>
+                      <span className="pm-label pm-security-title">{tr("PDF de Documentos Oficiales *")}</span>
                     </div>
                     <div className="pm-security-desc">
-                      Sube el archivo PDF con los documentos oficiales de la nave/flota (Certificado de Matrícula DICAPI, Permiso de Navegación o Ficha).
-                    </div>
+                      {tr("Sube el archivo PDF con los documentos oficiales de la nave/flota (Certificado de Matrícula DICAPI, Permiso de Navegación o Ficha).")} </div>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1080,7 +1069,7 @@ const DocumentoFlota: React.FC = () => {
                       {activeDocMeta.nombreArchivo}
                     </div>
                     <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
-                      Subido el {activeDocMeta.fechaSubida}
+                      {tr("Subido el")} {activeDocMeta.fechaSubida}
                     </div>
                   </div>
 
@@ -1089,7 +1078,7 @@ const DocumentoFlota: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowDocPreviewModal(true)}
-                        title="Extender documento"
+                        title={tr("Extender documento")}
                         style={{
                           width: '32px',
                           height: '32px',
@@ -1122,7 +1111,7 @@ const DocumentoFlota: React.FC = () => {
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {subiendoDoc ? 'Subiendo...' : 'Cambiar'}
+                      {subiendoDoc ? 'Subiendo...' : tr("Cambiar")}
                     </label>
                   </div>
                 </div>
@@ -1135,8 +1124,7 @@ const DocumentoFlota: React.FC = () => {
                     className="pm-btn-outline"
                     onClick={() => setShowResubmitForm(false)}
                   >
-                    Cancelar
-                  </button>
+                    {tr("Cancelar")} </button>
                 )}
                 <button
                   type="button"
@@ -1174,7 +1162,7 @@ const DocumentoFlota: React.FC = () => {
                 type="button"
                 className="pm-modal-close-btn"
                 onClick={() => setShowDocPreviewModal(false)}
-                title="Cerrar ventana"
+                title={tr("Cerrar ventana")}
               >
                 <IonIcon icon={closeOutline} />
               </button>
@@ -1217,7 +1205,7 @@ const DocumentoFlota: React.FC = () => {
                 type="button"
                 className="pm-modal-close-btn"
                 onClick={() => setShowShipPhotoModal(false)}
-                title="Cerrar ventana"
+                title={tr("Cerrar ventana")}
               >
                 <IonIcon icon={closeOutline} />
               </button>

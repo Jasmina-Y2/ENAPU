@@ -37,6 +37,7 @@ import {
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import './Terminales.css';
 
 interface Terminal {
@@ -267,6 +268,7 @@ const getTerminalMuelles = (t: Terminal): MuelleInfo[] => {
 
 const Terminales: React.FC = () => {
   const { user } = useAuth();
+  const { t, tr } = useLanguage();
   const [terminales, setTerminales] = useState<Terminal[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -497,7 +499,7 @@ const Terminales: React.FC = () => {
   const handleCreateTerminal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.nombre.trim() || !formData.departamento.trim()) {
-      notificar('Por favor complete el nombre y departamento');
+      notificar(tr("Por favor complete el nombre y departamento"));
       return;
     }
 
@@ -583,12 +585,12 @@ const Terminales: React.FC = () => {
       setTerminales((prev) => prev.filter((t) => t.id_terminal !== id));
       setShowDetailModal(false);
       setShowEditModal(false);
-      notificar('Terminal eliminado exitosamente');
+      notificar(tr("Terminal eliminado exitosamente"));
     } catch (err: any) {
       setTerminales((prev) => prev.filter((t) => t.id_terminal !== id));
       setShowDetailModal(false);
       setShowEditModal(false);
-      notificar('Terminal removido del sistema');
+      notificar(tr("Terminal removido del sistema"));
     }
   };
 
@@ -596,7 +598,7 @@ const Terminales: React.FC = () => {
   const handleCreateMuelle = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTerminal || !muelleFormData.nombre.trim()) {
-      notificar('Por favor ingrese el nombre del muelle');
+      notificar(tr("Por favor ingrese el nombre del muelle"));
       return;
     }
 
@@ -625,7 +627,7 @@ const Terminales: React.FC = () => {
       }
     } catch (err) {
       console.error('Error al persistir muelle en Neon DB:', err);
-      notificar('Error de conexión al crear muelle');
+      notificar(tr("Error de conexión al crear muelle"));
     }
 
     setExpandedTerminalId(selectedTerminal.id_terminal);
@@ -636,7 +638,7 @@ const Terminales: React.FC = () => {
   const handleUpdateMuelle = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editMuelleFormData.id || !editMuelleFormData.nombre.trim()) {
-      notificar('Nombre del muelle es requerido');
+      notificar(tr("Nombre del muelle es requerido"));
       return;
     }
 
@@ -665,7 +667,7 @@ const Terminales: React.FC = () => {
       }
     } catch (err) {
       console.error('Error al actualizar muelle en Neon DB:', err);
-      notificar('Error al actualizar muelle');
+      notificar(tr("Error al actualizar muelle"));
     }
   };
 
@@ -681,7 +683,7 @@ const Terminales: React.FC = () => {
       });
       const resData = await res.json();
       if (resData.success) {
-        notificar('Muelle eliminado exitosamente de Neon DB');
+        notificar(tr("Muelle eliminado exitosamente de Neon DB"));
         await cargarMuellesDB();
         await cargarTerminales();
         setShowMuelleDetailsModal(false);
@@ -690,7 +692,7 @@ const Terminales: React.FC = () => {
       }
     } catch (err) {
       console.error('Error al eliminar muelle en Neon DB:', err);
-      notificar('Error al eliminar muelle');
+      notificar(tr("Error al eliminar muelle"));
     }
   };
 
@@ -706,13 +708,13 @@ const Terminales: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Terminales Portuarios</IonTitle>
+          <IonTitle>{t('Terminales Portuarios', 'Port Terminals')}</IonTitle>
           <IonButtons slot="end">
             <button
               type="button"
               className="term-header-add-btn"
               onClick={() => setShowCreateModal(true)}
-              title="Nuevo Terminal"
+              title={tr("Nuevo Terminal")}
             >
               <IonIcon icon={addOutline} />
             </button>
@@ -727,7 +729,7 @@ const Terminales: React.FC = () => {
           {loading && (
             <div className="term-state-box">
               <IonSpinner name="crescent" color="primary" />
-              <p>Sincronizando terminales portuarios con Neon Database...</p>
+              <p>{tr("Sincronizando terminales portuarios con Neon Database...")}</p>
             </div>
           )}
 
@@ -740,8 +742,7 @@ const Terminales: React.FC = () => {
                 className="term-btn-refresh"
                 onClick={cargarTerminales}
               >
-                Reintentar Conexión
-              </button>
+                {tr("Reintentar Conexión")} </button>
             </div>
           )}
 
@@ -796,7 +797,7 @@ const Terminales: React.FC = () => {
                                 e.stopPropagation();
                                 toggleExpanded(terminal.id_terminal);
                               }}
-                              title="Desplegar todos los muelles de este terminal"
+                              title={tr("Desplegar todos los muelles de este terminal")}
                             >
                               <IonIcon icon={layersOutline} />
                               <span>
@@ -821,7 +822,7 @@ const Terminales: React.FC = () => {
                                   terminal,
                                 });
                               }}
-                              title="Opciones del terminal"
+                              title={tr("Opciones del terminal")}
                             >
                               <IonIcon icon={ellipsisVerticalOutline} />
                             </button>
@@ -843,7 +844,7 @@ const Terminales: React.FC = () => {
                               <IonIcon icon={boatOutline} />
                             </div>
                             <h4 className="pm-muelles-drawer-title">
-                              Muelles de {terminal.nombre} ({muelles.length})
+                              {tr("Muelles de")} {terminal.nombre} ({muelles.length})
                             </h4>
                           </div>
                           <button
@@ -862,10 +863,10 @@ const Terminales: React.FC = () => {
                               });
                               setShowCreateMuelleModal(true);
                             }}
-                            title="Crear nuevo muelle en Neon DB"
+                            title={tr("Crear nuevo muelle en Neon DB")}
                           >
                             <IonIcon icon={addOutline} />
-                            <span>Crear Muelle</span>
+                            <span>{tr("Crear Muelle")}</span>
                           </button>
                         </div>
 
@@ -873,8 +874,7 @@ const Terminales: React.FC = () => {
                         <div className="pm-muelles-grid">
                           {muelles.length === 0 ? (
                             <div style={{ padding: '24px', textAlign: 'center', color: '#64748b', fontSize: '0.9rem', gridColumn: '1 / -1' }}>
-                              No hay muelles registrados para este terminal en la base de datos.
-                            </div>
+                              {tr("No hay muelles registrados para este terminal en la base de datos.")} </div>
                           ) : (
                             muelles.map((m, idx) => {
                               const fotoMuelle = m.imagen_url || getDockPhoto(idx);
@@ -885,7 +885,7 @@ const Terminales: React.FC = () => {
                                   className="pm-muelle-card"
                                   key={m.id || idx}
                                   onClick={() => abrirDetallesMuelle(m, terminal, fotoMuelle)}
-                                  title="Toca para ver ficha técnica del muelle"
+                                  title={tr("Toca para ver ficha técnica del muelle")}
                                 >
                                   <div className="pm-muelle-left-info">
                                     <img
@@ -928,7 +928,7 @@ const Terminales: React.FC = () => {
                                           foto: fotoMuelle,
                                         });
                                       }}
-                                      title="Opciones del muelle"
+                                      title={tr("Opciones del muelle")}
                                     >
                                       <IonIcon icon={ellipsisVerticalOutline} />
                                     </button>
@@ -946,7 +946,7 @@ const Terminales: React.FC = () => {
                             onClick={() => toggleExpanded(terminal.id_terminal)}
                           >
                             <IonIcon icon={chevronUpOutline} />
-                            <span>Plegar Muelles</span>
+                            <span>{tr("Plegar Muelles")}</span>
                           </button>
                         </div>
                       </div>
@@ -989,7 +989,7 @@ const Terminales: React.FC = () => {
               }}
             >
               <IonIcon icon={addCircleOutline} className="pm-popover-icon text-primary" />
-              <span>Crear Muelle</span>
+              <span>{tr("Crear Muelle")}</span>
             </button>
 
             <button
@@ -1000,7 +1000,7 @@ const Terminales: React.FC = () => {
               }}
             >
               <IonIcon icon={eyeOutline} className="pm-popover-icon" />
-              <span>Ver Ficha Técnica</span>
+              <span>{tr("Ver Ficha Técnica")}</span>
             </button>
 
             <button
@@ -1011,7 +1011,7 @@ const Terminales: React.FC = () => {
               }}
             >
               <IonIcon icon={createOutline} className="pm-popover-icon" />
-              <span>Editar Terminal</span>
+              <span>{tr("Editar Terminal")}</span>
             </button>
 
             <button
@@ -1022,7 +1022,7 @@ const Terminales: React.FC = () => {
               }}
             >
               <IonIcon icon={trashOutline} className="pm-popover-icon" />
-              <span>Eliminar Terminal</span>
+              <span>{tr("Eliminar Terminal")}</span>
             </button>
           </div>
         </IonPopover>
@@ -1045,14 +1045,14 @@ const Terminales: React.FC = () => {
                     {selectedTerminal.nombre}
                   </h3>
                   <p className="pm-min-modal-sub">
-                    Sede {selectedTerminal.departamento} &bull; Vía {selectedTerminal.tipo_via}
+                    {tr("Sede")} {selectedTerminal.departamento} &bull; Vía {selectedTerminal.tipo_via}
                   </p>
                 </div>
                 <button
                   type="button"
                   className="pm-min-close-btn"
                   onClick={() => setShowDetailModal(false)}
-                  title="Cerrar"
+                  title={tr("Cerrar")}
                 >
                   <IonIcon icon={closeOutline} />
                 </button>
@@ -1070,7 +1070,7 @@ const Terminales: React.FC = () => {
               {/* Especificaciones Claras y Descansadas a la Vista */}
               <div className="pm-min-specs-list">
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Estado Operativo</span>
+                  <span className="pm-min-spec-label">{tr("Estado Operativo")}</span>
                   <span
                     className={`pm-min-status-badge ${
                       selectedTerminal.estado === 'Operativo' || selectedTerminal.estado === 'Activo'
@@ -1084,28 +1084,28 @@ const Terminales: React.FC = () => {
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Muelles Registrados</span>
+                  <span className="pm-min-spec-label">{tr("Muelles Registrados")}</span>
                   <span className="pm-min-spec-val highlight">
-                    {selectedTerminal.num_muelles} {Number(selectedTerminal.num_muelles) === 1 ? 'Muelle' : 'Muelles'}
+                    {selectedTerminal.num_muelles} {Number(selectedTerminal.num_muelles) === 1 ? tr("Muelle") : 'Muelles'}
                   </span>
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Tipo de Vía</span>
+                  <span className="pm-min-spec-label">{tr("Tipo de Vía")}</span>
                   <span className="pm-min-spec-val">
                     {selectedTerminal.tipo_via}
                   </span>
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Región Portuaria</span>
+                  <span className="pm-min-spec-label">{tr("Región Portuaria")}</span>
                   <span className="pm-min-spec-val">
                     {selectedTerminal.departamento}
                   </span>
                 </div>
 
                 <div className="pm-min-spec-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '6px' }}>
-                  <span className="pm-min-spec-label">Misión y Rol Estratégico</span>
+                  <span className="pm-min-spec-label">{tr("Misión y Rol Estratégico")}</span>
                   <p style={{ margin: 0, fontSize: '0.82rem', color: '#334155', lineHeight: 1.5 }}>
                     {getTerminalDescription(selectedTerminal)}
                   </p>
@@ -1123,7 +1123,7 @@ const Terminales: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={createOutline} />
-                  <span>Editar Terminal</span>
+                  <span>{tr("Editar Terminal")}</span>
                 </button>
 
                 <button
@@ -1135,7 +1135,7 @@ const Terminales: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={trashOutline} />
-                  <span>Eliminar</span>
+                  <span>{tr("Eliminar")}</span>
                 </button>
 
                 <button
@@ -1144,8 +1144,7 @@ const Terminales: React.FC = () => {
                   style={{ width: 'auto', minWidth: '100px' }}
                   onClick={() => setShowDetailModal(false)}
                 >
-                  Cerrar
-                </button>
+                  {tr("Cerrar")} </button>
               </div>
             </div>
           )}
@@ -1166,10 +1165,9 @@ const Terminales: React.FC = () => {
                   <IonIcon icon={addOutline} />
                 </div>
                 <div>
-                  <h3 className="pm-term-modal-title">Nuevo Terminal Portuario</h3>
+                  <h3 className="pm-term-modal-title">{tr("Nuevo Terminal Portuario")}</h3>
                   <p className="pm-term-modal-subtitle">
-                    Registrar una nueva sede en la red nacional de ENAPU S.A.
-                  </p>
+                    {tr("Registrar una nueva sede en la red nacional de ENAPU S.A.")} </p>
                 </div>
               </div>
               <button
@@ -1184,7 +1182,7 @@ const Terminales: React.FC = () => {
             <form onSubmit={handleCreateTerminal}>
               <div className="pm-term-modal-body">
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Nombre Oficial del Terminal</label>
+                  <label className="pm-form-label">{tr("Nombre Oficial del Terminal")}</label>
                   <input
                     type="text"
                     value={formData.nombre}
@@ -1197,7 +1195,7 @@ const Terminales: React.FC = () => {
 
                 <div className="pm-form-row">
                   <div className="pm-form-group">
-                    <label className="pm-form-label">Departamento / Región</label>
+                    <label className="pm-form-label">{tr("Departamento / Región")}</label>
                     <input
                       type="text"
                       value={formData.departamento}
@@ -1208,22 +1206,22 @@ const Terminales: React.FC = () => {
                     />
                   </div>
                   <div className="pm-form-group">
-                    <label className="pm-form-label">Tipo de Vía de Navegación</label>
+                    <label className="pm-form-label">{tr("Tipo de Vía de Navegación")}</label>
                     <select
                       value={formData.tipo_via}
                       onChange={(e) => setFormData({ ...formData, tipo_via: e.target.value })}
                       className="pm-form-select"
                     >
-                      <option value="Marítimo">Marítimo</option>
-                      <option value="Fluvial">Fluvial</option>
-                      <option value="Lacustre">Lacustre</option>
+                      <option value="Marítimo">{tr("Marítimo")}</option>
+                      <option value="Fluvial">{tr("Fluvial")}</option>
+                      <option value="Lacustre">{tr("Lacustre")}</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="pm-form-row">
                   <div className="pm-form-group">
-                    <label className="pm-form-label">Número de Muelles Inicial</label>
+                    <label className="pm-form-label">{tr("Número de Muelles Inicial")}</label>
                     <input
                       type="number"
                       value={formData.num_muelles}
@@ -1236,21 +1234,21 @@ const Terminales: React.FC = () => {
                     />
                   </div>
                   <div className="pm-form-group">
-                    <label className="pm-form-label">Estado Operativo</label>
+                    <label className="pm-form-label">{tr("Estado Operativo")}</label>
                     <select
                       value={formData.estado}
                       onChange={(e) => setFormData({ ...formData, estado: e.target.value })}
                       className="pm-form-select"
                     >
-                      <option value="Operativo">Operativo</option>
-                      <option value="Activo">Activo</option>
-                      <option value="En Mantenimiento">En Mantenimiento</option>
+                      <option value="Operativo">{tr("Operativo")}</option>
+                      <option value="Activo">{tr("Activo")}</option>
+                      <option value="En Mantenimiento">{tr("En Mantenimiento")}</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="pm-form-group">
-                  <label className="pm-form-label">URL de Imagen del Terminal (Opcional)</label>
+                  <label className="pm-form-label">{tr("URL de Imagen del Terminal (Opcional)")}</label>
                   <div className="pm-input-icon-wrap">
                     <IonIcon icon={imageOutline} className="pm-input-left-icon" />
                     <input
@@ -1270,11 +1268,10 @@ const Terminales: React.FC = () => {
                   className="pm-btn-cancel"
                   onClick={() => setShowCreateModal(false)}
                 >
-                  Cancelar
-                </button>
+                  {tr("Cancelar")} </button>
                 <button type="submit" className="pm-btn-submit">
                   <IonIcon icon={saveOutline} />
-                  <span>Guardar Terminal</span>
+                  <span>{tr("Guardar Terminal")}</span>
                 </button>
               </div>
             </form>
@@ -1296,10 +1293,9 @@ const Terminales: React.FC = () => {
                   <IonIcon icon={createOutline} />
                 </div>
                 <div>
-                  <h3 className="pm-term-modal-title">Editar Terminal Portuario</h3>
+                  <h3 className="pm-term-modal-title">{tr("Editar Terminal Portuario")}</h3>
                   <p className="pm-term-modal-subtitle">
-                    Actualizar información estratégica de la sede
-                  </p>
+                    {tr("Actualizar información estratégica de la sede")} </p>
                 </div>
               </div>
               <button
@@ -1314,7 +1310,7 @@ const Terminales: React.FC = () => {
             <form onSubmit={handleUpdateTerminal}>
               <div className="pm-term-modal-body">
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Nombre Oficial del Terminal</label>
+                  <label className="pm-form-label">{tr("Nombre Oficial del Terminal")}</label>
                   <input
                     type="text"
                     value={editFormData.nombre}
@@ -1326,7 +1322,7 @@ const Terminales: React.FC = () => {
 
                 <div className="pm-form-row">
                   <div className="pm-form-group">
-                    <label className="pm-form-label">Departamento / Región</label>
+                    <label className="pm-form-label">{tr("Departamento / Región")}</label>
                     <input
                       type="text"
                       value={editFormData.departamento}
@@ -1338,22 +1334,22 @@ const Terminales: React.FC = () => {
                     />
                   </div>
                   <div className="pm-form-group">
-                    <label className="pm-form-label">Tipo de Vía</label>
+                    <label className="pm-form-label">{tr("Tipo de Vía")}</label>
                     <select
                       value={editFormData.tipo_via}
                       onChange={(e) => setEditFormData({ ...editFormData, tipo_via: e.target.value })}
                       className="pm-form-select"
                     >
-                      <option value="Marítimo">Marítimo</option>
-                      <option value="Fluvial">Fluvial</option>
-                      <option value="Lacustre">Lacustre</option>
+                      <option value="Marítimo">{tr("Marítimo")}</option>
+                      <option value="Fluvial">{tr("Fluvial")}</option>
+                      <option value="Lacustre">{tr("Lacustre")}</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="pm-form-row">
                   <div className="pm-form-group">
-                    <label className="pm-form-label">Número de Muelles</label>
+                    <label className="pm-form-label">{tr("Número de Muelles")}</label>
                     <input
                       type="number"
                       value={editFormData.num_muelles}
@@ -1369,21 +1365,21 @@ const Terminales: React.FC = () => {
                     />
                   </div>
                   <div className="pm-form-group">
-                    <label className="pm-form-label">Estado Operativo</label>
+                    <label className="pm-form-label">{tr("Estado Operativo")}</label>
                     <select
                       value={editFormData.estado}
                       onChange={(e) => setEditFormData({ ...editFormData, estado: e.target.value })}
                       className="pm-form-select"
                     >
-                      <option value="Operativo">Operativo</option>
-                      <option value="Activo">Activo</option>
-                      <option value="En Mantenimiento">En Mantenimiento</option>
+                      <option value="Operativo">{tr("Operativo")}</option>
+                      <option value="Activo">{tr("Activo")}</option>
+                      <option value="En Mantenimiento">{tr("En Mantenimiento")}</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="pm-form-group">
-                  <label className="pm-form-label">URL de Imagen del Terminal</label>
+                  <label className="pm-form-label">{tr("URL de Imagen del Terminal")}</label>
                   <div className="pm-input-icon-wrap">
                     <IonIcon icon={imageOutline} className="pm-input-left-icon" />
                     <input
@@ -1405,11 +1401,10 @@ const Terminales: React.FC = () => {
                   className="pm-btn-cancel"
                   onClick={() => setShowEditModal(false)}
                 >
-                  Cancelar
-                </button>
+                  {tr("Cancelar")} </button>
                 <button type="submit" className="pm-btn-submit">
                   <IonIcon icon={saveOutline} />
-                  <span>Guardar Cambios</span>
+                  <span>{tr("Guardar Cambios")}</span>
                 </button>
               </div>
             </form>
@@ -1431,7 +1426,7 @@ const Terminales: React.FC = () => {
                   <IonIcon icon={boatOutline} />
                 </div>
                 <div>
-                  <h3 className="pm-term-modal-title">Crear Nuevo Muelle</h3>
+                  <h3 className="pm-term-modal-title">{tr("Crear Nuevo Muelle")}</h3>
                   <p className="pm-term-modal-subtitle">
                     {selectedTerminal?.nombre} &bull; Vía {selectedTerminal?.tipo_via}
                   </p>
@@ -1449,7 +1444,7 @@ const Terminales: React.FC = () => {
             <form onSubmit={handleCreateMuelle}>
               <div className="pm-term-modal-body">
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Nombre / Denominación del Muelle</label>
+                  <label className="pm-form-label">{tr("Nombre / Denominación del Muelle")}</label>
                   <input
                     type="text"
                     value={muelleFormData.nombre}
@@ -1461,23 +1456,23 @@ const Terminales: React.FC = () => {
                 </div>
 
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Tipo de Estructura</label>
+                  <label className="pm-form-label">{tr("Tipo de Estructura")}</label>
                   <select
                     value={muelleFormData.tipo}
                     onChange={(e) => setMuelleFormData({ ...muelleFormData, tipo: e.target.value })}
                     className="pm-form-select"
                   >
-                    <option value="Marginal de Concreto Armado">Marginal de Concreto Armado</option>
-                    <option value="Espigón de Atraque Directo">Espigón de Atraque Directo</option>
-                    <option value="Flotante de Acero Estructural">Flotante de Acero Estructural</option>
-                    <option value="Pantalán Fijo con Rampa">Pantalán Fijo con Rampa</option>
-                    <option value="Duque de Alba / Plataforma">Duque de Alba / Plataforma</option>
+                    <option value="Marginal de Concreto Armado">{tr("Marginal de Concreto Armado")}</option>
+                    <option value="Espigón de Atraque Directo">{tr("Espigón de Atraque Directo")}</option>
+                    <option value="Flotante de Acero Estructural">{tr("Flotante de Acero Estructural")}</option>
+                    <option value="Pantalán Fijo con Rampa">{tr("Pantalán Fijo con Rampa")}</option>
+                    <option value="Duque de Alba / Plataforma">{tr("Duque de Alba / Plataforma")}</option>
                   </select>
                 </div>
 
                 <div className="pm-form-row">
                   <div className="pm-form-group">
-                    <label className="pm-form-label">Eslora Máxima (Longitud)</label>
+                    <label className="pm-form-label">{tr("Eslora Máxima (Longitud)")}</label>
                     <input
                       type="text"
                       value={muelleFormData.eslora}
@@ -1488,7 +1483,7 @@ const Terminales: React.FC = () => {
                     />
                   </div>
                   <div className="pm-form-group">
-                    <label className="pm-form-label">Calado Operativo (Profundidad)</label>
+                    <label className="pm-form-label">{tr("Calado Operativo (Profundidad)")}</label>
                     <input
                       type="text"
                       value={muelleFormData.calado}
@@ -1501,20 +1496,20 @@ const Terminales: React.FC = () => {
                 </div>
 
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Estado Operativo</label>
+                  <label className="pm-form-label">{tr("Estado Operativo")}</label>
                   <select
                     value={muelleFormData.estado}
                     onChange={(e) => setMuelleFormData({ ...muelleFormData, estado: e.target.value })}
                     className="pm-form-select"
                   >
-                    <option value="Disponible">Disponible</option>
-                    <option value="En Operación">En Operación</option>
-                    <option value="Mantenimiento">Mantenimiento</option>
+                    <option value="Disponible">{tr("Disponible")}</option>
+                    <option value="En Operación">{tr("En Operación")}</option>
+                    <option value="Mantenimiento">{tr("Mantenimiento")}</option>
                   </select>
                 </div>
 
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Operaciones / Carga Autorizada</label>
+                  <label className="pm-form-label">{tr("Operaciones / Carga Autorizada")}</label>
                   <input
                     type="text"
                     value={muelleFormData.tipoCarga}
@@ -1532,11 +1527,10 @@ const Terminales: React.FC = () => {
                   className="pm-btn-cancel"
                   onClick={() => setShowCreateMuelleModal(false)}
                 >
-                  Cancelar
-                </button>
+                  {tr("Cancelar")} </button>
                 <button type="submit" className="pm-btn-submit">
                   <IonIcon icon={saveOutline} />
-                  <span>Guardar Muelle</span>
+                  <span>{tr("Guardar Muelle")}</span>
                 </button>
               </div>
             </form>
@@ -1567,7 +1561,7 @@ const Terminales: React.FC = () => {
                   type="button"
                   className="pm-min-close-btn"
                   onClick={() => setShowMuelleDetailsModal(false)}
-                  title="Cerrar"
+                  title={tr("Cerrar")}
                 >
                   <IonIcon icon={closeOutline} />
                 </button>
@@ -1585,7 +1579,7 @@ const Terminales: React.FC = () => {
               {/* Especificaciones Claras y Descansadas a la Vista */}
               <div className="pm-min-specs-list">
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Estado Operativo</span>
+                  <span className="pm-min-spec-label">{tr("Estado Operativo")}</span>
                   <span
                     className={`pm-min-status-badge ${
                       selectedMuelleForDetails.muelle.estado === 'Disponible'
@@ -1599,28 +1593,28 @@ const Terminales: React.FC = () => {
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Eslora Máxima</span>
+                  <span className="pm-min-spec-label">{tr("Eslora Máxima")}</span>
                   <span className="pm-min-spec-val highlight">
                     {selectedMuelleForDetails.muelle.eslora || '200 m'}
                   </span>
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Calado Operativo</span>
+                  <span className="pm-min-spec-label">{tr("Calado Operativo")}</span>
                   <span className="pm-min-spec-val highlight">
                     {selectedMuelleForDetails.muelle.calado || '10.0 m'}
                   </span>
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Tipo de Estructura</span>
+                  <span className="pm-min-spec-label">{tr("Tipo de Estructura")}</span>
                   <span className="pm-min-spec-val">
                     {selectedMuelleForDetails.muelle.tipo || 'Marginal de Concreto Armado'}
                   </span>
                 </div>
 
                 <div className="pm-min-spec-row">
-                  <span className="pm-min-spec-label">Operaciones y Carga</span>
+                  <span className="pm-min-spec-label">{tr("Operaciones y Carga")}</span>
                   <span className="pm-min-spec-val">
                     {selectedMuelleForDetails.muelle.tipoCarga || 'Carga General, Graneles y Contenedores'}
                   </span>
@@ -1640,7 +1634,7 @@ const Terminales: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={createOutline} />
-                  <span>Editar</span>
+                  <span>{tr("Editar")}</span>
                 </button>
 
                 <button
@@ -1654,7 +1648,7 @@ const Terminales: React.FC = () => {
                   }}
                 >
                   <IonIcon icon={trashOutline} />
-                  <span>Eliminar</span>
+                  <span>{tr("Eliminar")}</span>
                 </button>
 
                 <button
@@ -1662,8 +1656,7 @@ const Terminales: React.FC = () => {
                   className="pm-min-btn-close"
                   onClick={() => setShowMuelleDetailsModal(false)}
                 >
-                  Cerrar
-                </button>
+                  {tr("Cerrar")} </button>
               </div>
             </div>
           )}
@@ -1682,8 +1675,8 @@ const Terminales: React.FC = () => {
               <div className="pm-modal-title-group">
                 <IonIcon icon={createOutline} className="pm-modal-header-icon" />
                 <div>
-                  <h3 className="pm-modal-title">Editar Muelle Portuario</h3>
-                  <p className="pm-modal-subtitle">Actualizar especificaciones técnicas en Neon PostgreSQL</p>
+                  <h3 className="pm-modal-title">{tr("Editar Muelle Portuario")}</h3>
+                  <p className="pm-modal-subtitle">{tr("Actualizar especificaciones técnicas en Neon PostgreSQL")}</p>
                 </div>
               </div>
               <button
@@ -1698,7 +1691,7 @@ const Terminales: React.FC = () => {
             <form onSubmit={handleUpdateMuelle} className="pm-modal-form">
               <div className="pm-form-body">
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Nombre del Muelle</label>
+                  <label className="pm-form-label">{tr("Nombre del Muelle")}</label>
                   <input
                     type="text"
                     value={editMuelleFormData.nombre}
@@ -1709,23 +1702,23 @@ const Terminales: React.FC = () => {
                 </div>
 
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Tipo de Estructura</label>
+                  <label className="pm-form-label">{tr("Tipo de Estructura")}</label>
                   <select
                     value={editMuelleFormData.tipo || editMuelleFormData.tipo_estructura}
                     onChange={(e) => setEditMuelleFormData({ ...editMuelleFormData, tipo: e.target.value, tipo_estructura: e.target.value })}
                     className="pm-form-select"
                   >
-                    <option value="Marginal de Concreto Armado">Marginal de Concreto Armado</option>
-                    <option value="Espigón de Atraque Directo">Espigón de Atraque Directo</option>
-                    <option value="Flotante de Acero Estructural">Flotante de Acero Estructural</option>
-                    <option value="Pantalán Fijo con Rampa">Pantalán Fijo con Rampa</option>
-                    <option value="Plataforma Fija de Pilotes">Plataforma Fija de Pilotes</option>
+                    <option value="Marginal de Concreto Armado">{tr("Marginal de Concreto Armado")}</option>
+                    <option value="Espigón de Atraque Directo">{tr("Espigón de Atraque Directo")}</option>
+                    <option value="Flotante de Acero Estructural">{tr("Flotante de Acero Estructural")}</option>
+                    <option value="Pantalán Fijo con Rampa">{tr("Pantalán Fijo con Rampa")}</option>
+                    <option value="Plataforma Fija de Pilotes">{tr("Plataforma Fija de Pilotes")}</option>
                   </select>
                 </div>
 
                 <div className="pm-form-grid-2">
                   <div className="pm-form-group">
-                    <label className="pm-form-label">Eslora Máxima</label>
+                    <label className="pm-form-label">{tr("Eslora Máxima")}</label>
                     <input
                       type="text"
                       value={editMuelleFormData.eslora}
@@ -1735,7 +1728,7 @@ const Terminales: React.FC = () => {
                     />
                   </div>
                   <div className="pm-form-group">
-                    <label className="pm-form-label">Calado Operativo</label>
+                    <label className="pm-form-label">{tr("Calado Operativo")}</label>
                     <input
                       type="text"
                       value={editMuelleFormData.calado}
@@ -1747,20 +1740,20 @@ const Terminales: React.FC = () => {
                 </div>
 
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Estado Operativo</label>
+                  <label className="pm-form-label">{tr("Estado Operativo")}</label>
                   <select
                     value={editMuelleFormData.estado}
                     onChange={(e) => setEditMuelleFormData({ ...editMuelleFormData, estado: e.target.value })}
                     className="pm-form-select"
                   >
-                    <option value="Disponible">Disponible</option>
-                    <option value="En Operación">En Operación</option>
-                    <option value="Mantenimiento">Mantenimiento</option>
+                    <option value="Disponible">{tr("Disponible")}</option>
+                    <option value="En Operación">{tr("En Operación")}</option>
+                    <option value="Mantenimiento">{tr("Mantenimiento")}</option>
                   </select>
                 </div>
 
                 <div className="pm-form-group">
-                  <label className="pm-form-label">Operaciones y Carga Autorizada</label>
+                  <label className="pm-form-label">{tr("Operaciones y Carga Autorizada")}</label>
                   <input
                     type="text"
                     value={editMuelleFormData.tipoCarga || editMuelleFormData.operaciones}
@@ -1777,11 +1770,10 @@ const Terminales: React.FC = () => {
                   className="pm-btn-cancel"
                   onClick={() => setShowEditMuelleModal(false)}
                 >
-                  Cancelar
-                </button>
+                  {tr("Cancelar")} </button>
                 <button type="submit" className="pm-btn-submit">
                   <IonIcon icon={saveOutline} />
-                  <span>Guardar Cambios</span>
+                  <span>{tr("Guardar Cambios")}</span>
                 </button>
               </div>
             </form>
@@ -1809,7 +1801,7 @@ const Terminales: React.FC = () => {
               }}
             >
               <IonIcon icon={eyeOutline} className="pm-popover-icon text-primary" />
-              <span>Ver Ficha Técnica</span>
+              <span>{tr("Ver Ficha Técnica")}</span>
             </button>
 
             <button
@@ -1822,7 +1814,7 @@ const Terminales: React.FC = () => {
               }}
             >
               <IonIcon icon={createOutline} className="pm-popover-icon" />
-              <span>Editar Muelle</span>
+              <span>{tr("Editar Muelle")}</span>
             </button>
 
             <button
@@ -1835,7 +1827,7 @@ const Terminales: React.FC = () => {
               }}
             >
               <IonIcon icon={trashOutline} className="pm-popover-icon text-danger" />
-              <span>Eliminar Muelle</span>
+              <span>{tr("Eliminar Muelle")}</span>
             </button>
           </div>
         </IonPopover>

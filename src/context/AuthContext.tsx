@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { API_BASE_URL, ENDPOINTS } from '../config/api';
+import { trMsg } from './LanguageContext';
 
 export type UserRole =
   | 'Administrador'
@@ -130,13 +131,14 @@ export const ENAPU_SIDEBAR_MENUS: Array<{ ruta: string; titulo: string; seccion:
   { ruta: '/servicios', titulo: 'Servicios y Tarifas', seccion: 'Configuración' },
   { ruta: '/tipo_carga', titulo: 'Tipos de Carga', seccion: 'Configuración' },
   { ruta: '/estado_operacion', titulo: 'Estados de Operación', seccion: 'Configuración' },
+  { ruta: '/configuracion', titulo: 'Tema e Idioma', seccion: 'Configuración' },
   { ruta: '/ia', titulo: 'NAPI (IA)', seccion: 'Inteligencia Artificial' },
 ];
 
 export const getDefaultMenusForRole = (rol: string): string[] => {
   const rolePerms = ROLE_PERMISSIONS[rol] || ROLE_PERMISSIONS['Operador'] || [];
   return ENAPU_SIDEBAR_MENUS.filter(
-    (m) => m.ruta === '/perfil' || rolePerms.includes(m.ruta)
+    (m) => m.ruta === '/perfil' || m.ruta === '/configuracion' || rolePerms.includes(m.ruta)
   ).map((m) => m.ruta);
 };
 
@@ -419,6 +421,10 @@ interface AuthContextType {
   homeRoute: string;
   getHomeRouteForUser: (u: AuthUser | null | undefined) => string;
   login: (username: string, password: string) => Promise<{ success: boolean; message: string; user?: AuthUser }>;
+  loginWithBiometricOffline: (
+    username: string,
+    fallback?: Partial<AuthUser> & { nombre?: string }
+  ) => Promise<{ success: boolean; message: string; user?: AuthUser }>;
   registerEmpresa: (input: RegisterEmpresaInput) => Promise<{ success: boolean; message: string; user?: AuthUser; empresa?: EmpresaRegistrada }>;
   registerPersona: (input: RegisterPersonaInput) => Promise<{ success: boolean; message: string; user?: AuthUser }>;
   logout: () => void;
@@ -466,6 +472,7 @@ const AuthContext = createContext<AuthContextType>({
   homeRoute: '/login',
   getHomeRouteForUser,
   login: async () => ({ success: false, message: '' }),
+  loginWithBiometricOffline: async () => ({ success: false, message: '' }),
   registerEmpresa: async () => ({ success: false, message: '' }),
   registerPersona: async () => ({ success: false, message: '' }),
   logout: () => {},
@@ -482,6 +489,105 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 const STORAGE_KEY = 'sigep_enapu_auth_user';
+const OFFLINE_AUTH_CACHE_KEY = 'sigep_enapu_offline_credentials_v1';
+const OFFLINE_PERMS_PREFIX = 'sigep_enapu_offline_perms_';
+const SAVED_ACCOUNT_STORAGE_KEY = 'enapu_saved_account';
+
+interface OfflineCredentialEntry {
+  nombre_usuario: string;
+  correo: string;
+  passDigest?: string;
+  user: AuthUser;
+  updatedAt: number;
+}
+
+const computeOfflinePassDigest = async (identifier: string, password: string): Promise<string> => {
+  const raw = `${identifier.trim().toLowerCase()}::${password}`;
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      return Array.from(new Uint8Array(buf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+  } catch {}
+  let h = 2166136261;
+  for (let i = 0; i < raw.length; i++) {
+    h ^= raw.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `fnv-${(h >>> 0).toString(16)}`;
+};
+
+const loadOfflineCredentials = (): OfflineCredentialEntry[] => {
+  try {
+    const raw = localStorage.getItem(OFFLINE_AUTH_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveOfflineCredential = async (authUser: AuthUser, plainPassword?: string) => {
+  try {
+    const uKey = String(authUser.nombre_usuario || '').trim().toLowerCase();
+    const eKey = String(authUser.correo || '').trim().toLowerCase();
+    if (!uKey && !eKey) return;
+
+    const list = loadOfflineCredentials();
+    const existingIdx = list.findIndex(
+      (item) =>
+        (uKey && item.nombre_usuario === uKey) ||
+        (eKey && item.correo === eKey) ||
+        (authUser.id_usuario && item.user?.id_usuario === authUser.id_usuario)
+    );
+
+    let nextDigest = existingIdx >= 0 ? list[existingIdx].passDigest : undefined;
+    if (plainPassword !== undefined && plainPassword.length > 0) {
+      nextDigest = await computeOfflinePassDigest(uKey || eKey, plainPassword);
+    }
+
+    const entry: OfflineCredentialEntry = {
+      nombre_usuario: uKey || eKey,
+      correo: eKey || uKey,
+      passDigest: nextDigest,
+      user: authUser,
+      updatedAt: Date.now(),
+    };
+
+    if (existingIdx >= 0) {
+      list[existingIdx] = entry;
+    } else {
+      list.unshift(entry);
+    }
+    localStorage.setItem(OFFLINE_AUTH_CACHE_KEY, JSON.stringify(list.slice(0, 15)));
+  } catch {
+    // Ignorar si excede cuota
+  }
+};
+
+const loadOfflinePerms = (idUsuario?: number): Record<string, boolean> => {
+  if (!idUsuario) return {};
+  try {
+    const raw = localStorage.getItem(`${OFFLINE_PERMS_PREFIX}${idUsuario}`);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const saveOfflinePerms = (idUsuario: number | undefined, map: Record<string, boolean>) => {
+  if (!idUsuario) return;
+  try {
+    localStorage.setItem(`${OFFLINE_PERMS_PREFIX}${idUsuario}`, JSON.stringify(map));
+  } catch {
+    // Ignorar
+  }
+};
 
 const isExternalRoleOrType = (u: Pick<AuthUser, 'tipo_cuenta' | 'rol'>): boolean =>
   u.tipo_cuenta === 'empresa' ||
@@ -517,7 +623,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [empresas, setEmpresas] = useState<EmpresaRegistrada[]>(DEFAULT_EMPRESAS);
 
-  const [userMenuPermisos, setUserMenuPermisos] = useState<Record<string, boolean>>({});
+  const [userMenuPermisos, setUserMenuPermisos] = useState<Record<string, boolean>>(() =>
+    loadOfflinePerms(user?.id_usuario)
+  );
 
   // Sincronizar empresas (Persona Jurídica) y cuentas reales desde Neon PostgreSQL
   useEffect(() => {
@@ -940,6 +1048,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } catch {
             // Ignorar
           }
+          void saveOfflineCredential(updated);
           return updated;
         });
       }
@@ -955,6 +1064,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
           });
           setUserMenuPermisos(map);
+          saveOfflinePerms(user.id_usuario, map);
         }
       }
     } catch {
@@ -969,6 +1079,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Sincronizar permisos dinámicos y foto de perfil actualizada desde Neon DB
       if (user.id_usuario) {
         if (!isExternalAccount(user)) {
+          const cachedPerms = loadOfflinePerms(user.id_usuario);
+          if (Object.keys(cachedPerms).length > 0) {
+            setUserMenuPermisos(cachedPerms);
+          }
           fetch(`${ENDPOINTS.MENU}/permisos/${user.id_usuario}`)
             .then((res) => res.json())
             .then((json) => {
@@ -980,6 +1094,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   }
                 });
                 setUserMenuPermisos(map);
+                saveOfflinePerms(user.id_usuario, map);
               }
             })
             .catch(() => {});
@@ -1067,7 +1182,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Cuentas externas usan sus permisos estrictos de rol
     if (isExternalAccount(user)) {
-      if (routePath === '/perfil') return true;
+      if (routePath === '/perfil' || routePath === '/configuracion') return true;
       return permissions.includes(routePath);
     }
 
@@ -1079,13 +1194,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if ((routePath === '/carrito' || routePath === '/pedidos') && userMenuPermisos['/tienda'] !== undefined) {
         return userMenuPermisos['/tienda'];
       }
+      if (routePath === '/configuracion') {
+        return true;
+      }
       if (userMenuPermisos[routePath] !== undefined) {
         return userMenuPermisos[routePath];
       }
     }
 
-    if (routePath === '/perfil') return true;
+    if (routePath === '/perfil' || routePath === '/configuracion') return true;
     return permissions.includes(routePath);
+  };
+
+  const applyLoggedInUser = (authData: AuthUser, offlineMode = false) => {
+    setUser(authData);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(authData));
+    } catch {}
+    if (!isExternalAccount(authData) && authData.id_usuario) {
+      const cachedPerms = loadOfflinePerms(authData.id_usuario);
+      if (Object.keys(cachedPerms).length > 0) {
+        setUserMenuPermisos(cachedPerms);
+      }
+    }
+    return {
+      success: true,
+      message: offlineMode
+        ? trMsg(
+            `Sin conexión · Bienvenido(a), ${authData.nombres_apellidos}`,
+            `Offline · Welcome, ${authData.nombres_apellidos}`
+          )
+        : trMsg(`Bienvenido(a), ${authData.nombres_apellidos}`, `Welcome, ${authData.nombres_apellidos}`),
+      user: authData,
+    };
   };
 
   const login = async (username: string, password: string): Promise<{ success: boolean; message: string; user?: AuthUser }> => {
@@ -1093,33 +1234,82 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const cleanPass = password.trim();
 
     if (!cleanUser || !cleanPass) {
-      return { success: false, message: 'Ingrese su usuario y contraseña' };
+      return { success: false, message: trMsg('Ingrese su usuario y contraseña', 'Please enter your username and password') };
     }
 
-    // 1. Intento de autenticación contra la API Backend (tabla persona + usuario)
+    // 1. Intento de autenticación contra la API Backend si hay red (con timeout para zonas sin señal)
     let backendErrorMsg: string | null = null;
-    try {
-      const response = await fetch(ENDPOINTS.LOGIN, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: cleanUser, password: cleanPass }),
-      });
+    let serverRejectedAuth = false;
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? window.setTimeout(() => controller.abort(), 5000) : null;
+      try {
+        const response = await fetch(ENDPOINTS.LOGIN, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: cleanUser, password: cleanPass }),
+          signal: controller?.signal,
+        });
 
-      const json = await response.json();
-      if (json.success && json.data) {
-        const authData = normalizeExternalAccountState(json.data as AuthUser);
-        setUser(authData);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(authData));
-        return { success: true, message: `Bienvenido(a), ${authData.nombres_apellidos}`, user: authData };
+        const json = await response.json().catch(() => ({}));
+        if (response.ok && json.success && json.data) {
+          const authData = normalizeExternalAccountState(json.data as AuthUser);
+          await saveOfflineCredential(authData, cleanPass);
+          return applyLoggedInUser(authData, false);
+        }
+        if (response.status >= 400 && response.status < 500) {
+          serverRejectedAuth = true;
+          backendErrorMsg = json?.message || null;
+        }
+      } catch {
+        // Sin conexión o servidor inalcanzable: usar validación offline en caché
+      } finally {
+        if (timer) window.clearTimeout(timer);
       }
-      if (json.message) {
-        backendErrorMsg = json.message;
-      }
-    } catch {
-      // Si el backend no está disponible, procedemos con validación local sincronizada
     }
 
-    // 2. Respaldo contra cuentas registradas localmente (Empresas y Personas/Armadores)
+    if (serverRejectedAuth) {
+      return {
+        success: false,
+        message: backendErrorMsg || trMsg('Usuario o contraseña incorrectos. Verifique sus credenciales.', 'Incorrect username or password. Please check your credentials.'),
+      };
+    }
+
+    // 2. Respaldo offline contra credenciales guardadas de sesiones previas (misma contraseña)
+    const offlineList = loadOfflineCredentials();
+    for (const entry of offlineList) {
+      const matchesUser = entry.nombre_usuario === cleanUser || entry.correo === cleanUser;
+      if (!matchesUser) continue;
+      const keyUsed = entry.nombre_usuario || cleanUser;
+      const candidateDigest = await computeOfflinePassDigest(keyUsed, cleanPass);
+      const emailDigest = await computeOfflinePassDigest(entry.correo || cleanUser, cleanPass);
+      if (entry.passDigest && (entry.passDigest === candidateDigest || entry.passDigest === emailDigest)) {
+        const authData = normalizeExternalAccountState(entry.user);
+        return applyLoggedInUser(authData, true);
+      }
+    }
+
+    // Respaldo adicional con cuenta recordada de acceso rápido (si aún no estaba en offlineList)
+    try {
+      const savedQuickRaw = localStorage.getItem(SAVED_ACCOUNT_STORAGE_KEY);
+      if (savedQuickRaw) {
+        const savedQuick = JSON.parse(savedQuickRaw);
+        const qUser = String(savedQuick?.username || '').trim().toLowerCase();
+        const qPass = String(savedQuick?.password || '');
+        if (qUser && qUser === cleanUser && qPass === cleanPass) {
+          const matchedCached = offlineList.find(
+            (e) => e.nombre_usuario === qUser || e.correo === qUser
+          );
+          if (matchedCached) {
+            const authData = normalizeExternalAccountState(matchedCached.user);
+            await saveOfflineCredential(authData, cleanPass);
+            return applyLoggedInUser(authData, true);
+          }
+        }
+      }
+    } catch {}
+
+    // 3. Respaldo contra cuentas registradas localmente (Empresas y Personas/Armadores)
     const foundRegistered = registeredUsers.find(
       (u) =>
         (u.nombre_usuario.toLowerCase() === cleanUser || u.correo.toLowerCase() === cleanUser) &&
@@ -1129,12 +1319,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (foundRegistered) {
       const { clave_hash: _ignored, ...rawAuth } = foundRegistered;
       const authData = normalizeExternalAccountState(rawAuth);
-      setUser(authData);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(authData));
-      return { success: true, message: `Bienvenido(a), ${authData.nombres_apellidos}`, user: authData };
+      await saveOfflineCredential(authData, cleanPass);
+      return applyLoggedInUser(authData, true);
     }
 
-    // 3. Respaldo local contra los usuarios demo de PostgreSQL
+    // 4. Respaldo local contra los usuarios demo de PostgreSQL
     const found = POSTGRES_DEMO_USERS.find(
       (u) =>
         (u.nombre_usuario.toLowerCase() === cleanUser || u.correo.toLowerCase() === cleanUser) &&
@@ -1165,14 +1354,84 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         telefono: (found as any).telefono,
         direccion_fiscal: (found as any).direccion_fiscal,
       });
-      setUser(authData);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(authData));
-      return { success: true, message: `Bienvenido(a), ${authData.nombres_apellidos}`, user: authData };
+      await saveOfflineCredential(authData, cleanPass);
+      return applyLoggedInUser(authData, true);
     }
 
     return {
       success: false,
-      message: backendErrorMsg || 'Usuario o contraseña incorrectos. Verifique sus credenciales.',
+      message:
+        backendErrorMsg ||
+        trMsg(
+          'Sin conexión: verifica que hayas ingresado al menos una vez con internet o revisa tu contraseña.',
+          'Offline: make sure you have signed in online at least once or check your password.'
+        ),
+    };
+  };
+
+  const loginWithBiometricOffline = async (
+    username: string,
+    fallback?: Partial<AuthUser> & { nombre?: string }
+  ): Promise<{ success: boolean; message: string; user?: AuthUser }> => {
+    const cleanUser = username.trim().toLowerCase();
+    const offlineList = loadOfflineCredentials();
+    const matched = offlineList.find(
+      (e) => e.nombre_usuario === cleanUser || e.correo === cleanUser
+    );
+    if (matched) {
+      return applyLoggedInUser(normalizeExternalAccountState(matched.user), true);
+    }
+
+    const demoMatch = POSTGRES_DEMO_USERS.find(
+      (u) => u.nombre_usuario.toLowerCase() === cleanUser || u.correo.toLowerCase() === cleanUser
+    );
+    if (demoMatch) {
+      const authData = normalizeExternalAccountState({
+        id_usuario: demoMatch.id_usuario,
+        id_persona: (demoMatch as any).id_persona,
+        nombres_apellidos: demoMatch.nombres_apellidos,
+        nombre_usuario: demoMatch.nombre_usuario,
+        correo: demoMatch.correo,
+        rol: demoMatch.rol,
+        estado: demoMatch.estado,
+        activado_por_enapu: (demoMatch as any).activado_por_enapu,
+        terminal_nombre: demoMatch.terminal_nombre,
+        foto_url: (demoMatch as any).foto_url || undefined,
+        tipo_cuenta: (demoMatch as any).tipo_cuenta || 'interno',
+      });
+      return applyLoggedInUser(authData, true);
+    }
+
+    const regMatch = registeredUsers.find(
+      (u) => u.nombre_usuario.toLowerCase() === cleanUser || u.correo.toLowerCase() === cleanUser
+    );
+    if (regMatch) {
+      const { clave_hash: _ignored, ...rawAuth } = regMatch;
+      return applyLoggedInUser(normalizeExternalAccountState(rawAuth), true);
+    }
+
+    if (fallback && (fallback.nombres_apellidos || fallback.nombre || cleanUser)) {
+      const builtUser: AuthUser = normalizeExternalAccountState({
+        id_usuario: Number(fallback.id_usuario || 1),
+        nombres_apellidos: fallback.nombres_apellidos || fallback.nombre || cleanUser,
+        nombre_usuario: cleanUser,
+        correo: fallback.correo || (cleanUser.includes('@') ? cleanUser : `${cleanUser}@enapu.gob.pe`),
+        rol: fallback.rol || 'Operador Portuario',
+        estado: 'Activo',
+        terminal_nombre: fallback.terminal_nombre,
+        terminales_nombres: fallback.terminales_nombres,
+        foto_url: fallback.foto_url,
+        tipo_cuenta: fallback.tipo_cuenta || 'interno',
+      });
+      return applyLoggedInUser(builtUser, true);
+    }
+
+    return {
+      success: false,
+      message: trMsg(
+        'No se encontró sesión guardada en este dispositivo para acceder sin conexión.',
+        'No saved session found on this device for offline access.'
+      ),
     };
   };
 
@@ -1197,10 +1456,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const cleanPass = input.password.trim();
 
     if (!input.razon_social.trim() || !cleanRuc || !input.representante_legal.trim() || !cleanEmail || !cleanUser || !cleanPass) {
-      return { success: false, message: 'Completa todos los campos obligatorios de la empresa.' };
+      return {
+        success: false,
+        message: trMsg('Completa todos los campos obligatorios de la empresa.', 'Complete all required company fields.'),
+      };
     }
     if (!/^\d{11}$/.test(cleanRuc)) {
-      return { success: false, message: 'El RUC de la empresa debe tener exactamente 11 dígitos.' };
+      return {
+        success: false,
+        message: trMsg('El RUC de la empresa debe tener exactamente 11 dígitos.', 'Company Tax ID (RUC) must be exactly 11 digits.'),
+      };
     }
 
     // 1. Registrar directamente en Neon PostgreSQL (tablas persona + usuario + cliente)
@@ -1229,7 +1494,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!response.ok || !json.success || !json.data) {
         return {
           success: false,
-          message: json.message || 'No se pudo registrar la empresa en la base de datos.',
+          message: json.message || trMsg('No se pudo registrar la empresa en la base de datos.', 'Could not register company in database.'),
         };
       }
 
@@ -1254,7 +1519,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       return {
         success: true,
-        message: json.message || `Empresa "${nuevaEmpresa.razon_social}" registrada en Neon DB.`,
+        message:
+          json.message ||
+          trMsg(`Empresa "${nuevaEmpresa.razon_social}" registrada en Neon DB.`, `Company "${nuevaEmpresa.razon_social}" registered in Neon DB.`),
         user: authData,
         empresa: nuevaEmpresa,
       };
@@ -1263,10 +1530,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     if (isDuplicateAccount(cleanUser, cleanEmail)) {
-      return { success: false, message: 'El usuario o correo corporativo ya se encuentra registrado.' };
+      return {
+        success: false,
+        message: trMsg('El usuario o correo corporativo ya se encuentra registrado.', 'Username or corporate email is already registered.'),
+      };
     }
     if (empresas.some((e) => e.ruc === cleanRuc)) {
-      return { success: false, message: `Ya existe una empresa registrada con el RUC ${cleanRuc}.` };
+      return {
+        success: false,
+        message: trMsg(`Ya existe una empresa registrada con el RUC ${cleanRuc}.`, `A company with Tax ID ${cleanRuc} is already registered.`),
+      };
     }
 
     const empresaId = `emp-${Date.now()}`;
@@ -1316,7 +1589,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return {
       success: true,
-      message: `Empresa "${nuevaEmpresa.razon_social}" registrada localmente (sin conexión al servidor).`,
+      message: trMsg(
+        `Empresa "${nuevaEmpresa.razon_social}" registrada localmente (sin conexión al servidor).`,
+        `Company "${nuevaEmpresa.razon_social}" registered locally (offline).`
+      ),
       user: authData,
       empresa: nuevaEmpresa,
     };
@@ -1330,7 +1606,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const cleanPass = input.password.trim();
 
     if (!input.nombres_apellidos.trim() || !input.dni.trim() || !cleanEmail || !cleanUser || !cleanPass) {
-      return { success: false, message: 'Completa todos los campos personales obligatorios.' };
+      return {
+        success: false,
+        message: trMsg('Completa todos los campos personales obligatorios.', 'Complete all required personal fields.'),
+      };
     }
 
     // 1. Registrar directamente en Neon PostgreSQL (tablas persona + usuario)
@@ -1356,7 +1635,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!response.ok || !json.success || !json.data) {
         return {
           success: false,
-          message: json.message || 'No se pudo registrar la cuenta en la base de datos.',
+          message: json.message || trMsg('No se pudo registrar la cuenta en la base de datos.', 'Could not register account in database.'),
         };
       }
 
@@ -1366,7 +1645,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       return {
         success: true,
-        message: json.message || `Cuenta de Flota "${authData.nombres_apellidos}" registrada en Neon DB.`,
+        message:
+          json.message ||
+          trMsg(`Cuenta de Flota "${authData.nombres_apellidos}" registrada en Neon DB.`, `Fleet account "${authData.nombres_apellidos}" registered in Neon DB.`),
         user: authData,
       };
     } catch {
@@ -1374,7 +1655,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     if (isDuplicateAccount(cleanUser, cleanEmail)) {
-      return { success: false, message: 'El usuario o correo ya se encuentra registrado.' };
+      return {
+        success: false,
+        message: trMsg('El usuario o correo ya se encuentra registrado.', 'Username or email is already registered.'),
+      };
     }
 
     const newStoredUser: StoredRegisteredUser = {
@@ -1403,7 +1687,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return {
       success: true,
-      message: `Cuenta de Flota "${authData.nombres_apellidos}" creada localmente (sin conexión al servidor).`,
+      message: trMsg(
+        `Cuenta de Flota "${authData.nombres_apellidos}" creada localmente (sin conexión al servidor).`,
+        `Fleet account "${authData.nombres_apellidos}" created locally (offline).`
+      ),
       user: authData,
     };
   };
@@ -1423,6 +1710,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         homeRoute,
         getHomeRouteForUser,
         login,
+        loginWithBiometricOffline,
         registerEmpresa,
         registerPersona,
         logout,

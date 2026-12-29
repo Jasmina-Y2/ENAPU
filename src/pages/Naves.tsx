@@ -31,6 +31,7 @@ import { useAuth } from '../context/AuthContext';
 import { FleetDocumentMeta, NaveItem, useFleet } from '../context/FleetContext';
 import { saveFleetFileData } from '../utils/docStorage';
 import './Naves.css';
+import { useLanguage } from '../context/LanguageContext';
 
 const FLEET_FALLBACK_IMAGES: Record<string, string> = {
   portacontenedores: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=800&q=80',
@@ -50,6 +51,7 @@ const resolveNaveImage = (tipo: string, customUrl?: string): string => {
 };
 
 const Naves: React.FC = () => {
+  const { tr } = useLanguage();
   const { user, empresas } = useAuth();
   const { naves, solicitudes, registrarNaveOFlota, actualizarNave, eliminarNave } = useFleet();
 
@@ -105,11 +107,11 @@ const Naves: React.FC = () => {
   const handleCreateNave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.nombre.trim() || !formData.imo.trim()) {
-      notificar('Por favor ingrese el nombre del buque y su matrícula/IMO');
+      notificar(tr("Por favor ingrese el nombre del buque y su matrícula/IMO"));
       return;
     }
     if (destinoFlota === 'empresa' && !formData.empresa_id) {
-      notificar('Seleccione la empresa a la que pertenece la nueva flota');
+      notificar(tr("Seleccione la empresa a la que pertenece la nueva flota"));
       return;
     }
 
@@ -196,7 +198,7 @@ const Naves: React.FC = () => {
     await eliminarNave(id);
     setShowDetailModal(false);
     setShowEditModal(false);
-    notificar('Nave eliminada del padrón marítimo');
+    notificar(tr("Nave eliminada del padrón marítimo"));
   };
 
   const isEmpresaUser = user?.tipo_cuenta === 'empresa' || user?.rol === 'Empresa';
@@ -232,7 +234,7 @@ const Naves: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Control de Naves y Flotas</IonTitle>
+          <IonTitle>{tr("Control de Naves y Flotas")}</IonTitle>
         </IonToolbar>
       </IonHeader>
 
@@ -244,14 +246,12 @@ const Naves: React.FC = () => {
               className="naves-primary-btn"
               onClick={() => setShowCreateModal(true)}
             >
-              + Nueva Flota / Nave
-            </button>
+              {tr("+ Nueva Flota / Nave")} </button>
           </div>
 
           {visibleNaves.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
-              No hay naves registradas todavía.
-            </div>
+              {tr("No hay naves registradas todavía.")} </div>
           ) : (
             <div className="naves-grid">
               {visibleNaves.map((n) => {
@@ -262,7 +262,7 @@ const Naves: React.FC = () => {
                   className="nave-card"
                   key={n.id}
                   onClick={() => abrirDetalle(n)}
-                  title="Toca para ver ficha técnica"
+                  title={tr("Toca para ver ficha técnica")}
                 >
                   <div className="nave-card-photo-wrap">
                     <img
@@ -297,17 +297,17 @@ const Naves: React.FC = () => {
 
                   <div className="nave-card-body">
                     <div className="nave-card-field">
-                      <span className="nave-field-label">Tipo</span>
+                      <span className="nave-field-label">{tr("Tipo")}</span>
                       <span className="nave-field-value">{n.tipo}</span>
                     </div>
 
                     <div className="nave-card-field">
-                      <span className="nave-field-label">Bandera</span>
+                      <span className="nave-field-label">{tr("Bandera")}</span>
                       <span className="nave-field-value">{n.bandera}</span>
                     </div>
 
                     <div className="nave-card-field">
-                      <span className="nave-field-label">Capacidad</span>
+                      <span className="nave-field-label">{tr("Capacidad")}</span>
                       <span className="nave-field-value highlight">{n.trb}</span>
                     </div>
 
@@ -332,8 +332,7 @@ const Naves: React.FC = () => {
                         abrirEditar(n);
                       }}
                     >
-                      Editar
-                    </button>
+                      {tr("Editar")} </button>
                     <button
                       type="button"
                       className="nave-btn-subtle danger"
@@ -342,8 +341,7 @@ const Naves: React.FC = () => {
                         handleDeleteNave(n.id);
                       }}
                     >
-                      Eliminar
-                    </button>
+                      {tr("Eliminar")} </button>
                   </div>
                 </div>
                 );
@@ -392,19 +390,19 @@ const Naves: React.FC = () => {
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '20px' }}>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Matrícula IMO</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Matrícula IMO")}</div>
                     <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>{selectedNave.imo}</div>
                   </div>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Bandera</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Bandera")}</div>
                     <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0c66e4' }}>{selectedNave.bandera}</div>
                   </div>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Tipo</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Tipo")}</div>
                     <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>{selectedNave.tipo}</div>
                   </div>
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px 16px' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>Capacidad</div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>{tr("Capacidad")}</div>
                     <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>{selectedNave.trb}</div>
                   </div>
                 </div>
@@ -423,14 +421,11 @@ const Naves: React.FC = () => {
 
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                   <IonButton fill="outline" color="danger" onClick={() => handleDeleteNave(selectedNave.id)} style={{ '--border-radius': '8px' }}>
-                    <IonIcon slot="start" icon={trashOutline} /> Eliminar
-                  </IonButton>
+                    <IonIcon slot="start" icon={trashOutline} /> {tr("Eliminar")} </IonButton>
                   <IonButton fill="outline" color="primary" onClick={() => abrirEditar(selectedNave)} style={{ '--border-radius': '8px' }}>
-                    <IonIcon slot="start" icon={createOutline} /> Editar
-                  </IonButton>
+                    <IonIcon slot="start" icon={createOutline} /> {tr("Editar")} </IonButton>
                   <IonButton color="primary" style={{ '--border-radius': '8px' }} onClick={() => setShowDetailModal(false)}>
-                    Cerrar
-                  </IonButton>
+                    {tr("Cerrar")} </IonButton>
                 </div>
               </div>
             )}
@@ -444,7 +439,7 @@ const Naves: React.FC = () => {
         >
           <IonHeader>
             <IonToolbar>
-              <IonTitle>Nueva Flota / Nave</IonTitle>
+              <IonTitle>{tr("Nueva Flota / Nave")}</IonTitle>
               <IonButtons slot="end">
                 <IonButton color="medium" onClick={() => setShowCreateModal(false)}>
                   <IonIcon icon={closeOutline} style={{ fontSize: '24px' }} />
@@ -458,8 +453,7 @@ const Naves: React.FC = () => {
               {!isEmpresaUser && (
                 <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px' }}>
                   <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '10px' }}>
-                    Tipo de Registro
-                  </div>
+                    {tr("Tipo de Registro")} </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                     <button
                       type="button"
@@ -475,8 +469,7 @@ const Naves: React.FC = () => {
                         cursor: 'pointer',
                       }}
                     >
-                      Nave Propia (Directa)
-                    </button>
+                      {tr("Nave Propia (Directa)")} </button>
                     <button
                       type="button"
                       onClick={() => setDestinoFlota('empresa')}
@@ -491,16 +484,14 @@ const Naves: React.FC = () => {
                         cursor: 'pointer',
                       }}
                     >
-                      Nueva Flota para Empresa
-                    </button>
+                      {tr("Nueva Flota para Empresa")} </button>
                   </div>
 
                   {destinoFlota === 'empresa' && (
                     <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                       <div>
                         <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                          Empresa Destino *
-                        </label>
+                          {tr("Empresa Destino *")} </label>
                         <select
                           value={formData.empresa_id}
                           onChange={(e) => setFormData({ ...formData, empresa_id: e.target.value })}
@@ -523,8 +514,7 @@ const Naves: React.FC = () => {
                       </div>
                       <div>
                         <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                          Mensaje para la Empresa (opcional)
-                        </label>
+                          {tr("Mensaje para la Empresa (opcional)")} </label>
                         <input
                           type="text"
                           value={formData.mensaje}
@@ -551,14 +541,13 @@ const Naves: React.FC = () => {
               <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.78rem', fontWeight: 800, color: '#0c66e4', textTransform: 'uppercase' }}>
                   <IonIcon icon={boatOutline} style={{ fontSize: '16px' }} />
-                  <span>Datos de la Flota y Embarcación</span>
+                  <span>{tr("Datos de la Flota y Embarcación")}</span>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                      Nombre de la Flota
-                    </label>
+                      {tr("Nombre de la Flota")} </label>
                     <input
                       type="text"
                       value={formData.flota_nombre}
@@ -579,8 +568,7 @@ const Naves: React.FC = () => {
 
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                      Nombre del Buque / Nave *
-                    </label>
+                      {tr("Nombre del Buque / Nave *")} </label>
                     <input
                       type="text"
                       value={formData.nombre}
@@ -604,8 +592,7 @@ const Naves: React.FC = () => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                      Matrícula / IMO *
-                    </label>
+                      {tr("Matrícula / IMO *")} </label>
                     <input
                       type="text"
                       value={formData.imo}
@@ -627,8 +614,7 @@ const Naves: React.FC = () => {
 
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                      Bandera *
-                    </label>
+                      {tr("Bandera *")} </label>
                     <input
                       type="text"
                       value={formData.bandera}
@@ -652,8 +638,7 @@ const Naves: React.FC = () => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                      Tipo de Embarcación
-                    </label>
+                      {tr("Tipo de Embarcación")} </label>
                     <select
                       value={formData.tipo}
                       onChange={(e) => setFormData({ ...formData, tipo: e.target.value })}
@@ -667,19 +652,18 @@ const Naves: React.FC = () => {
                         background: '#ffffff',
                       }}
                     >
-                      <option value="Portacontenedores">Portacontenedores</option>
-                      <option value="Granelero">Granelero</option>
-                      <option value="Barcaza Fluvial">Barcaza Fluvial</option>
-                      <option value="Pesquero / Embarcación Propia">Pesquero / Embarcación Propia</option>
-                      <option value="Petrolero">Petrolero</option>
-                      <option value="Remolcador">Remolcador</option>
+                      <option value="Portacontenedores">{tr("Portacontenedores")}</option>
+                      <option value="Granelero">{tr("Granelero")}</option>
+                      <option value="Barcaza Fluvial">{tr("Barcaza Fluvial")}</option>
+                      <option value="Pesquero / Embarcación Propia">{tr("Pesquero / Embarcación Propia")}</option>
+                      <option value="Petrolero">{tr("Petrolero")}</option>
+                      <option value="Remolcador">{tr("Remolcador")}</option>
                     </select>
                   </div>
 
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'block', marginBottom: '5px' }}>
-                      Capacidad (TRB) *
-                    </label>
+                      {tr("Capacidad (TRB) *")} </label>
                     <input
                       type="text"
                       value={formData.trb}
@@ -705,7 +689,7 @@ const Naves: React.FC = () => {
               <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.78rem', fontWeight: 800, color: '#0c66e4', textTransform: 'uppercase' }}>
                   <IonIcon icon={documentTextOutline} style={{ fontSize: '16px' }} />
-                  <span>Foto del Barco y Documentos Oficiales</span>
+                  <span>{tr("Foto del Barco y Documentos Oficiales")}</span>
                 </div>
 
                 <input
@@ -758,15 +742,13 @@ const Naves: React.FC = () => {
                           htmlFor="naves-new-photo-input"
                           style={{ fontSize: '0.76rem', fontWeight: 700, color: '#0c66e4', cursor: 'pointer' }}
                         >
-                          Cambiar foto
-                        </label>
+                          {tr("Cambiar foto")} </label>
                         <button
                           type="button"
                           onClick={() => setFleetImg('')}
                           style={{ background: 'none', border: 'none', color: '#dc2626', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
                         >
-                          Quitar
-                        </button>
+                          {tr("Quitar")} </button>
                       </div>
                     </div>
                   ) : (
@@ -787,7 +769,7 @@ const Naves: React.FC = () => {
                       }}
                     >
                       <IonIcon icon={imageOutline} style={{ fontSize: '24px', color: '#0c66e4' }} />
-                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0c66e4' }}>Subir Foto del Barco</span>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0c66e4' }}>{tr("Subir Foto del Barco")}</span>
                       <span style={{ fontSize: '0.72rem', color: '#64748b' }}>JPG, PNG o WebP</span>
                     </label>
                   )}
@@ -800,7 +782,7 @@ const Naves: React.FC = () => {
                           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', wordBreak: 'break-word' }}>
                             {fleetDoc.meta.nombreArchivo}
                           </div>
-                          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>PDF adjuntado</div>
+                          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{tr("PDF adjuntado")}</div>
                         </div>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -808,15 +790,13 @@ const Naves: React.FC = () => {
                           htmlFor="naves-new-pdf-input"
                           style={{ fontSize: '0.76rem', fontWeight: 700, color: '#0c66e4', cursor: 'pointer' }}
                         >
-                          Cambiar PDF
-                        </label>
+                          {tr("Cambiar PDF")} </label>
                         <button
                           type="button"
                           onClick={() => setFleetDoc(null)}
                           style={{ background: 'none', border: 'none', color: '#dc2626', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
                         >
-                          Quitar
-                        </button>
+                          {tr("Quitar")} </button>
                       </div>
                     </div>
                   ) : (
@@ -837,8 +817,8 @@ const Naves: React.FC = () => {
                       }}
                     >
                       <IonIcon icon={cloudUploadOutline} style={{ fontSize: '24px', color: '#475569' }} />
-                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>Subir PDF Oficial</span>
-                      <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Matrícula o Certificado</span>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>{tr("Subir PDF Oficial")}</span>
+                      <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{tr("Matrícula o Certificado")}</span>
                     </label>
                   )}
                 </div>
@@ -859,8 +839,7 @@ const Naves: React.FC = () => {
                     cursor: 'pointer',
                   }}
                 >
-                  Cancelar
-                </button>
+                  {tr("Cancelar")} </button>
                 <button
                   type="submit"
                   style={{
@@ -903,8 +882,8 @@ const Naves: React.FC = () => {
                   <IonIcon icon={createOutline} />
                 </div>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>Editar Nave</h2>
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Actualización de ID #{editFormData.id}</span>
+                  <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>{tr("Editar Nave")}</h2>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>{tr("Actualización de ID #")}{editFormData.id}</span>
                 </div>
               </div>
               <IonButton fill="clear" color="medium" onClick={() => setShowEditModal(false)}>
@@ -915,7 +894,7 @@ const Naves: React.FC = () => {
             <form onSubmit={handleUpdateNave}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Nombre</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Nombre")}</label>
                   <IonInput
                     value={editFormData.nombre}
                     onIonInput={(e) => setEditFormData({ ...editFormData, nombre: e.detail.value! })}
@@ -936,7 +915,7 @@ const Naves: React.FC = () => {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Bandera</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Bandera")}</label>
                     <IonInput
                       value={editFormData.bandera}
                       onIonInput={(e) => setEditFormData({ ...editFormData, bandera: e.detail.value! })}
@@ -948,22 +927,22 @@ const Naves: React.FC = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Tipo</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Tipo")}</label>
                     <IonSelect
                       value={editFormData.tipo}
                       onIonChange={(e) => setEditFormData({ ...editFormData, tipo: e.detail.value })}
                       style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                     >
-                      <IonSelectOption value="Portacontenedores">Portacontenedores</IonSelectOption>
-                      <IonSelectOption value="Granelero">Granelero</IonSelectOption>
-                      <IonSelectOption value="Barcaza Fluvial">Barcaza Fluvial</IonSelectOption>
-                      <IonSelectOption value="Pesquero / Embarcación Propia">Pesquero / Embarcación Propia</IonSelectOption>
-                      <IonSelectOption value="Petrolero">Petrolero</IonSelectOption>
+                      <IonSelectOption value="Portacontenedores">{tr("Portacontenedores")}</IonSelectOption>
+                      <IonSelectOption value="Granelero">{tr("Granelero")}</IonSelectOption>
+                      <IonSelectOption value="Barcaza Fluvial">{tr("Barcaza Fluvial")}</IonSelectOption>
+                      <IonSelectOption value="Pesquero / Embarcación Propia">{tr("Pesquero / Embarcación Propia")}</IonSelectOption>
+                      <IonSelectOption value="Petrolero">{tr("Petrolero")}</IonSelectOption>
                     </IonSelect>
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Capacidad</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Capacidad")}</label>
                     <IonInput
                       value={editFormData.trb}
                       onIonInput={(e) => setEditFormData({ ...editFormData, trb: e.detail.value! })}
@@ -974,21 +953,21 @@ const Naves: React.FC = () => {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Estado</label>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Estado")}</label>
                   <IonSelect
                     value={editFormData.estado}
                     onIonChange={(e) => setEditFormData({ ...editFormData, estado: e.detail.value })}
                     style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', background: '#ffffff' }}
                   >
-                    <IonSelectOption value="Operativo">Operativo</IonSelectOption>
-                    <IonSelectOption value="Mantenimiento">Mantenimiento</IonSelectOption>
-                    <IonSelectOption value="Pendiente de Aprobación">Pendiente de Aprobación</IonSelectOption>
+                    <IonSelectOption value="Operativo">{tr("Operativo")}</IonSelectOption>
+                    <IonSelectOption value="Mantenimiento">{tr("Mantenimiento")}</IonSelectOption>
+                    <IonSelectOption value="Pendiente de Aprobación">{tr("Pendiente de Aprobación")}</IonSelectOption>
                   </IonSelect>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Foto de la Nave (opcional)</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Foto de la Nave (opcional)")}</label>
                     <input
                       type="file"
                       accept="image/*"
@@ -1003,7 +982,7 @@ const Naves: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>Documento PDF de Respaldo</label>
+                    <label style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '6px' }}>{tr("Documento PDF de Respaldo")}</label>
                     <input
                       type="file"
                       accept=".pdf,application/pdf,image/*"
@@ -1030,11 +1009,9 @@ const Naves: React.FC = () => {
 
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '16px' }}>
                   <IonButton fill="outline" color="medium" onClick={() => setShowEditModal(false)} style={{ '--border-radius': '8px' }}>
-                    Cancelar
-                  </IonButton>
+                    {tr("Cancelar")} </IonButton>
                   <IonButton type="submit" color="primary" style={{ '--border-radius': '8px', fontWeight: 600 }}>
-                    <IonIcon slot="start" icon={saveOutline} /> Guardar Cambios
-                  </IonButton>
+                    <IonIcon slot="start" icon={saveOutline} /> {tr("Guardar Cambios")} </IonButton>
                 </div>
               </div>
             </form>

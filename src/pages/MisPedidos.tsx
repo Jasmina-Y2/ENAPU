@@ -24,10 +24,12 @@ import {
 } from 'ionicons/icons';
 import { useNavigate } from 'react-router-dom';
 import { Pedido, useCart } from '../context/CartContext';
+import { useLanguage } from '../context/LanguageContext';
 import './Ecommerce.css';
 
 const MisPedidos: React.FC = () => {
   const navigate = useNavigate();
+  const { t, tr } = useLanguage();
   const { pedidos, marcarPedidoPagado } = useCart();
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -77,7 +79,7 @@ const MisPedidos: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>Mis Pedidos</IonTitle>
+          <IonTitle>{t('Mis Pedidos', 'My Orders')}</IonTitle>
           <IonButtons slot="end">
             <button
               type="button"
@@ -85,7 +87,7 @@ const MisPedidos: React.FC = () => {
               onClick={() => navigate('/tienda')}
             >
               <IonIcon icon={storefrontOutline} />
-              <span>Catálogo</span>
+              <span>{tr("Catálogo")}</span>
             </button>
           </IonButtons>
         </IonToolbar>
@@ -95,10 +97,9 @@ const MisPedidos: React.FC = () => {
         <div className="ecom-container">
           <div className="ecom-hero">
             <div>
-              <h1 className="ecom-hero-title">Historial de Pedidos E-Commerce</h1>
+              <h1 className="ecom-hero-title">{tr("Historial de Pedidos E-Commerce")}</h1>
               <p className="ecom-hero-sub">
-                Consulta tus órdenes generadas, comprobantes vinculados a Facturación y valida pagos pendientes de Yape.
-              </p>
+                {tr("Consulta tus órdenes generadas, comprobantes vinculados a Facturación y valida pagos pendientes de Yape.")} </p>
             </div>
             <div className="ecom-hero-actions">
               <button
@@ -107,7 +108,7 @@ const MisPedidos: React.FC = () => {
                 onClick={() => navigate('/facturas')}
               >
                 <IonIcon icon={receiptOutline} />
-                <span>Ver Facturación</span>
+                <span>{tr("Ver Facturación")}</span>
               </button>
             </div>
           </div>
@@ -118,7 +119,7 @@ const MisPedidos: React.FC = () => {
                 <IonIcon icon={bagCheckOutline} />
               </div>
               <div>
-                <span className="ecom-kpi-label">Total de Pedidos</span>
+                <span className="ecom-kpi-label">{tr("Total de Pedidos")}</span>
                 <span className="ecom-kpi-value">{pedidos.length}</span>
               </div>
             </div>
@@ -127,7 +128,7 @@ const MisPedidos: React.FC = () => {
                 <IonIcon icon={checkmarkCircleOutline} />
               </div>
               <div>
-                <span className="ecom-kpi-label">Pagados / Facturados</span>
+                <span className="ecom-kpi-label">{tr("Pagados / Facturados")}</span>
                 <span className="ecom-kpi-value">{pagadosCount}</span>
               </div>
             </div>
@@ -136,7 +137,7 @@ const MisPedidos: React.FC = () => {
                 <IonIcon icon={timeOutline} />
               </div>
               <div>
-                <span className="ecom-kpi-label">Pendientes Yape</span>
+                <span className="ecom-kpi-label">{tr("Pendientes Yape")}</span>
                 <span className="ecom-kpi-value">{pendientesYapeCount}</span>
               </div>
             </div>
@@ -146,7 +147,7 @@ const MisPedidos: React.FC = () => {
             <IonSearchbar
               className="ecom-searchbar"
               style={{ marginBottom: 0 }}
-              placeholder="Buscar por orden, factura, cliente o método de pago..."
+              placeholder={tr("Buscar por orden, factura, cliente o método de pago...")}
               value={searchTerm}
               onIonInput={(e) => setSearchTerm(e.detail.value || '')}
             />
@@ -154,18 +155,16 @@ const MisPedidos: React.FC = () => {
 
           {filteredPedidos.length === 0 ? (
             <div className="ecom-empty-box">
-              <h3 style={{ color: '#0f172a', margin: '0 0 6px 0' }}>Aún no hay pedidos registrados</h3>
+              <h3 style={{ color: '#0f172a', margin: '0 0 6px 0' }}>{tr("Aún no hay pedidos registrados")}</h3>
               <p style={{ margin: '0 0 16px 0', fontSize: '0.9rem' }}>
-                Agrega servicios desde el catálogo y confirma una orden para verla aquí.
-              </p>
+                {tr("Agrega servicios desde el catálogo y confirma una orden para verla aquí.")} </p>
               <button
                 type="button"
                 className="ecom-primary-btn"
                 style={{ width: 'auto', padding: '0 20px' }}
                 onClick={() => navigate('/tienda')}
               >
-                Explorar Catálogo
-              </button>
+                {tr("Explorar Catálogo")} </button>
             </div>
           ) : (
             <div className="ecom-orders-list">
@@ -182,14 +181,13 @@ const MisPedidos: React.FC = () => {
                       {pedido.cliente} &bull; Comprobante: <strong>{pedido.numeroFactura}</strong> &bull; {pedido.fecha}
                     </div>
                     <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>
-                      Método: {pedido.metodoPago}
-                      {pedido.referenciaPago ? ` (Ref: ${pedido.referenciaPago})` : ''} &bull; {pedido.items.length} servicio(s)
-                    </div>
+                      {tr("Método:")} {pedido.metodoPago}
+                      {pedido.referenciaPago ? ` (Ref: ${pedido.referenciaPago})` : ''} &bull; {pedido.items.length} {tr("servicio(s)")} </div>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <div style={{ textAlign: 'right' }}>
-                      <span style={{ fontSize: '0.72rem', color: '#64748b', display: 'block' }}>Total</span>
+                      <span style={{ fontSize: '0.72rem', color: '#64748b', display: 'block' }}>{tr("Total")}</span>
                       <strong style={{ fontSize: '1.05rem', color: '#0f172a' }}>
                         USD {pedido.total.toFixed(2)}
                       </strong>
@@ -200,7 +198,7 @@ const MisPedidos: React.FC = () => {
                       onClick={() => setSelectedPedido(pedido)}
                     >
                       <IonIcon icon={eyeOutline} />
-                      <span>Detalle</span>
+                      <span>{tr("Detalle")}</span>
                     </button>
                   </div>
                 </div>
@@ -214,7 +212,7 @@ const MisPedidos: React.FC = () => {
             <div style={{ padding: '20px', height: '100%', overflowY: 'auto', background: '#f8fafc' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                 <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
-                  Orden {selectedPedido.numeroOrden}
+                  {tr("Orden")} {selectedPedido.numeroOrden}
                 </h2>
                 <button
                   type="button"
@@ -222,13 +220,13 @@ const MisPedidos: React.FC = () => {
                   onClick={() => setSelectedPedido(null)}
                 >
                   <IonIcon icon={closeOutline} />
-                  <span>Cerrar</span>
+                  <span>{tr("Cerrar")}</span>
                 </button>
               </div>
 
               <div className="ecom-panel" style={{ marginBottom: '14px' }}>
                 <div className="ecom-summary-line">
-                  <span>Cliente</span>
+                  <span>{tr("Cliente")}</span>
                   <strong>{selectedPedido.cliente}</strong>
                 </div>
                 {selectedPedido.ruc && (
@@ -238,29 +236,29 @@ const MisPedidos: React.FC = () => {
                   </div>
                 )}
                 <div className="ecom-summary-line">
-                  <span>Factura asociada</span>
+                  <span>{tr("Factura asociada")}</span>
                   <strong>{selectedPedido.numeroFactura}</strong>
                 </div>
                 <div className="ecom-summary-line">
-                  <span>Método de pago</span>
+                  <span>{tr("Método de pago")}</span>
                   <strong>{selectedPedido.metodoPago}</strong>
                 </div>
                 <div className="ecom-summary-line">
-                  <span>Estado</span>
+                  <span>{tr("Estado")}</span>
                   <span className={`ecom-order-status ${getStatusClass(selectedPedido.estado)}`}>
                     {selectedPedido.estado}
                   </span>
                 </div>
                 {selectedPedido.notas && (
                   <div className="ecom-summary-line">
-                    <span>Notas</span>
+                    <span>{tr("Notas")}</span>
                     <span>{selectedPedido.notas}</span>
                   </div>
                 )}
               </div>
 
               <div className="ecom-panel" style={{ marginBottom: '14px' }}>
-                <h3 className="ecom-panel-title">Detalle de Servicios</h3>
+                <h3 className="ecom-panel-title">{tr("Detalle de Servicios")}</h3>
                 {selectedPedido.items.map((item) => (
                   <div key={item.id} className="ecom-summary-line">
                     <span>
@@ -270,7 +268,7 @@ const MisPedidos: React.FC = () => {
                   </div>
                 ))}
                 <div className="ecom-summary-line" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '8px' }}>
-                  <span>Subtotal</span>
+                  <span>{tr("Subtotal")}</span>
                   <span>USD {selectedPedido.subtotal.toFixed(2)}</span>
                 </div>
                 <div className="ecom-summary-line">
@@ -278,7 +276,7 @@ const MisPedidos: React.FC = () => {
                   <span>USD {selectedPedido.igv.toFixed(2)}</span>
                 </div>
                 <div className="ecom-summary-total">
-                  <span>Total</span>
+                  <span>{tr("Total")}</span>
                   <span>USD {selectedPedido.total.toFixed(2)}</span>
                 </div>
               </div>
@@ -287,14 +285,14 @@ const MisPedidos: React.FC = () => {
                 <div className="ecom-yape-banner">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, marginBottom: '8px' }}>
                     <IonIcon icon={phonePortraitOutline} />
-                    <span>Validar Pago Yape</span>
+                    <span>{tr("Validar Pago Yape")}</span>
                   </div>
                   <input
                     type="text"
                     className="ecom-input"
                     value={yapeCode}
                     onChange={(e) => setYapeCode(e.target.value)}
-                    placeholder="Código de operación Yape"
+                    placeholder={tr("Código de operación Yape")}
                   />
                   <button
                     type="button"
@@ -302,8 +300,7 @@ const MisPedidos: React.FC = () => {
                     style={{ background: '#742284' }}
                     onClick={() => handleConfirmarYape(selectedPedido)}
                   >
-                    Marcar como Pagado con Yape
-                  </button>
+                    {tr("Marcar como Pagado con Yape")} </button>
                 </div>
               )}
             </div>

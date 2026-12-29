@@ -6,9 +6,15 @@ import {
   IonToast,
 } from '@ionic/react';
 import { useAuth } from '../context/AuthContext';
+import { LanguageTogglePill, useLanguage } from '../context/LanguageContext';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { NativeBiometric } from '@capgo/capacitor-native-biometric';
+import {
+  TERMINOS_ACCEPTED_KEY,
+  TerminosCheckbox,
+  TerminosModal,
+} from '../components/TerminosModal';
 import './Login.css';
 
 interface SavedAccount {
@@ -26,7 +32,8 @@ interface SavedAccount {
 const SAVED_ACCOUNT_KEY = 'enapu_saved_account';
 
 const Login: React.FC = () => {
-  const { login, isAuthenticated, homeRoute, getHomeRouteForUser } = useAuth();
+  const { login, loginWithBiometricOffline, isAuthenticated, homeRoute, getHomeRouteForUser } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   // Si ya está autenticado, redirigir inmediatamente a su ruta inicial según rol
@@ -53,8 +60,30 @@ const Login: React.FC = () => {
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [rememberMe, setRememberMe] = useState<boolean>(true);
+  const [acceptTerms, setAcceptTerms] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(TERMINOS_ACCEPTED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [showTermsModal, setShowTermsModal] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [biometricScanning, setBiometricScanning] = useState<boolean>(false);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   // Toast
   const [toastMessage, setToastMessage] = useState<string>('');
@@ -117,8 +146,21 @@ const Login: React.FC = () => {
     const cleanUser = username.trim();
     const cleanPass = password.trim();
 
+    if (!acceptTerms) {
+      setToastMessage(
+        t(
+          'Debes aceptar los Términos del Servicio y Política de Privacidad para continuar',
+          'You must accept the Terms of Service and Privacy Policy to continue'
+        )
+      );
+      setShowToast(true);
+      return;
+    }
+
     if (!cleanUser || !cleanPass) {
-      setToastMessage('Por favor ingresa tu usuario y contraseña');
+      setToastMessage(
+        t('Por favor ingresa tu usuario y contraseña', 'Please enter your username and password')
+      );
       setShowToast(true);
       return;
     }
@@ -131,6 +173,9 @@ const Login: React.FC = () => {
     setShowToast(true);
 
     if (result.success) {
+      try {
+        localStorage.setItem(TERMINOS_ACCEPTED_KEY, 'true');
+      } catch {}
       // Guardar cuenta recordada
       if (rememberMe) {
         const userObj = result.user;
@@ -162,6 +207,16 @@ const Login: React.FC = () => {
   // Autenticación Biométrica Nativa en Android
   const handleBiometricLogin = async () => {
     if (!savedAccount) return;
+    if (!acceptTerms) {
+      setToastMessage(
+        t(
+          'Debes aceptar los Términos del Servicio y Política de Privacidad para continuar',
+          'You must accept the Terms of Service and Privacy Policy to continue'
+        )
+      );
+      setShowToast(true);
+      return;
+    }
     setBiometricScanning(true);
     setLoading(true);
 
@@ -169,7 +224,12 @@ const Login: React.FC = () => {
     if (!Capacitor.isNativePlatform()) {
       setLoading(false);
       setBiometricScanning(false);
-      setToastMessage('El sensor biométrico no es compatible con el navegador web. Ingrese con su contraseña.');
+      setToastMessage(
+        t(
+          'El sensor biométrico no es compatible con el navegador web. Ingrese con su contraseña.',
+          'Biometric sensor is not supported in web browser. Sign in with your password.'
+        )
+      );
       setShowToast(true);
       setMode('form');
       if (savedAccount.username) {
@@ -184,7 +244,12 @@ const Login: React.FC = () => {
       if (!check || !check.isAvailable) {
         setLoading(false);
         setBiometricScanning(false);
-        setToastMessage('Este dispositivo no cuenta con sensor de huella digital disponible. Ingrese con su contraseña.');
+        setToastMessage(
+          t(
+            'Este dispositivo no cuenta con sensor de huella digital disponible. Ingrese con su contraseña.',
+            'This device has no fingerprint sensor available. Sign in with your password.'
+          )
+        );
         setShowToast(true);
         setMode('form');
         setUsername(savedAccount.username);
@@ -193,17 +258,22 @@ const Login: React.FC = () => {
       }
 
       await NativeBiometric.verifyIdentity({
-        reason: 'Acceso a SIGEP ENAPU',
-        title: 'Iniciar sesión con huella',
-        subtitle: `Hola, ${savedAccount.nombre}`,
-        description: 'Toca el sensor biométrico de tu teléfono',
-        negativeButtonText: 'Usar contraseña',
+        reason: t('Acceso a SIGEP ENAPU', 'Access SIGEP ENAPU'),
+        title: t('Iniciar sesión con huella', 'Sign in with fingerprint'),
+        subtitle: t(`Hola, ${savedAccount.nombre}`, `Hello, ${savedAccount.nombre}`),
+        description: t('Toca el sensor biométrico de tu teléfono', 'Touch your phone biometric sensor'),
+        negativeButtonText: t('Usar contraseña', 'Use password'),
       });
     } catch {
       // Si el usuario cancela o no coincide la huella
       setLoading(false);
       setBiometricScanning(false);
-      setToastMessage('Huella cancelada o no reconocida. Ingresa tu contraseña.');
+      setToastMessage(
+        t(
+          'Huella cancelada o no reconocida. Ingresa tu contraseña.',
+          'Fingerprint canceled or not recognized. Enter your password.'
+        )
+      );
       setShowToast(true);
       setMode('form');
       setUsername(savedAccount.username);
@@ -211,17 +281,33 @@ const Login: React.FC = () => {
       return;
     }
 
-    // Autenticar con las credenciales de la cuenta guardada
-    const result = await login(savedAccount.username, savedAccount.password || '');
+    // Autenticar con las credenciales guardadas (online si hay red, sino directo en caché offline tras huella verificada)
+    let result = savedAccount.password
+      ? await login(savedAccount.username, savedAccount.password)
+      : { success: false, message: '' };
+
+    if (!result.success && (typeof navigator === 'undefined' || !navigator.onLine || !savedAccount.password)) {
+      result = await loginWithBiometricOffline(savedAccount.username, {
+        nombres_apellidos: savedAccount.nombres_apellidos,
+        rol: savedAccount.rol,
+        terminal_nombre: savedAccount.terminal_nombre,
+        terminales_nombres: savedAccount.terminales_nombres,
+        foto_url: savedAccount.foto_url,
+      });
+    }
+
     setLoading(false);
     setBiometricScanning(false);
 
     if (result.success) {
-      setToastMessage(`¡Bienvenido(a), ${savedAccount.nombre}!`);
+      try {
+        localStorage.setItem(TERMINOS_ACCEPTED_KEY, 'true');
+      } catch {}
+      setToastMessage(result.message || `¡Bienvenido(a), ${savedAccount.nombre}!`);
       setShowToast(true);
       navigate(getHomeRouteForUser(result.user), { replace: true });
     } else {
-      setToastMessage('Credenciales inválidas. Ingresa tu contraseña.');
+      setToastMessage(result.message || 'Credenciales inválidas. Ingresa tu contraseña.');
       setShowToast(true);
       setMode('form');
       setUsername(savedAccount.username);
@@ -256,18 +342,25 @@ const Login: React.FC = () => {
 
           {/* Contenido Principal Flotante */}
           <div className="split-main-content">
-            
+            <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
+              <LanguageTogglePill variant="dark" />
+            </div>
+
             {/* 1. Cabecera */}
             <div className="split-header">
               {mode === 'biometric' && savedAccount && isBiometricSupported ? (
                 <>
-                  <h1 className="split-title">¡Hola, {savedAccount.nombre}!</h1>
-                  <p className="split-subtitle">Ingresa con tu huella dactilar</p>
+                  <h1 className="split-title">{t(`¡Hola, ${savedAccount.nombre}!`, `Hello, ${savedAccount.nombre}!`)}</h1>
+                  <p className="split-subtitle">{t('Ingresa con tu huella dactilar', 'Sign in with your fingerprint')}</p>
                 </>
               ) : (
                 <>
-                  <h1 className="split-title">Inicia sesión en tu<br />cuenta</h1>
-                  <p className="split-subtitle">Ingresa tu usuario y contraseña para acceder</p>
+                  <h1 className="split-title">
+                    {t('Inicia sesión en tu', 'Sign in to your')}<br />{t('cuenta', 'account')}
+                  </h1>
+                  <p className="split-subtitle">
+                    {t('Ingresa tu usuario y contraseña para acceder', 'Enter your username and password to continue')}
+                  </p>
                 </>
               )}
             </div>
@@ -283,6 +376,29 @@ const Login: React.FC = () => {
                   className="split-card-logo"
                 />
               </div>
+
+              {!isOnline && (
+                <div
+                  style={{
+                    width: '100%',
+                    marginBottom: '12px',
+                    padding: '8px 12px',
+                    borderRadius: '9px',
+                    background: '#f8fafc',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.76rem',
+                    fontWeight: 600,
+                    color: '#334155',
+                    textAlign: 'center',
+                    lineHeight: 1.35,
+                  }}
+                >
+                  {t(
+                    'Sin conexión a internet · Accede con tu misma contraseña guardada y también con tu huella dactilar',
+                    'Offline · Sign in with your saved password or your fingerprint'
+                  )}
+                </div>
+              )}
 
               {/* MODO A: BIOMÉTRICO (ÚNICAMENTE SI EL DISPOSITIVO ES APTO Y TIENE HUELLA ACTIVA) */}
               {mode === 'biometric' && savedAccount && isBiometricSupported ? (
@@ -317,6 +433,19 @@ const Login: React.FC = () => {
 
                   {/* Botón Principal: Activar Lector de Huella Nativo de Android */}
                   <div className="biometric-sensor-section">
+                    <div style={{ marginBottom: '10px', width: '100%' }}>
+                      <TerminosCheckbox
+                        checked={acceptTerms}
+                        onChange={(next) => {
+                          setAcceptTerms(next);
+                          try {
+                            if (next) localStorage.setItem(TERMINOS_ACCEPTED_KEY, 'true');
+                            else localStorage.removeItem(TERMINOS_ACCEPTED_KEY);
+                          } catch {}
+                        }}
+                        onOpenModal={() => setShowTermsModal(true)}
+                      />
+                    </div>
                     <button
                       type="button"
                       className="split-login-btn"
@@ -348,7 +477,7 @@ const Login: React.FC = () => {
                             <path d="M15.5 17.5c.95-.73 1.5-1.87 1.5-3.5 0-2.21-1.79-4-4-4"></path>
                             <path d="M18.8 20.2c1.37-1.35 2.2-3.23 2.2-5.2 0-4.42-3.58-8-8-8"></path>
                           </svg>
-                          <span>Ingresar con Huella Dactilar</span>
+                          <span>{t('Ingresar con Huella Dactilar', 'Sign in with Fingerprint')}</span>
                         </>
                       )}
                     </button>
@@ -360,7 +489,7 @@ const Login: React.FC = () => {
                       onClick={handleUsePassword}
                       style={{ marginTop: '12px' }}
                     >
-                      Ingresar con contraseña
+                      {t('Ingresar con contraseña', 'Sign in with password')}
                     </button>
                   </div>
 
@@ -371,7 +500,7 @@ const Login: React.FC = () => {
                       className="biometric-link-btn"
                       onClick={handleSwitchAccount}
                     >
-                      ¿No eres tú? Ingresar con otra cuenta
+                      {t('¿No eres tú? Ingresar con otra cuenta', 'Not you? Sign in with another account')}
                     </button>
                   </div>
 
@@ -386,7 +515,7 @@ const Login: React.FC = () => {
                       type="text"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      placeholder="usuario@enapu.gob.pe o usuario"
+                      placeholder={t('usuario@enapu.gob.pe o usuario', 'user@enapu.gob.pe or username')}
                       className="split-input-field"
                       required
                     />
@@ -398,7 +527,7 @@ const Login: React.FC = () => {
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Contraseña"
+                      placeholder={t('Contraseña', 'Password')}
                       className="split-input-field"
                       autoFocus={!!username}
                       required
@@ -407,7 +536,7 @@ const Login: React.FC = () => {
                       type="button"
                       className="split-eye-btn"
                       onClick={() => setShowPassword(!showPassword)}
-                      aria-label="Mostrar u ocultar contraseña"
+                      aria-label={t('Mostrar u ocultar contraseña', 'Show or hide password')}
                     >
                       {showPassword ? (
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -432,9 +561,22 @@ const Login: React.FC = () => {
                         onChange={(e) => setRememberMe(e.target.checked)}
                         className="split-checkbox"
                       />
-                      <span>Recordar</span>
+                      <span>{t('Recordar', 'Remember me')}</span>
                     </label>
                   </div>
+
+                  {/* Aceptación de Términos y Política de Privacidad */}
+                  <TerminosCheckbox
+                    checked={acceptTerms}
+                    onChange={(next) => {
+                      setAcceptTerms(next);
+                      try {
+                        if (next) localStorage.setItem(TERMINOS_ACCEPTED_KEY, 'true');
+                        else localStorage.removeItem(TERMINOS_ACCEPTED_KEY);
+                      } catch {}
+                    }}
+                    onOpenModal={() => setShowTermsModal(true)}
+                  />
 
                   {/* Botón Principal: Iniciar Sesión */}
                   <button
@@ -445,7 +587,7 @@ const Login: React.FC = () => {
                     {loading ? (
                       <IonSpinner name="crescent" color="light" />
                     ) : (
-                      'Iniciar Sesión'
+                      t('Iniciar Sesión', 'Sign In')
                     )}
                   </button>
 
@@ -457,7 +599,7 @@ const Login: React.FC = () => {
                         className="biometric-link-btn"
                         onClick={() => setMode('biometric')}
                       >
-                        &larr; Volver al acceso con huella
+                        &larr; {t('Volver al acceso con huella', 'Back to fingerprint sign in')}
                       </button>
                     </div>
                   )}
@@ -470,14 +612,14 @@ const Login: React.FC = () => {
                         className="biometric-link-btn"
                         onClick={handleSwitchAccount}
                       >
-                        Ingresar con otra cuenta
+                        {t('Ingresar con otra cuenta', 'Sign in with another account')}
                       </button>
                     </div>
                   )}
 
                   {/* Pie de Página: Crear cuenta */}
                   <div className="split-footer">
-                    <span className="split-footer-muted">¿No tienes una cuenta?</span>{' '}
+                    <span className="split-footer-muted">{t('¿No tienes una cuenta?', "Don't have an account?")}</span>{' '}
                     <a
                       href="#signup"
                       onClick={(e) => {
@@ -486,7 +628,7 @@ const Login: React.FC = () => {
                       }}
                       className="split-signup-link"
                     >
-                      Crear cuenta
+                      {t('Crear cuenta', 'Create account')}
                     </a>
                   </div>
 
@@ -507,6 +649,11 @@ const Login: React.FC = () => {
           duration={2500}
           position="bottom"
           color="primary"
+        />
+
+        <TerminosModal
+          isOpen={showTermsModal}
+          onClose={() => setShowTermsModal(false)}
         />
       </IonContent>
     </IonPage>
