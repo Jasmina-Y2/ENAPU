@@ -97,10 +97,22 @@ const Menu: React.FC = () => {
     },
   ].filter((i) => hasAccessToRoute(i.url));
 
-  const navieraItems: SubMenuItem[] = [
-    { title: t('Terminales Portuarios', 'Port Terminals'), url: '/terminales' },
-    { title: t('Clientes y Flotas', 'Clients & Fleets'), url: '/clientes' },
-  ].filter((i) => hasAccessToRoute(i.url));
+  const isEmpresaMenu =
+    user?.rol === 'Empresa' || user?.tipo_cuenta === 'empresa' || user?.tipo_persona === 'JURIDICA';
+  const isFlotaMenu =
+    !isEmpresaMenu &&
+    (user?.rol === 'Flota' ||
+      user?.rol === 'Armador' ||
+      user?.tipo_cuenta === 'persona' ||
+      user?.tipo_persona === 'NATURAL');
+
+  const navieraItems: SubMenuItem[] = !isEmpresaMenu && !isFlotaMenu
+    ? [
+        { title: t('Terminales Portuarios', 'Port Terminals'), url: '/terminales' },
+        { title: t('Clientes y Flotas', 'Clients & Fleets'), url: '/clientes' },
+        { title: t('Recorridos de Naves', 'Vessel Routes'), url: '/rutas-flotas' },
+      ].filter((i) => hasAccessToRoute(i.url))
+    : [];
 
   const operacionesItems: SubMenuItem[] = [
     { title: t('Operaciones Portuarias', 'Port Operations'), url: '/operaciones' },
@@ -348,6 +360,30 @@ const Menu: React.FC = () => {
                 </div>
               </IonMenuToggle>
             )}
+
+            {/* Recorridos y Empresa (Visible directo en menú para Empresa y Flota) */}
+            {(isEmpresaMenu || isFlotaMenu) &&
+              hasAccessToRoute('/rutas-flotas') &&
+              (!searchTerm.trim() ||
+                ['recorrido', 'ruta', 'empresa', 'flota', 'route', 'fleet', 'company'].some((kw) =>
+                  kw.includes(searchTerm.toLowerCase())
+                )) && (
+                <IonMenuToggle autoHide={false}>
+                  <div
+                    className={`cf-nav-item-root ${location.pathname === '/rutas-flotas' ? 'active' : ''}`}
+                    onClick={() => goToRoute('/rutas-flotas')}
+                  >
+                    <div className="cf-nav-item-left">
+                      <IonIcon icon={navigateOutline} className="cf-item-icon" />
+                      <span>
+                        {isEmpresaMenu
+                          ? t('Recorridos de Flotas', 'Fleet Routes')
+                          : t('Mi Empresa y Recorrido', 'My Company & Route')}
+                      </span>
+                    </div>
+                  </div>
+                </IonMenuToggle>
+              )}
 
             {/* Validación de Empresa */}
             {hasAccessToRoute('/validacion-empresa') && (!searchTerm.trim() || 'validacion de empresa company verification'.includes(searchTerm.toLowerCase())) && (

@@ -34,6 +34,7 @@ import SolicitudesFlota from './pages/SolicitudesFlota';
 import MisFlotas from './pages/MisFlotas';
 import IaAsistente from './pages/IaAsistente';
 import Configuracion from './pages/Configuracion';
+import RutasFlotas from './pages/RutasFlotas';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -279,6 +280,14 @@ const AppContent: React.FC = () => {
           element={
             <ProtectedRoute path="/configuracion">
               <Configuracion />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/rutas-flotas"
+          element={
+            <ProtectedRoute path="/rutas-flotas">
+              <RutasFlotas />
             </ProtectedRoute>
           }
         />
