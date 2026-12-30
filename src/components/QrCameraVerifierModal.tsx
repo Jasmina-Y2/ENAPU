@@ -809,16 +809,38 @@ const QrCameraVerifierModal: React.FC<QrCameraVerifierModalProps> = ({
                   width: '36px',
                   height: '36px',
                   borderRadius: '8px',
-                  background: visitResult.qrValido ? '#ecfdf5' : '#fef2f2',
-                  border: `1px solid ${visitResult.qrValido ? '#a7f3d0' : '#fecaca'}`,
-                  color: visitResult.qrValido ? '#059669' : '#dc2626',
+                  background: visitResult.qrValido
+                    ? '#ecfdf5'
+                    : visitResult.estadoVerificacion === 'PASE_USADO_O_CERRADO'
+                      ? '#fffbeb'
+                      : '#fef2f2',
+                  border: `1px solid ${
+                    visitResult.qrValido
+                      ? '#a7f3d0'
+                      : visitResult.estadoVerificacion === 'PASE_USADO_O_CERRADO'
+                        ? '#fcd34d'
+                        : '#fecaca'
+                  }`,
+                  color: visitResult.qrValido
+                    ? '#059669'
+                    : visitResult.estadoVerificacion === 'PASE_USADO_O_CERRADO'
+                      ? '#d97706'
+                      : '#dc2626',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: '19px',
                 }}
               >
-                <IonIcon icon={visitResult.qrValido ? shieldCheckmarkOutline : closeCircleOutline} />
+                <IonIcon
+                  icon={
+                    visitResult.qrValido
+                      ? shieldCheckmarkOutline
+                      : visitResult.estadoVerificacion === 'PASE_USADO_O_CERRADO'
+                        ? timeOutline
+                        : closeCircleOutline
+                  }
+                />
               </div>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
@@ -901,6 +923,25 @@ const QrCameraVerifierModal: React.FC<QrCameraVerifierModalProps> = ({
                 }}
               >
                 Firma digital verificada en servidor. El pase está vigente para acceso al recinto portuario.
+              </p>
+            </div>
+          ) : visitResult.estadoVerificacion === 'PASE_USADO_O_CERRADO' ? (
+            <div
+              style={{
+                border: '1.5px solid #fcd34d',
+                borderLeft: '5px solid #d97706',
+                background: '#fffbeb',
+                borderRadius: '8px',
+                padding: '14px 16px',
+                marginBottom: '14px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#b45309', fontWeight: 800, fontSize: '0.95rem' }}>
+                <IonIcon icon={timeOutline} style={{ fontSize: '21px' }} />
+                <span>EL PASE YA HA SIDO USADO</span>
+              </div>
+              <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: '#78350f', lineHeight: 1.45 }}>
+                {visitResult.motivoInvalidez || 'Este pase ya registró salida anteriormente y no está habilitado para reingreso.'}
               </p>
             </div>
           ) : (
