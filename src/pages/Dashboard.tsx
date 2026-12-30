@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   IonButtons,
   IonContent,
   IonMenuButton,
   IonPage,
   IonIcon,
+  IonToast,
 } from '@ionic/react';
 import {
   boatOutline,
@@ -13,12 +14,22 @@ import {
   searchOutline,
   chevronForwardOutline,
   locationOutline,
+  funnelOutline,
 } from 'ionicons/icons';
 import Chart from 'chart.js/auto';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
 import { useNavigate } from 'react-router-dom';
 import { ENDPOINTS } from '../config/api';
+import {
+  AdHocDatasetRow,
+  BiAnalyticsData,
+  BiHistoryPanel,
+  ExecutiveKpiPanel,
+  ReportsThreeLevelsPanel,
+  downloadPowerBiExcel,
+} from '../components/DashboardSigSections';
 import './Dashboard.css';
 
 // Interfaces basadas en los esquemas exactos de Neon DB
@@ -57,6 +68,8 @@ interface RealFactura {
   igv: string;
   total: string;
   estado_cobranza: string;
+  metodo_pago?: string;
+  sunat_estado?: string;
 }
 
 interface RealTerminal {
@@ -86,12 +99,30 @@ const formatFechaCorta = (fechaStr: string): string => {
 const Dashboard: React.FC = () => {
   const { user, hasAccessToRoute } = useAuth();
   const { t, language } = useLanguage();
+  const { isDark } = useTheme();
   const navigate = useNavigate();
 
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Selector de Sede / Terminal: 'todos' o el id_terminal como string
+  // Filtros cruzados (Drill-down global)
   const [selectedTerminal, setSelectedTerminal] = useState<string>('todos');
+  const [selectedDatePreset, setSelectedDatePreset] = useState<'todos' | 'mes' | '30d' | '7d' | 'custom'>('todos');
+  const [customDesde, setCustomDesde] = useState<string>('');
+  const [customHasta, setCustomHasta] = useState<string>('');
+  const [selectedTipoOperacion, setSelectedTipoOperacion] = useState<string>('todos');
+  const [selectedCliente, setSelectedCliente] = useState<string>('todos');
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
+
+  // Pestaña activa del SIG Ejecutivo
+  const [activeSigTab, setActiveSigTab] = useState<'ejecutivo' | 'graficos' | 'reportes' | 'bi'>('ejecutivo');
+
+  // Capa Analítica / BI desde PostgreSQL (/api/dashboard/bi)
+  const [biData, setBiData] = useState<BiAnalyticsData | null>(null);
+  const [loadingBi, setLoadingBi] = useState<boolean>(false);
+  const [refreshingBi, setRefreshingBi] = useState<boolean>(false);
+  const [savingSnapshot, setSavingSnapshot] = useState<boolean>(false);
+  const [toastMsg, setToastMsg] = useState<string>('');
+  const [showToast, setShowToast] = useState<boolean>(false);
 
   // Referencias a los lienzos canvas de TODOS los gráficos del Dashboard
   const opsChartRef = useRef<HTMLCanvasElement | null>(null);
@@ -260,26 +291,216 @@ const Dashboard: React.FC = () => {
 
   const allowedTerminalIdsSet = new Set<number>(terminalesAMostrar.map((t) => Number(t.id_terminal)));
 
-  // --- FILTRADO SEGÚN LA SEDE / TERMINAL SELECCIONADO ---
+  // Rango efectivo de fechas para drill-down
+  const dateWindow = useMemo(() => {
+    const today = new Date();
+    const toIso = (d: Date) => d.toISOString().slice(0, 10);
+    if (selectedDatePreset === '7d') {
+      return {
+        desde: toIso(new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)),
+        hasta: toIso(today),
+      };
+    }
+    if (selectedDatePreset === '30d') {
+      return {
+        desde: toIso(new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000)),
+        hasta: toIso(today),
+      };
+    }
+    if (selectedDatePreset === 'mes') {
+      return {
+        desde: `${today.getUTCFullYear()}-${String(today.getUTCMonth() + 1).padStart(2, '0')}-01`,
+        hasta: toIso(today),
+      };
+    }
+    if (selectedDatePreset === 'custom') {
+      return { desde: customDesde, hasta: customHasta };
+    }
+    return { desde: '', hasta: '' };
+  }, [selectedDatePreset, customDesde, customHasta]);
+
+  // Cargar Analytics BI desde PostgreSQL cada vez que cambian los filtros cruzados
+  const cargarBi = async (): Promise<BiAnalyticsData | null> => {
+    setLoadingBi(true);
+    try {
+      const qs = new URLSearchParams();
+      if (selectedTerminal !== 'todos') qs.set('id_terminal', selectedTerminal);
+      if (dateWindow.desde) qs.set('desde', dateWindow.desde);
+      if (dateWindow.hasta) qs.set('hasta', dateWindow.hasta);
+      if (selectedTipoOperacion !== 'todos') qs.set('tipo_operacion', selectedTipoOperacion);
+      if (selectedCliente !== 'todos') qs.set('cliente', selectedCliente);
+
+      const res = await fetch(`${ENDPOINTS.DASHBOARD_BI}?${qs.toString()}`).then((r) => r.json());
+      if (res?.success && res.data) {
+        setBiData(res.data);
+        return res.data as BiAnalyticsData;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      setLoadingBi(false);
+    }
+  };
+
+  useEffect(() => {
+    void cargarBi();
+  }, [selectedTerminal, dateWindow.desde, dateWindow.hasta, selectedTipoOperacion, selectedCliente]);
+
+  const handleRefreshBiViews = async () => {
+    setRefreshingBi(true);
+    try {
+      const res = await fetch(ENDPOINTS.DASHBOARD_BI_REFRESH, { method: 'POST' }).then((r) => r.json());
+      if (res?.success) {
+        await cargarBi();
+        setToastMsg(t('Vistas materializadas actualizadas en PostgreSQL.', 'Materialized views refreshed in PostgreSQL.'));
+        setShowToast(true);
+      }
+    } catch {
+      setToastMsg(t('No se pudo refrescar las vistas BI.', 'Could not refresh BI views.'));
+      setShowToast(true);
+    } finally {
+      setRefreshingBi(false);
+    }
+  };
+
+  const handleSaveBiSnapshot = async () => {
+    setSavingSnapshot(true);
+    try {
+      const res = await fetch(ENDPOINTS.DASHBOARD_BI_SNAPSHOT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cerrado_por: user?.nombres_apellidos || user?.correo || 'Administrador ENAPU',
+        }),
+      }).then((r) => r.json());
+      if (res?.success) {
+        const freshBi = await cargarBi();
+        const exportTarget = freshBi || biData;
+        if (exportTarget) {
+          downloadPowerBiExcel(exportTarget);
+        }
+        setToastMsg(
+          t(
+            `Cierre ${res.data?.periodo_mes || ''} guardado y Excel Power BI descargado.`,
+            `Snapshot ${res.data?.periodo_mes || ''} saved and Power BI Excel downloaded.`
+          )
+        );
+        setShowToast(true);
+      }
+    } catch {
+      setToastMsg(t('No se pudo guardar el snapshot mensual.', 'Could not save monthly snapshot.'));
+      setShowToast(true);
+    } finally {
+      setSavingSnapshot(false);
+    }
+  };
+
+  // Listas dinámicas para filtros cruzados (Tipos de Servicio/Operación y Clientes)
+  const tiposOperacionDisponibles = useMemo(
+    () =>
+      Array.from(
+        new Set(realOps.map((o) => (o.tipo_operacion || '').trim()).filter(Boolean))
+      ).sort(),
+    [realOps]
+  );
+
+  const clientesDisponibles = useMemo(
+    () =>
+      Array.from(
+        new Set(realOps.map((o) => (o.cliente_nombre || '').trim()).filter(Boolean))
+      ).sort(),
+    [realOps]
+  );
+
+  // --- FILTRADO CRUZADO MULTICRITERIO ---
   const opsFiltradas = realOps.filter((o) => {
     if (selectedTerminal === 'todos') {
-      if (isAllSedes || allowedTerminalIdsSet.size === 0) return true;
-      return allowedTerminalIdsSet.has(Number(o.id_terminal));
+      if (!isAllSedes && allowedTerminalIdsSet.size > 0 && !allowedTerminalIdsSet.has(Number(o.id_terminal))) {
+        return false;
+      }
+    } else if (String(o.id_terminal) !== selectedTerminal) {
+      return false;
     }
-    return String(o.id_terminal) === selectedTerminal;
+
+    if (selectedTipoOperacion !== 'todos' && (o.tipo_operacion || '').trim() !== selectedTipoOperacion) {
+      return false;
+    }
+    if (selectedCliente !== 'todos' && (o.cliente_nombre || '').trim() !== selectedCliente) {
+      return false;
+    }
+
+    const rawDate = (o.fecha_arribo || o.fecha_atraque || '').slice(0, 10);
+    if (dateWindow.desde && rawDate && rawDate < dateWindow.desde) return false;
+    if (dateWindow.hasta && rawDate && rawDate > dateWindow.hasta) return false;
+
+    if (searchTerm.trim()) {
+      const q = searchTerm.toLowerCase();
+      const hit =
+        (o.terminal_nombre || '').toLowerCase().includes(q) ||
+        (o.cliente_nombre || '').toLowerCase().includes(q) ||
+        (o.nombre_nave || '').toLowerCase().includes(q) ||
+        (o.tipo_operacion || '').toLowerCase().includes(q);
+      if (!hit) return false;
+    }
+    return true;
   });
 
+  const opIdsFiltradosSet = new Set<number>(opsFiltradas.map((o) => Number(o.id_operacion)));
+
   const facturasFiltradas = realFacturas.filter((fac) => {
-    if (selectedTerminal === 'todos') {
-      if (isAllSedes || allowedTerminalIdsSet.size === 0) return true;
-      const op = realOps.find((o) => o.id_operacion === fac.id_operacion);
-      if (!op) return false;
-      return allowedTerminalIdsSet.has(Number(op.id_terminal));
-    }
     const op = realOps.find((o) => o.id_operacion === fac.id_operacion);
-    if (!op) return false;
-    return String(op.id_terminal) === selectedTerminal;
+    if (selectedTerminal !== 'todos') {
+      if (!op || String(op.id_terminal) !== selectedTerminal) return false;
+    } else if (!isAllSedes && allowedTerminalIdsSet.size > 0) {
+      if (!op || !allowedTerminalIdsSet.has(Number(op.id_terminal))) return false;
+    }
+
+    if (selectedTipoOperacion !== 'todos' && (!op || (op.tipo_operacion || '').trim() !== selectedTipoOperacion)) {
+      return false;
+    }
+    if (selectedCliente !== 'todos') {
+      const cliFac = (fac.cliente_nombre || op?.cliente_nombre || '').trim();
+      if (cliFac !== selectedCliente) return false;
+    }
+
+    const rawDate = (fac.fecha_emision || '').slice(0, 10);
+    if (dateWindow.desde && rawDate && rawDate < dateWindow.desde) return false;
+    if (dateWindow.hasta && rawDate && rawDate > dateWindow.hasta) return false;
+
+    if (searchTerm.trim() && op && !opIdsFiltradosSet.has(Number(op.id_operacion))) {
+      return false;
+    }
+    return true;
   });
+
+  // Dataset unificado para Constructor Ad-Hoc (PDF / Excel)
+  const adHocDataset = useMemo<AdHocDatasetRow[]>(() => {
+    return opsFiltradas.map((op) => {
+      const fac = realFacturas.find((f) => Number(f.id_operacion) === Number(op.id_operacion));
+      let hrs = 18;
+      if (op.fecha_atraque) {
+        const tA = new Date(op.fecha_atraque).getTime();
+        const tZ = op.fecha_zarpe ? new Date(op.fecha_zarpe).getTime() : Date.now();
+        const d = Math.round((tZ - tA) / (1000 * 60 * 60));
+        if (Number.isFinite(d) && d > 0) hrs = Math.min(96, d);
+      }
+      return {
+        fecha: (op.fecha_arribo || op.fecha_atraque || fac?.fecha_emision || '').slice(0, 10) || '-',
+        terminal: op.terminal_nombre || 'ENAPU',
+        cliente: op.cliente_nombre || fac?.cliente_nombre || 'Cliente Naviero',
+        nave: op.nombre_nave || '-',
+        servicio: op.tipo_operacion || op.tipo_carga_nombre || 'Operación Portuaria',
+        toneladas: Math.round((parseFloat(op.toneladas) || 0) * 100) / 100,
+        estadia_hrs: hrs,
+        moneda: (fac?.moneda || 'USD').toUpperCase(),
+        monto: fac ? Math.round((parseFloat(fac.total) || 0) * 100) / 100 : 0,
+        estado_cobranza: fac?.estado_cobranza || 'Sin factura',
+        metodo_pago: fac?.metodo_pago || '-',
+        sunat_estado: fac?.sunat_estado || 'Pendiente',
+      };
+    });
+  }, [opsFiltradas, realFacturas]);
 
   // Totales financieros para la sede seleccionada
   const totalUSD = facturasFiltradas
@@ -405,7 +626,7 @@ const Dashboard: React.FC = () => {
         opsChartInstance.current = null;
       }
     };
-  }, [opsFiltradas, language]);
+  }, [opsFiltradas, language, activeSigTab]);
 
   // ========================================================
   // GRÁFICO 2: FACTURACIÓN REAL DÍA A DÍA (PEN & USD)
@@ -516,7 +737,7 @@ const Dashboard: React.FC = () => {
         facturasChartInstance.current = null;
       }
     };
-  }, [facturasFiltradas, language]);
+  }, [facturasFiltradas, language, activeSigTab]);
 
   // ========================================================
   // GRÁFICO 3: DISTRIBUCIÓN REAL POR TERMINAL PORTUARIO
@@ -532,11 +753,13 @@ const Dashboard: React.FC = () => {
     }
 
     const conteoTerminal: Record<string, number> = {};
+    const nombreToId = new Map<string, number>();
     opsFiltradas.forEach((op) => {
       const nombre = (op.terminal_nombre || 'Terminal General')
         .replace('Terminal Portuario de ', 'T.P. ')
         .replace('Terminal Portuario ', 'T.P. ');
       conteoTerminal[nombre] = (conteoTerminal[nombre] || 0) + 1;
+      if (op.id_terminal) nombreToId.set(nombre, Number(op.id_terminal));
     });
 
     const labelsTerm = Object.keys(conteoTerminal);
@@ -567,6 +790,17 @@ const Dashboard: React.FC = () => {
         responsive: true,
         maintainAspectRatio: false,
         cutout: '68%',
+        onClick: (_evt, elements) => {
+          if (elements && elements.length > 0) {
+            const labelClicked = labelsTerm[elements[0].index];
+            const idClicked = labelClicked ? nombreToId.get(labelClicked) : undefined;
+            if (idClicked) {
+              setSelectedTerminal((prev) =>
+                prev === String(idClicked) ? 'todos' : String(idClicked)
+              );
+            }
+          }
+        },
         plugins: {
           legend: {
             display: true,
@@ -598,7 +832,7 @@ const Dashboard: React.FC = () => {
         terminalesChartInstance.current = null;
       }
     };
-  }, [opsFiltradas, language]);
+  }, [opsFiltradas, language, activeSigTab]);
 
   // ========================================================
   // GRÁFICO 4: CUMPLIMIENTO DE METAS DEL PLAN ESTRATÉGICO (PEI)
@@ -690,7 +924,7 @@ const Dashboard: React.FC = () => {
         peiChartInstance.current = null;
       }
     };
-  }, [totalTM, selectedTerminal, language]);
+  }, [totalTM, selectedTerminal, language, activeSigTab]);
 
   // ========================================================
   // GRÁFICO 5: TOP CLIENTES NAVIEROS POR TONELAJE (TM)
@@ -706,12 +940,15 @@ const Dashboard: React.FC = () => {
     }
 
     const clientesMap: Record<string, number> = {};
+    const labelToFullCliente = new Map<string, string>();
     opsFiltradas.forEach((op) => {
-      const c = (op.cliente_nombre || 'Cliente General')
+      const fullName = (op.cliente_nombre || 'Cliente General').trim();
+      const c = fullName
         .replace(' del Perú S.A.C.', '')
         .replace(' Corporation', '')
         .replace(' S.A.', '');
       clientesMap[c] = (clientesMap[c] || 0) + (parseFloat(op.toneladas) || 0);
+      labelToFullCliente.set(c, fullName);
     });
 
     const entries = Object.entries(clientesMap).sort((a, b) => b[1] - a[1]);
@@ -745,6 +982,15 @@ const Dashboard: React.FC = () => {
         indexAxis: 'y',
         responsive: true,
         maintainAspectRatio: false,
+        onClick: (_evt, elements) => {
+          if (elements && elements.length > 0) {
+            const lbl = labelsClientes[elements[0].index];
+            const full = lbl ? labelToFullCliente.get(lbl) : undefined;
+            if (full) {
+              setSelectedCliente((prev) => (prev === full ? 'todos' : full));
+            }
+          }
+        },
         plugins: {
           legend: {
             display: false,
@@ -781,7 +1027,7 @@ const Dashboard: React.FC = () => {
         clientesChartInstance.current = null;
       }
     };
-  }, [opsFiltradas, language]);
+  }, [opsFiltradas, language, activeSigTab]);
 
   // ========================================================
   // GRÁFICO 6: GRADO DE OCUPABILIDAD - TOP MUELLES MÁS OCUPADOS
@@ -927,7 +1173,7 @@ const Dashboard: React.FC = () => {
         ocupabilidadChartInstance.current = null;
       }
     };
-  }, [opsFiltradas, selectedTerminal, terminalSeleccionadoObj, language]);
+  }, [opsFiltradas, selectedTerminal, terminalSeleccionadoObj, language, activeSigTab]);
 
   return (
     <IonPage className="dash-page">
@@ -1011,45 +1257,46 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* 3. Contenedor de Gráficos Estadísticos del Dashboard */}
+        {/* 3. Contenedor Organizado del Dashboard SIG */}
         <div className="dash-body-container">
           
-          <div className="dash-section-header">
-            <h2 className="dash-section-title">{t('Estadísticas Principales', 'Key Statistics')}</h2>
-            {loadingData && (
-              <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>
-                {t('(Cargando...)', '(Loading...)')}
-              </span>
-            )}
-          </div>
-
           {/* ========================================================
-              BARRA DE SEDE PORTUARIA - ESTILO POSTMAN MINIMALISTA
+              BARRA ÚNICA DE FILTROS CRUZADOS (SEDE + FECHAS + DRILL-DOWN)
               ======================================================== */}
-          <div className="pm-scope-bar">
-            {esSoloUnaSede ? (
-              /* Vista Minimalista Flat: Solo muestra la sede asignada sin dropdown ni tags extras */
-              <div className="pm-scope-single">
-                <div className="pm-scope-left">
-                  <IonIcon icon={locationOutline} className="pm-scope-icon" />
-                  <span className="pm-scope-label">{t('Sede Asignada:', 'Assigned Branch:')}</span>
-                  <span className="pm-scope-val">
-                    {terminalesAMostrar[0]?.nombre || terminalNombreAsignado || t('Sede Asignada', 'Assigned Branch')}
-                  </span>
+          <div
+            style={{
+              background: isDark ? '#111827' : '#ffffff',
+              border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`,
+              borderRadius: '12px',
+              padding: '10px 12px',
+              marginBottom: '12px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {/* Sede / Terminal */}
+              {esSoloUnaSede ? (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: isDark ? '#f1f5f9' : '#0f172a', padding: '0 4px' }}>
+                  <IonIcon icon={locationOutline} style={{ color: 'var(--enapu-primary)' }} />
+                  <span>{terminalesAMostrar[0]?.nombre || terminalNombreAsignado || t('Sede Asignada', 'Assigned Branch')}</span>
                 </div>
-              </div>
-            ) : (
-              /* Vista Minimalista con Selector: Para administradores con todas las sedes */
-              <div className="pm-scope-multi">
-                <div className="pm-scope-left">
-                  <IonIcon icon={locationOutline} className="pm-scope-icon" />
-                  <span className="pm-scope-label">{t('Sede:', 'Branch:')}</span>
-                </div>
+              ) : (
                 <select
-                  className="pm-scope-select"
                   value={selectedTerminal}
                   onChange={(e) => setSelectedTerminal(e.target.value)}
-                  title={t('Seleccionar terminal portuario', 'Select port terminal')}
+                  style={{
+                    flex: '1 1 170px',
+                    height: '36px',
+                    borderRadius: '8px',
+                    border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                    background: isDark ? '#1e293b' : '#f8fafc',
+                    color: isDark ? '#f1f5f9' : '#0f172a',
+                    padding: '0 8px',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                  }}
                 >
                   <option value="todos">
                     {isAllSedes
@@ -1062,173 +1309,395 @@ const Dashboard: React.FC = () => {
                     </option>
                   ))}
                 </select>
+              )}
+
+              {/* Rango de Fechas */}
+              <select
+                value={selectedDatePreset}
+                onChange={(e) => setSelectedDatePreset(e.target.value as any)}
+                style={{
+                  flex: '1 1 140px',
+                  height: '36px',
+                  borderRadius: '8px',
+                  border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                  background: isDark ? '#1e293b' : '#f8fafc',
+                  color: isDark ? '#f1f5f9' : '#0f172a',
+                  padding: '0 8px',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                }}
+              >
+                <option value="todos">{t('Todas las fechas', 'All dates')}</option>
+                <option value="7d">{t('Últimos 7 días', 'Last 7 days')}</option>
+                <option value="30d">{t('Últimos 30 días', 'Last 30 days')}</option>
+                <option value="mes">{t('Este mes', 'This month')}</option>
+                <option value="custom">{t('Personalizado', 'Custom')}</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setShowAdvancedFilters((prev) => !prev)}
+                style={{
+                  height: '36px',
+                  padding: '0 11px',
+                  borderRadius: '8px',
+                  border: `1px solid ${
+                    showAdvancedFilters || selectedTipoOperacion !== 'todos' || selectedCliente !== 'todos'
+                      ? 'var(--enapu-primary)'
+                      : isDark
+                        ? '#334155'
+                        : '#cbd5e1'
+                  }`,
+                  background:
+                    showAdvancedFilters || selectedTipoOperacion !== 'todos' || selectedCliente !== 'todos'
+                      ? 'var(--enapu-primary-soft)'
+                      : isDark
+                        ? '#1e293b'
+                        : '#f8fafc',
+                  color:
+                    showAdvancedFilters || selectedTipoOperacion !== 'todos' || selectedCliente !== 'todos'
+                      ? 'var(--enapu-primary)'
+                      : isDark
+                        ? '#cbd5e1'
+                        : '#475569',
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  cursor: 'pointer',
+                }}
+              >
+                <IonIcon icon={funnelOutline} />
+                <span>{t('Filtros', 'Filters')}</span>
+              </button>
+
+              {(selectedTerminal !== 'todos' ||
+                selectedDatePreset !== 'todos' ||
+                selectedTipoOperacion !== 'todos' ||
+                selectedCliente !== 'todos' ||
+                searchTerm.trim()) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!esSoloUnaSede) setSelectedTerminal('todos');
+                    setSelectedDatePreset('todos');
+                    setCustomDesde('');
+                    setCustomHasta('');
+                    setSelectedTipoOperacion('todos');
+                    setSelectedCliente('todos');
+                    setSearchTerm('');
+                  }}
+                  style={{
+                    height: '36px',
+                    padding: '0 8px',
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--enapu-primary)',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {t('Limpiar', 'Clear')}
+                </button>
+              )}
+
+              {loadingData && (
+                <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
+                  {t('Cargando...', 'Loading...')}
+                </span>
+              )}
+            </div>
+
+            {showAdvancedFilters && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px', paddingTop: '4px' }}>
+                <select
+                  value={selectedTipoOperacion}
+                  onChange={(e) => setSelectedTipoOperacion(e.target.value)}
+                  style={{
+                    height: '34px',
+                    borderRadius: '8px',
+                    border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                    background: isDark ? '#1e293b' : '#f8fafc',
+                    color: isDark ? '#f1f5f9' : '#0f172a',
+                    padding: '0 8px',
+                    fontSize: '0.76rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  <option value="todos">{t('Todos los servicios', 'All services')}</option>
+                  {tiposOperacionDisponibles.map((tp) => (
+                    <option key={tp} value={tp}>
+                      {tp}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={selectedCliente}
+                  onChange={(e) => setSelectedCliente(e.target.value)}
+                  style={{
+                    height: '34px',
+                    borderRadius: '8px',
+                    border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                    background: isDark ? '#1e293b' : '#f8fafc',
+                    color: isDark ? '#f1f5f9' : '#0f172a',
+                    padding: '0 8px',
+                    fontSize: '0.76rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  <option value="todos">{t('Todos los clientes', 'All clients')}</option>
+                  {clientesDisponibles.map((cli) => (
+                    <option key={cli} value={cli}>
+                      {cli}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {selectedDatePreset === 'custom' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <input
+                  type="date"
+                  value={customDesde}
+                  onChange={(e) => setCustomDesde(e.target.value)}
+                  style={{
+                    height: '34px',
+                    borderRadius: '8px',
+                    border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                    background: isDark ? '#1e293b' : '#f8fafc',
+                    color: isDark ? '#f1f5f9' : '#0f172a',
+                    padding: '0 8px',
+                    fontSize: '0.76rem',
+                  }}
+                />
+                <input
+                  type="date"
+                  value={customHasta}
+                  onChange={(e) => setCustomHasta(e.target.value)}
+                  style={{
+                    height: '34px',
+                    borderRadius: '8px',
+                    border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                    background: isDark ? '#1e293b' : '#f8fafc',
+                    color: isDark ? '#f1f5f9' : '#0f172a',
+                    padding: '0 8px',
+                    fontSize: '0.76rem',
+                  }}
+                />
               </div>
             )}
           </div>
 
-          {/* ========================================================
-              GRÁFICO 1: OPERACIONES PORTUARIAS
-              ======================================================== */}
-          {hasAccessToRoute('/operaciones') && (
-            <div className="dash-kpi-card">
-              <div className="dash-kpi-header" onClick={() => navigate('/operaciones')}>
-                <div className="dash-kpi-title-wrap">
-                  <h3 className="dash-kpi-title">{t('Operaciones Portuarias', 'Port Operations')}</h3>
-                </div>
-              </div>
-
-              <div className="dash-chart-container" onClick={(e) => e.stopPropagation()}>
-                <div className="dash-chart-canvas-wrap">
-                  <canvas ref={opsChartRef} />
-                </div>
-              </div>
-
-              <div className="dash-kpi-footer" onClick={() => navigate('/operaciones')}>
-                <span>{t('Ver registro detallado de operaciones', 'View detailed operations log')}</span>
-                <IonIcon icon={chevronForwardOutline} />
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================
-              GRÁFICO 2: FACTURACIÓN Y RECAUDACIÓN
-              ======================================================== */}
-          {hasAccessToRoute('/facturas') && (
-            <div className="dash-kpi-card">
-              <div className="dash-kpi-header" onClick={() => navigate('/facturas')}>
-                <div className="dash-kpi-title-wrap">
-                  <h3 className="dash-kpi-title">{t('Facturación y Recaudación', 'Billing & Collections')}</h3>
-                </div>
-              </div>
-
-              <div className="dash-kpi-money-block" style={{ marginTop: '8px' }}>
-                {totalUSD > 0 && (
-                  <div className="dash-kpi-money-row">
-                    <span className="dash-kpi-money-currency">USD</span>
-                    <span className="dash-kpi-money-val">${totalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                  </div>
-                )}
-                {totalPEN > 0 && (
-                  <div className="dash-kpi-money-row" style={{ marginTop: '2px' }}>
-                    <span className="dash-kpi-money-currency">PEN</span>
-                    <span className="dash-kpi-money-val">S/. {totalPEN.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                  </div>
-                )}
-                {totalUSD === 0 && totalPEN === 0 && (
-                  <div className="dash-kpi-money-row">
-                    <span className="dash-kpi-money-currency">TOTAL</span>
-                    <span className="dash-kpi-money-val" style={{ fontSize: '1.2rem', color: '#64748b' }}>
-                      {t('Sin facturación para esta sede', 'No billing for this branch')}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="dash-chart-container" onClick={(e) => e.stopPropagation()}>
-                <div className="dash-chart-canvas-wrap">
-                  <canvas ref={facturasChartRef} />
-                </div>
-              </div>
-
-              <div
-                className="dash-kpi-footer"
-                onClick={() => navigate('/facturas')}
-              >
-                <span>{t('Ver módulo de facturas y comprobantes', 'View invoices and receipts module')}</span>
-                <IonIcon icon={chevronForwardOutline} />
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================
-              GRÁFICO 3: PARTICIPACIÓN DE CARGA POR TERMINAL
-              ======================================================== */}
-          {hasAccessToRoute('/terminales') && (
-            <div className="dash-kpi-card">
-              <div className="dash-kpi-header" onClick={() => navigate('/terminales')}>
-                <div className="dash-kpi-title-wrap">
-                  <h3 className="dash-kpi-title">{t('Participación de Carga por Terminal', 'Cargo Share by Terminal')}</h3>
-                </div>
-              </div>
-
-              <div className="dash-chart-container" onClick={(e) => e.stopPropagation()}>
-                <div className="dash-chart-canvas-wrap">
-                  <canvas ref={terminalesChartRef} />
-                </div>
-              </div>
-
-              <div className="dash-kpi-footer" onClick={() => navigate('/terminales')}>
-                <span>{t('Gestionar sedes y terminales', 'Manage branches and terminals')}</span>
-                <IonIcon icon={chevronForwardOutline} />
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================
-              GRÁFICO 4: CUMPLIMIENTO DE METAS DEL PLAN ESTRATÉGICO (PEI)
-              ======================================================== */}
-          <div className="dash-kpi-card">
-            <div className="dash-kpi-header">
-              <div className="dash-kpi-title-wrap">
-                <h3 className="dash-kpi-title">{t('Cumplimiento de Metas del Plan Estratégico (PEI)', 'Strategic Plan Goal Compliance (PEI)')}</h3>
-              </div>
-            </div>
-
-            <div className="dash-chart-container" onClick={(e) => e.stopPropagation()}>
-              <div className="dash-chart-canvas-wrap">
-                <canvas ref={peiChartRef} />
-              </div>
-            </div>
-
-            <div className="dash-kpi-footer">
-              <span>{t('Control y seguimiento del Plan Estratégico 2022-2026', '2022-2026 Strategic Plan monitoring')}</span>
-            </div>
+          {/* 4 Pestañas Claras del Dashboard SIG */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+              gap: '4px',
+              background: isDark ? '#1e293b' : '#e2e8f0',
+              padding: '4px',
+              borderRadius: '10px',
+              marginBottom: '16px',
+            }}
+          >
+            {[
+              { id: 'ejecutivo', label: t('Resumen KPI', 'KPIs') },
+              { id: 'graficos', label: t('Gráficos', 'Charts') },
+              { id: 'reportes', label: t('Reportes', 'Reports') },
+              { id: 'bi', label: t('Capa BI', 'BI Layer') },
+            ].map((tab) => {
+              const active = activeSigTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveSigTab(tab.id as any)}
+                  style={{
+                    padding: '8px 4px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: active ? (isDark ? '#0f172a' : '#ffffff') : 'transparent',
+                    color: active ? 'var(--enapu-primary)' : isDark ? '#94a3b8' : '#475569',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* ========================================================
-              GRÁFICO 5: TOP CLIENTES NAVIEROS POR TONELAJE (TM)
-              ======================================================== */}
-          <div className="dash-kpi-card">
-            <div className="dash-kpi-header">
-              <div className="dash-kpi-title-wrap">
-                <h3 className="dash-kpi-title">{t('Top Clientes Navieros por Tonelaje', 'Top Shipping Clients by Tonnage')}</h3>
+          {activeSigTab === 'reportes' ? (
+            <ReportsThreeLevelsPanel
+              biData={biData}
+              adHocRows={adHocDataset}
+              filtersSummary={`Sede: ${nombreSedeActiva} · Servicio: ${selectedTipoOperacion} · Cliente: ${selectedCliente}`}
+              onNavigate={(ruta) => navigate(ruta)}
+            />
+          ) : activeSigTab === 'bi' ? (
+            <BiHistoryPanel
+              biData={biData}
+              refreshingBi={refreshingBi}
+              savingSnapshot={savingSnapshot}
+              onRefreshViews={() => void handleRefreshBiViews()}
+              onSaveSnapshot={() => void handleSaveBiSnapshot()}
+            />
+          ) : activeSigTab === 'graficos' ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '14px' }}>
+              {hasAccessToRoute('/terminales') && (
+                <div className="dash-kpi-card" style={{ marginBottom: 0 }}>
+                  <div className="dash-kpi-header" onClick={() => navigate('/terminales')}>
+                    <div className="dash-kpi-title-wrap">
+                      <h3 className="dash-kpi-title">{t('Carga por Terminal', 'Cargo by Terminal')}</h3>
+                    </div>
+                  </div>
+                  <div className="dash-chart-container" onClick={(e) => e.stopPropagation()}>
+                    <div className="dash-chart-canvas-wrap">
+                      <canvas ref={terminalesChartRef} />
+                    </div>
+                  </div>
+                  <div className="dash-kpi-footer" onClick={() => navigate('/terminales')}>
+                    <span>{t('Toca una sede para filtrar', 'Tap slice to filter')}</span>
+                    <IonIcon icon={chevronForwardOutline} />
+                  </div>
+                </div>
+              )}
+
+              <div className="dash-kpi-card" style={{ marginBottom: 0 }}>
+                <div className="dash-kpi-header">
+                  <div className="dash-kpi-title-wrap">
+                    <h3 className="dash-kpi-title">{t('Metas PEI (TM)', 'PEI Targets (MT)')}</h3>
+                  </div>
+                </div>
+                <div className="dash-chart-container" onClick={(e) => e.stopPropagation()}>
+                  <div className="dash-chart-canvas-wrap">
+                    <canvas ref={peiChartRef} />
+                  </div>
+                </div>
+                <div className="dash-kpi-footer">
+                  <span>{t('Plan Estratégico 2022-2026', '2022-2026 Strategic Plan')}</span>
+                </div>
+              </div>
+
+              <div className="dash-kpi-card" style={{ marginBottom: 0 }}>
+                <div className="dash-kpi-header">
+                  <div className="dash-kpi-title-wrap">
+                    <h3 className="dash-kpi-title">{t('Top Clientes por Tonelaje', 'Top Clients by Tonnage')}</h3>
+                  </div>
+                </div>
+                <div className="dash-chart-container" onClick={(e) => e.stopPropagation()}>
+                  <div className="dash-chart-canvas-wrap">
+                    <canvas ref={clientesChartRef} />
+                  </div>
+                </div>
+                <div className="dash-kpi-footer" onClick={() => navigate('/clientes')}>
+                  <span>{t('Toca una barra para filtrar cliente', 'Tap bar to filter client')}</span>
+                  <IonIcon icon={chevronForwardOutline} />
+                </div>
+              </div>
+
+              <div className="dash-kpi-card" style={{ marginBottom: 0 }}>
+                <div className="dash-kpi-header">
+                  <div className="dash-kpi-title-wrap">
+                    <h3 className="dash-kpi-title">{t('Ocupación de Muelles', 'Berth Occupancy')}</h3>
+                  </div>
+                </div>
+                <div className="dash-chart-container" onClick={(e) => e.stopPropagation()}>
+                  <div className="dash-chart-canvas-wrap">
+                    <canvas ref={ocupabilidadChartRef} />
+                  </div>
+                </div>
+                <div className="dash-kpi-footer">
+                  <span>{t('Capacidad y ventanas de atraque', 'Berthing capacity & windows')}</span>
+                </div>
               </div>
             </div>
+          ) : (
+            <>
+              <ExecutiveKpiPanel
+                biData={biData}
+                loadingBi={loadingBi}
+                allowedTerminalIds={isAllSedes ? new Set<number>() : allowedTerminalIdsSet}
+                onSelectTerminal={(idTerm) =>
+                  setSelectedTerminal((prev) => (prev === idTerm ? 'todos' : idTerm))
+                }
+              />
 
-            <div className="dash-chart-container" onClick={(e) => e.stopPropagation()}>
-              <div className="dash-chart-canvas-wrap">
-                <canvas ref={clientesChartRef} />
+              {/* 2 Gráficos Ejecutivos Principales en Grilla */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '14px' }}>
+                {hasAccessToRoute('/operaciones') && (
+                  <div className="dash-kpi-card" style={{ marginBottom: 0 }}>
+                    <div className="dash-kpi-header" onClick={() => navigate('/operaciones')}>
+                      <div className="dash-kpi-title-wrap">
+                        <h3 className="dash-kpi-title">{t('Operaciones Portuarias', 'Port Operations')}</h3>
+                      </div>
+                    </div>
+                    <div className="dash-chart-container" onClick={(e) => e.stopPropagation()}>
+                      <div className="dash-chart-canvas-wrap">
+                        <canvas ref={opsChartRef} />
+                      </div>
+                    </div>
+                    <div className="dash-kpi-footer" onClick={() => navigate('/operaciones')}>
+                      <span>{t('Ver operaciones', 'View operations')}</span>
+                      <IonIcon icon={chevronForwardOutline} />
+                    </div>
+                  </div>
+                )}
+
+                {hasAccessToRoute('/facturas') && (
+                  <div className="dash-kpi-card" style={{ marginBottom: 0 }}>
+                    <div className="dash-kpi-header" onClick={() => navigate('/facturas')}>
+                      <div className="dash-kpi-title-wrap">
+                        <h3 className="dash-kpi-title">{t('Facturación y Recaudación', 'Billing & Collections')}</h3>
+                      </div>
+                    </div>
+                    <div className="dash-kpi-money-block" style={{ marginTop: '6px' }}>
+                      {totalUSD > 0 && (
+                        <div className="dash-kpi-money-row">
+                          <span className="dash-kpi-money-currency">USD</span>
+                          <span className="dash-kpi-money-val">${totalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                      )}
+                      {totalPEN > 0 && (
+                        <div className="dash-kpi-money-row" style={{ marginTop: '2px' }}>
+                          <span className="dash-kpi-money-currency">PEN</span>
+                          <span className="dash-kpi-money-val">S/. {totalPEN.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="dash-chart-container" onClick={(e) => e.stopPropagation()}>
+                      <div className="dash-chart-canvas-wrap">
+                        <canvas ref={facturasChartRef} />
+                      </div>
+                    </div>
+                    <div className="dash-kpi-footer" onClick={() => navigate('/facturas')}>
+                      <span>{t('Ver facturas', 'View invoices')}</span>
+                      <IonIcon icon={chevronForwardOutline} />
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-
-            <div className="dash-kpi-footer" onClick={() => navigate('/clientes')}>
-              <span>{t('Ver cartera de clientes navieros', 'View shipping clients portfolio')}</span>
-              <IonIcon icon={chevronForwardOutline} />
-            </div>
-          </div>
-
-          {/* ========================================================
-              GRÁFICO 6: GRADO DE OCUPABILIDAD - TOP MUELLES MÁS OCUPADOS
-              ======================================================== */}
-          <div className="dash-kpi-card">
-            <div className="dash-kpi-header">
-              <div className="dash-kpi-title-wrap">
-                <h3 className="dash-kpi-title">{t('Grado de Ocupabilidad: Top Muelles', 'Berth Occupancy Rate: Top Berths')}</h3>
-              </div>
-            </div>
-
-            <div className="dash-chart-container" onClick={(e) => e.stopPropagation()}>
-              <div className="dash-chart-canvas-wrap">
-                <canvas ref={ocupabilidadChartRef} />
-              </div>
-            </div>
-
-            <div className="dash-kpi-footer">
-              <span>{t('Programación de ventanas de atraque y capacidad', 'Berthing windows and capacity scheduling')}</span>
-            </div>
-          </div>
+            </>
+          )}
 
         </div>
+
+        <IonToast
+          isOpen={showToast}
+          onDidDismiss={() => setShowToast(false)}
+          message={toastMsg}
+          duration={2400}
+          position="bottom"
+        />
 
       </IonContent>
     </IonPage>

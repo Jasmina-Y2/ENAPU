@@ -1,0 +1,244 @@
+/* ==========================================================================
+   COLOR BASE DINÁMICO POR ROL (Admin, Empleados ENAPU, Empresas, Flotas)
+   Consume las variables CSS inyectadas dinámicamente por ThemeContext
+   ========================================================================== */
+
+:root {
+  --enapu-primary: #0c66e4;
+  --enapu-primary-rgb: 12, 102, 228;
+  --enapu-primary-shade: #0052cc;
+  --enapu-primary-tint: #2684ff;
+  --enapu-primary-soft: rgba(12, 102, 228, 0.1);
+  --enapu-primary-border: rgba(12, 102, 228, 0.28);
+}
+
+/* Componentes base Ionic */
+ion-button[color="primary"],
+ion-spinner[color="primary"],
+ion-toggle,
+ion-checkbox {
+  --ion-color-base: var(--enapu-primary);
+}
+
+ion-toggle {
+  --track-background-checked: var(--enapu-primary);
+}
+
+ion-segment-button {
+  --indicator-color: var(--enapu-primary);
+  --color: #475569;
+  --color-checked: #ffffff;
+  font-weight: 600;
+}
+
+ion-segment-button.segment-button-checked,
+ion-segment-button.segment-button-checked ion-label {
+  color: #ffffff !important;
+  --color-checked: #ffffff !important;
+}
+
+/* Sidebar activo y detalles del menú */
+.cf-nav-item-root.active,
+.cf-tree-item.active {
+  background: var(--enapu-primary-soft) !important;
+  color: var(--enapu-primary) !important;
+}
+
+.cf-nav-item-root.active .cf-item-icon {
+  color: var(--enapu-primary) !important;
+}
+
+.cf-account-avatar {
+  background: var(--enapu-primary) !important;
+  border-color: var(--enapu-primary-border) !important;
+}
+
+.cf-account-sub {
+  color: var(--enapu-primary) !important;
+}
+
+.cf-quick-search-box:focus-within {
+  border-color: var(--enapu-primary) !important;
+  box-shadow: 0 0 0 3px var(--enapu-primary-soft) !important;
+}
+
+.cf-quick-search-box:focus-within .cf-search-icon {
+  color: var(--enapu-primary) !important;
+}
+
+.cf-badge-blue {
+  background: var(--enapu-primary-soft) !important;
+  color: var(--enapu-primary) !important;
+  border-color: var(--enapu-primary-border) !important;
+}
+
+html.dark-theme .cf-nav-item-root.active,
+html.dark-theme .cf-tree-item.active {
+  background: var(--enapu-primary-soft) !important;
+  color: var(--enapu-primary-tint) !important;
+}
+
+html.dark-theme .cf-nav-item-root.active .cf-item-icon,
+html.dark-theme .cf-account-sub {
+  color: var(--enapu-primary-tint) !important;
+}
+
+/* Botones primarios, badges, buscadores y tarjetas globales */
+.hub-primary-btn,
+.clients-primary-btn,
+.clients-header-add-btn,
+.op-primary-action-btn,
+.pm-btn-submit,
+.pm-avatar-camera-btn,
+.pm-btn-add-muelle-header {
+  --background: var(--enapu-primary) !important;
+  --background-hover: var(--enapu-primary-shade) !important;
+  background: var(--enapu-primary) !important;
+  border-color: var(--enapu-primary) !important;
+  color: #ffffff !important;
+}
+
+.hub-primary-btn:hover,
+.clients-primary-btn:hover,
+.clients-header-add-btn:hover,
+.op-primary-action-btn:hover,
+.pm-btn-submit:hover,
+.pm-avatar-camera-btn:hover,
+.pm-btn-add-muelle-header:hover {
+  background: var(--enapu-primary-shade) !important;
+  border-color: var(--enapu-primary-shade) !important;
+}
+
+.hub-title-count,
+.min-hero-badge,
+.min-badge-blue,
+.min-chip-blue,
+.min-card-avatar,
+.pm-term-modal-icon-badge {
+  background: var(--enapu-primary-soft) !important;
+  border-color: var(--enapu-primary-border) !important;
+  color: var(--enapu-primary) !important;
+}
+
+.hub-action-btn-edit,
+.pm-hero-sub,
+.pm-card-header ion-icon,
+.pm-min-spec-val.highlight {
+  color: var(--enapu-primary) !important;
+}
+
+.min-terminal-card:hover,
+ion-searchbar:focus-within {
+  border-color: var(--enapu-primary) !important;
+}
+
+/* Dashboard Hero y tarjetas KPI */
+.dash-hero-section {
+  background: linear-gradient(145deg, var(--enapu-primary) 0%, var(--enapu-primary-shade) 100%) !important;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.14) 1.5px, transparent 1.5px),
+    linear-gradient(145deg, var(--enapu-primary) 0%, var(--enapu-primary-shade) 100%) !important;
+  background-size: 20px 20px, 100% 100% !important;
+}
+
+.dash-action-circle,
+.dash-circle-blue,
+.dash-circle-orange,
+.dash-circle-gold,
+.dash-kpi-icon,
+.dash-filter-chip.active {
+  background: var(--enapu-primary-soft) !important;
+  border-color: var(--enapu-primary-border) !important;
+  color: var(--enapu-primary) !important;
+}
+
+.dash-action-col:hover .dash-action-circle {
+  background: var(--enapu-primary) !important;
+  border-color: var(--enapu-primary) !important;
+  color: #ffffff !important;
+}
+
+.dash-kpi-card:hover {
+  border-color: var(--enapu-primary) !important;
+}
+
+/* Facturación y Catálogo */
+.fact-filter-chip.active:not(.chip-cobrada):not(.chip-pendiente) {
+  background: var(--enapu-primary) !important;
+  border-color: var(--enapu-primary) !important;
+  color: #ffffff !important;
+}
+
+.ecom-kpi-icon {
+  background: var(--enapu-primary-soft) !important;
+  color: var(--enapu-primary) !important;
+}
+
+/* Toast con acento del color de rol */
+ion-toast::part(container) {
+  border-left-color: var(--enapu-primary);
+}
+
+ion-toast::part(icon),
+ion-toast::part(button) {
+  color: var(--enapu-primary);
+}
+
+/* Adaptación automática para estilos en línea serializados por React/Chromium */
+html[data-role-theme]:not([data-role-theme="admin"]) ion-menu [style*="rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme]:not([data-role-theme="admin"]) ion-content [style*="rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme]:not([data-role-theme="admin"]) ion-modal [style*="rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme]:not([data-role-theme="admin"]) ion-header [style*="rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme]:not([data-role-theme="admin"]) ion-menu [style*="rgb(37, 99, 235)"]:not([data-color-swatch="true"]),
+html[data-role-theme]:not([data-role-theme="admin"]) ion-content [style*="rgb(37, 99, 235)"]:not([data-color-swatch="true"]),
+html[data-role-theme]:not([data-role-theme="admin"]) ion-modal [style*="rgb(37, 99, 235)"]:not([data-color-swatch="true"]),
+html[data-role-theme]:not([data-role-theme="admin"]) ion-header [style*="rgb(37, 99, 235)"]:not([data-color-swatch="true"]) {
+  --enapu-inline-match: 1;
+}
+
+/* Fondo primario en línea */
+html[data-role-theme] ion-content [style*="background: rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-modal [style*="background: rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-header [style*="background: rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-content [style*="background: rgb(37, 99, 235)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-modal [style*="background: rgb(37, 99, 235)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-content [style*="background: rgb(29, 78, 216)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-modal [style*="background: rgb(29, 78, 216)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-content [style*="background-color: rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-modal [style*="background-color: rgb(12, 102, 228)"]:not([data-color-swatch="true"]) {
+  background: var(--enapu-primary) !important;
+  background-color: var(--enapu-primary) !important;
+}
+
+/* Color de texto/icono primario en línea */
+html[data-role-theme] ion-menu [style*="color: rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-content [style*="color: rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-modal [style*="color: rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-header [style*="color: rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-popover [style*="color: rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-menu [style*="color: rgb(37, 99, 235)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-content [style*="color: rgb(37, 99, 235)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-modal [style*="color: rgb(37, 99, 235)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-content [style*="color: rgb(29, 78, 216)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-modal [style*="color: rgb(29, 78, 216)"]:not([data-color-swatch="true"]) {
+  color: var(--enapu-primary) !important;
+}
+
+/* Fondos y bordes suaves azules en línea */
+html[data-role-theme] ion-menu [style*="background: rgb(239, 246, 255)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-content [style*="background: rgb(239, 246, 255)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-modal [style*="background: rgb(239, 246, 255)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-content [style*="background: rgb(219, 234, 254)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-modal [style*="background: rgb(219, 234, 254)"]:not([data-color-swatch="true"]) {
+  background: var(--enapu-primary-soft) !important;
+}
+
+html[data-role-theme] ion-menu [style*="border"][style*="rgb(191, 219, 254)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-content [style*="border"][style*="rgb(191, 219, 254)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-modal [style*="border"][style*="rgb(191, 219, 254)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-content [style*="border"][style*="rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-modal [style*="border"][style*="rgb(12, 102, 228)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-content [style*="border"][style*="rgb(37, 99, 235)"]:not([data-color-swatch="true"]),
+html[data-role-theme] ion-modal [style*="border"][style*="rgb(37, 99, 235)"]:not([data-color-swatch="true"]) {
+  border-color: var(--enapu-primary-border) !important;
+}

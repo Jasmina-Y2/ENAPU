@@ -59,8 +59,8 @@
 }
 
 .naves-primary-btn {
-  background: #0c66e4;
-  border: 1px solid #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border: 1px solid var(--enapu-primary, #0c66e4);
   color: #ffffff;
   font-weight: 700;
   font-size: 0.84rem;
@@ -71,7 +71,7 @@
 }
 
 .naves-primary-btn:hover {
-  background: #0052cc;
+  background: var(--enapu-primary-shade, #0052cc);
 }
 
 /* Barra de Búsqueda y Filtros Sobrios */
@@ -109,14 +109,14 @@
 }
 
 .naves-filter-chip:hover {
-  border-color: #0c66e4;
-  color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .naves-filter-chip.active {
-  background: #eff6ff;
-  border-color: #0c66e4;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  border-color: var(--enapu-primary, #0c66e4);
+  color: var(--enapu-primary, #0c66e4);
   font-weight: 700;
 }
 
@@ -239,7 +239,7 @@
 }
 
 .nave-field-value.highlight {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   font-weight: 700;
 }
 

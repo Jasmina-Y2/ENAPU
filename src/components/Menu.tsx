@@ -25,12 +25,10 @@ import {
   pulseOutline,
   shieldCheckmarkOutline,
   settingsOutline,
-  storefrontOutline,
   qrCodeOutline,
 } from 'ionicons/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useCart } from '../context/CartContext';
 import { useFleet } from '../context/FleetContext';
 import { useLanguage } from '../context/LanguageContext';
 import './Menu.css';
@@ -47,7 +45,6 @@ const Menu: React.FC = () => {
   const navigate = useNavigate();
   const ionRouter = useIonRouter();
   const { user, isAuthenticated, logout, hasAccessToRoute } = useAuth();
-  const { totalItems } = useCart();
   const { getPendingCountForUser } = useFleet();
   const { t } = useLanguage();
   const pendingFleetCount = getPendingCountForUser(user);
@@ -57,9 +54,10 @@ const Menu: React.FC = () => {
   const [expandNaviera, setExpandNaviera] = useState(true);
   const [expandOperaciones, setExpandOperaciones] = useState(true);
   const [expandFinanzas, setExpandFinanzas] = useState(true);
-  const [expandEcommerce, setExpandEcommerce] = useState(true);
+  const [expandServicios, setExpandServicios] = useState(true);
   const [expandSeguridad, setExpandSeguridad] = useState(true);
   const [expandConfiguracion, setExpandConfiguracion] = useState(true);
+  const [expandControlAcceso, setExpandControlAcceso] = useState(true);
 
   const isHidden =
     !isAuthenticated ||
@@ -116,31 +114,43 @@ const Menu: React.FC = () => {
 
   const operacionesItems: SubMenuItem[] = [
     { title: t('Operaciones Portuarias', 'Port Operations'), url: '/operaciones' },
-  ].filter((i) => hasAccessToRoute(i.url));
+    { title: t('Control de Visitas', 'Visitor Control'), url: '/operaciones?tab=visitas' },
+  ].filter(() => hasAccessToRoute('/operaciones'));
 
   const configuracionItems: SubMenuItem[] = [
-    { title: t('Servicios y Tarifas', 'Services & Rates'), url: '/servicios' },
     { title: t('Tipos de Carga', 'Cargo Types'), url: '/tipo_carga' },
     { title: t('Estados de Operación', 'Operation Statuses'), url: '/estado_operacion' },
     { title: t('Tema e Idioma', 'Theme & Language'), url: '/configuracion' },
   ].filter((i) => hasAccessToRoute(i.url));
 
+  const hasServiciosAccess = hasAccessToRoute('/servicios');
+  const hasTiendaAccess = hasAccessToRoute('/tienda');
+  const currentSearchCategoria = new URLSearchParams(location.search).get('categoria');
+  const serviciosBasePath = hasServiciosAccess ? '/servicios' : '/tienda';
+
+  const serviciosItems: SubMenuItem[] =
+    hasServiciosAccess || hasTiendaAccess
+      ? [
+          { title: t('Servicios a la Nave', 'Vessel Services'), url: `${serviciosBasePath}?categoria=nave` },
+          { title: t('Servicios a la Carga', 'Cargo Services'), url: `${serviciosBasePath}?categoria=carga` },
+          { title: t('Servicios Complementarios', 'Complementary Services'), url: `${serviciosBasePath}?categoria=complementarios` },
+        ]
+      : [];
+
   const finanzasItems: SubMenuItem[] = [
     { title: t('Facturación Portuaria', 'Port Billing'), url: '/facturas' },
   ].filter((i) => hasAccessToRoute(i.url));
 
-  const ecommerceItems: SubMenuItem[] = [
-    { title: t('Catálogo de Servicios', 'Service Catalog'), url: '/tienda' },
-    {
-      title: t('Carrito de Compras', 'Shopping Cart'),
-      url: '/carrito',
-      badge: totalItems > 0 ? String(totalItems) : undefined,
-    },
-    { title: t('Mis Pedidos', 'My Orders'), url: '/pedidos' },
-  ].filter((i) => hasAccessToRoute(i.url));
-
   const hasUsuariosAccess = hasAccessToRoute('/usuarios');
   const currentSearchTipo = new URLSearchParams(location.search).get('tipo');
+  const hasSeguridadControlAccess = hasAccessToRoute('/seguridad');
+  const currentSearchTab = new URLSearchParams(location.search).get('tab');
+
+  const controlAccesoItems: SubMenuItem[] = hasSeguridadControlAccess
+    ? [
+        { title: t('Sanciones y No Gratas', 'Sanctions & Blocklist'), url: '/seguridad?tab=sanciones' },
+      ]
+    : [];
 
   const seguridadItems: SubMenuItem[] = hasUsuariosAccess
     ? [
@@ -172,13 +182,21 @@ const Menu: React.FC = () => {
         ))
   );
   const filteredFinanzas = finanzasItems.filter(filterItem);
-  const filteredEcommerce = ecommerceItems.filter(
+  const filteredServicios = serviciosItems.filter(
     (i) =>
       filterItem(i) ||
-      'ecommerce'.includes(searchTerm.toLowerCase()) ||
-      'e-commerce'.includes(searchTerm.toLowerCase())
+      'servicios portuarios'.includes(searchTerm.toLowerCase()) ||
+      'services'.includes(searchTerm.toLowerCase()) ||
+      'catalogo'.includes(searchTerm.toLowerCase())
   );
   const filteredSeguridad = seguridadItems.filter(filterItem);
+  const filteredControlAcceso = controlAccesoItems.filter(
+    (i) =>
+      filterItem(i) ||
+      'seguridad'.includes(searchTerm.toLowerCase()) ||
+      'sanciones'.includes(searchTerm.toLowerCase()) ||
+      'visitas'.includes(searchTerm.toLowerCase())
+  );
 
   return (
     <IonMenu 
@@ -480,7 +498,10 @@ const Menu: React.FC = () => {
                 {expandOperaciones && (
                   <div className="cf-tree-sublist">
                     {filteredOperaciones.map((sub) => {
-                      const isSel = location.pathname === sub.url;
+                      const subTab = new URLSearchParams(sub.url.split('?')[1] || '').get('tab');
+                      const isSel =
+                        location.pathname === '/operaciones' &&
+                        (subTab ? currentSearchTab === subTab : !currentSearchTab);
                       return (
                         <IonMenuToggle key={sub.url} autoHide={false}>
                           <div
@@ -550,34 +571,34 @@ const Menu: React.FC = () => {
               </>
             )}
 
-            {/* SECCIÓN 2B: E-COMMERCE PORTUARIO (CATÁLOGO, CARRITO Y PEDIDOS) */}
-            {filteredEcommerce.length > 0 && (
+            {/* SECCIÓN 2A: SERVICIOS PORTUARIOS -> SERVICIOS (NAVE Y CARGA) */}
+            {filteredServicios.length > 0 && (
               <>
-                <div className="cf-section-label">{t('E-Commerce Portuario', 'Port E-Commerce')}</div>
+                <div className="cf-section-label">{t('Servicios Portuarios', 'Port Services')}</div>
 
                 <div
                   className="cf-nav-item-root"
-                  onClick={() => setExpandEcommerce(!expandEcommerce)}
+                  onClick={() => setExpandServicios(!expandServicios)}
                 >
                   <div className="cf-nav-item-left">
-                    <IonIcon icon={storefrontOutline} className="cf-item-icon" />
-                    <span>{t('Tienda y Pagos', 'Store & Payments')}</span>
+                    <IonIcon icon={pricetagsOutline} className="cf-item-icon" />
+                    <span>{t('Servicios', 'Services')}</span>
                   </div>
                   <div className="cf-nav-item-right">
-                    {hasAccessToRoute('/carrito') && totalItems > 0 && (
-                      <span className="cf-pill-badge cf-badge-blue">{totalItems}</span>
-                    )}
                     <IonIcon
                       icon={chevronDownOutline}
-                      className={`cf-chevron-icon ${expandEcommerce ? 'expanded' : ''}`}
+                      className={`cf-chevron-icon ${expandServicios ? 'expanded' : ''}`}
                     />
                   </div>
                 </div>
 
-                {expandEcommerce && (
+                {expandServicios && (
                   <div className="cf-tree-sublist">
-                    {filteredEcommerce.map((sub) => {
-                      const isSel = location.pathname === sub.url;
+                    {filteredServicios.map((sub) => {
+                      const subCat = new URLSearchParams(sub.url.split('?')[1] || '').get('categoria');
+                      const isSel =
+                        location.pathname === serviciosBasePath &&
+                        (subCat ? currentSearchCategoria === subCat : location.pathname === sub.url);
                       return (
                         <IonMenuToggle key={sub.url} autoHide={false}>
                           <div
@@ -585,12 +606,7 @@ const Menu: React.FC = () => {
                             onClick={() => goToRoute(sub.url)}
                           >
                             <span>{sub.title}</span>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              {sub.badge && (
-                                <span className="cf-pill-badge cf-badge-blue">{sub.badge}</span>
-                              )}
-                              <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
-                            </div>
+                            <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
                           </div>
                         </IonMenuToggle>
                       );
@@ -628,6 +644,51 @@ const Menu: React.FC = () => {
                       const isSel =
                         location.pathname === '/usuarios' &&
                         (subTipo ? currentSearchTipo === subTipo : location.pathname === sub.url);
+                      return (
+                        <IonMenuToggle key={sub.url} autoHide={false}>
+                          <div
+                            className={`cf-tree-item ${isSel ? 'active' : ''}`}
+                            onClick={() => goToRoute(sub.url)}
+                          >
+                            <span>{sub.title}</span>
+                            <IonIcon icon={chevronForwardOutline} style={{ fontSize: '13px', color: '#94a3b8' }} />
+                          </div>
+                        </IonMenuToggle>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* SECCIÓN 3B: SEGURIDAD PORTUARIA PR-002 */}
+            {filteredControlAcceso.length > 0 && (
+              <>
+                <div className="cf-section-label">{t('Seguridad Portuaria', 'Port Security')}</div>
+
+                <div
+                  className="cf-nav-item-root"
+                  onClick={() => setExpandControlAcceso(!expandControlAcceso)}
+                >
+                  <div className="cf-nav-item-left">
+                    <IonIcon icon={shieldCheckmarkOutline} className="cf-item-icon" />
+                    <span>{t('Control de Acceso', 'Access Control')}</span>
+                  </div>
+                  <div className="cf-nav-item-right">
+                    <IonIcon
+                      icon={chevronDownOutline}
+                      className={`cf-chevron-icon ${expandControlAcceso ? 'expanded' : ''}`}
+                    />
+                  </div>
+                </div>
+
+                {expandControlAcceso && (
+                  <div className="cf-tree-sublist">
+                    {filteredControlAcceso.map((sub) => {
+                      const subTab = new URLSearchParams(sub.url.split('?')[1] || '').get('tab');
+                      const isSel =
+                        location.pathname === '/seguridad' &&
+                        (subTab ? currentSearchTab === subTab : !currentSearchTab && subTab === 'sanciones');
                       return (
                         <IonMenuToggle key={sub.url} autoHide={false}>
                           <div

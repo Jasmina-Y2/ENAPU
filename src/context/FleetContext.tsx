@@ -1,6 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { ENDPOINTS } from '../config/api';
+import { fetchWithTimeout } from '../utils/operacionesOffline';
 import { AuthUser } from './AuthContext';
+
+const FLEET_OFFLINE_CACHE_KEY = 'enapu_fleet_offline_cache_v1';
 
 export interface FleetDocumentMeta {
   nombreArchivo: string;
@@ -33,6 +36,13 @@ export interface NaveItem {
   fecha_creacion?: string;
   documento_pdf?: FleetDocumentMeta;
   es_propia?: boolean;
+  placa_vehiculo?: string;
+  chofer_nombre?: string;
+  chofer_dni?: string;
+  chofer_licencia?: string;
+  chofer_telefono?: string;
+  empresa_avituallamiento?: string;
+  agencia_fluvial?: string;
 }
 
 export interface SolicitudFlota {
@@ -189,25 +199,66 @@ const FleetContext = createContext<FleetContextType>({
   getPendingCountForUser: () => 0,
 });
 
+const loadCachedFleetData = (): {
+  naves: NaveItem[];
+  solicitudes: SolicitudFlota[];
+  llegadas: NotificacionLlegada[];
+} => {
+  try {
+    const raw = localStorage.getItem(FLEET_OFFLINE_CACHE_KEY);
+    if (!raw) return { naves: [], solicitudes: [], llegadas: [] };
+    const parsed = JSON.parse(raw);
+    return {
+      naves: Array.isArray(parsed?.naves) ? parsed.naves : [],
+      solicitudes: Array.isArray(parsed?.solicitudes) ? parsed.solicitudes : [],
+      llegadas: Array.isArray(parsed?.llegadas) ? parsed.llegadas : [],
+    };
+  } catch {
+    return { naves: [], solicitudes: [], llegadas: [] };
+  }
+};
+
 export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [naves, setNaves] = useState<NaveItem[]>([]);
-  const [solicitudes, setSolicitudes] = useState<SolicitudFlota[]>([]);
+  const initialFleetCache = loadCachedFleetData();
+  const [naves, setNaves] = useState<NaveItem[]>(initialFleetCache.naves);
+  const [solicitudes, setSolicitudes] = useState<SolicitudFlota[]>(initialFleetCache.solicitudes);
   const [rejectedExternalMap, setRejectedExternalMap] = useState<Record<string, number[]>>({});
-  const [llegadas, setLlegadas] = useState<NotificacionLlegada[]>([]);
+  const [llegadas, setLlegadas] = useState<NotificacionLlegada[]>(initialFleetCache.llegadas);
   const [syncingFleets, setSyncingFleets] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      if (naves.length > 0 || solicitudes.length > 0 || llegadas.length > 0) {
+        localStorage.setItem(
+          FLEET_OFFLINE_CACHE_KEY,
+          JSON.stringify({ naves, solicitudes, llegadas, cachedAt: Date.now() })
+        );
+      }
+    } catch {
+      // Ignorar si supera cuota
+    }
+  }, [naves, solicitudes, llegadas]);
 
   const normStr = (v?: string | null): string =>
     (v || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
   const refreshFleetsFromDB = async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return;
+    }
     setSyncingFleets(true);
     try {
+      const safeJson = (url: string) =>
+        fetchWithTimeout(url, { cache: 'no-store' }, 7000)
+          .then((r) => r.json())
+          .catch(() => null);
+
       const [naveRes, usuRes, empRes, solRes, llegRes] = await Promise.all([
-        fetch(ENDPOINTS.NAVE).then((r) => r.json()).catch(() => null),
-        fetch(ENDPOINTS.USUARIO).then((r) => r.json()).catch(() => null),
-        fetch(ENDPOINTS.EMPRESAS).then((r) => r.json()).catch(() => null),
-        fetch(ENDPOINTS.SOLICITUD_FLOTA).then((r) => r.json()).catch(() => null),
-        fetch(`${ENDPOINTS.SOLICITUD_FLOTA}/llegadas/list`).then((r) => r.json()).catch(() => null),
+        safeJson(ENDPOINTS.NAVE),
+        safeJson(ENDPOINTS.USUARIO),
+        safeJson(ENDPOINTS.EMPRESAS),
+        safeJson(ENDPOINTS.SOLICITUD_FLOTA),
+        safeJson(`${ENDPOINTS.SOLICITUD_FLOTA}/llegadas/list`),
       ]);
 
       const dbNaves: any[] = naveRes?.success && Array.isArray(naveRes.data) ? naveRes.data : [];
@@ -319,7 +370,19 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               existingLocal?.propietario_verificado ??
               Boolean(matchedFlotaUser && matchedFlotaUser.activado_por_enapu === true && matchedFlotaUser.estado === 'Activo'),
             fecha_creacion: existingLocal?.fecha_creacion,
-            documento_pdf: existingLocal?.documento_pdf || matchedFlotaUser?.documento_verificacion,
+            documento_pdf:
+              (typeof row.documento_pdf === 'string'
+                ? (() => { try { return JSON.parse(row.documento_pdf); } catch { return undefined; } })()
+                : row.documento_pdf) ||
+              existingLocal?.documento_pdf ||
+              matchedFlotaUser?.documento_verificacion,
+            placa_vehiculo: row.placa_vehiculo || existingLocal?.placa_vehiculo,
+            chofer_nombre: row.chofer_nombre || existingLocal?.chofer_nombre || matchedFlotaUser?.nombres_apellidos,
+            chofer_dni: row.chofer_dni || existingLocal?.chofer_dni || matchedFlotaUser?.dni || matchedFlotaUser?.numero_documento,
+            chofer_licencia: row.chofer_licencia || existingLocal?.chofer_licencia || matchedFlotaUser?.licencia_conducir,
+            chofer_telefono: row.chofer_telefono || existingLocal?.chofer_telefono || matchedFlotaUser?.telefono,
+            empresa_avituallamiento: row.empresa_avituallamiento || existingLocal?.empresa_avituallamiento || matchedFlotaUser?.empresa_proveedora,
+            agencia_fluvial: row.agencia_fluvial || existingLocal?.agencia_fluvial,
             es_propia: existingLocal?.es_propia,
           };
         });

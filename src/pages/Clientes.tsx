@@ -53,11 +53,29 @@ import {
   downloadOutline,
   navigateOutline,
   mapOutline,
+  documentTextOutline,
+  openOutline,
+  personOutline,
+  attachOutline,
+  warningOutline,
 } from 'ionicons/icons';
 import { ENDPOINTS } from '../config/api';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { useFleet } from '../context/FleetContext';
+import { useFleet, FleetDocumentMeta } from '../context/FleetContext';
+import PdfViewer from '../components/PdfViewer';
+import EmpresaProveedoraField from '../components/EmpresaProveedoraField';
+import {
+  formatFechaSancionPeru,
+  QrSecurityCheckResult,
+  verificarQrContraSeguridad,
+} from '../utils/qrSecurityCheck';
+import {
+  loadFleetFileData,
+  loadVerificationFileData,
+  saveFleetFileData,
+  dataUrlToBlobUrl,
+} from '../utils/docStorage';
 import './Clientes.css';
 
 export interface NaveEmpresa {
@@ -73,6 +91,21 @@ export interface NaveEmpresa {
   validado_por?: string;
   observaciones?: string;
   foto_url?: string;
+  documento_pdf?: FleetDocumentMeta;
+  flota_nombre?: string;
+  propietario_usuario?: string;
+  propietario_nombre?: string;
+  propietario_correo?: string;
+  propietario_dni?: string;
+  propietario_telefono?: string;
+  propietario_verificado?: boolean;
+  placa_vehiculo?: string;
+  chofer_nombre?: string;
+  chofer_dni?: string;
+  chofer_licencia?: string;
+  chofer_telefono?: string;
+  empresa_avituallamiento?: string;
+  agencia_fluvial?: string;
 }
 
 export interface ClienteDemo {
@@ -286,15 +319,16 @@ const Clientes: React.FC = () => {
   const [torchOn, setTorchOn] = useState<boolean>(false);
   const [hasTorch, setHasTorch] = useState<boolean>(false);
 
-  // Resultado del escaneo de cliente y su respectiva naviera
+  // Resultado del escaneo de cliente y su respectiva naviera + verificación de sanciones
   const [scannedResult, setScannedResult] = useState<{
-    cliente: ClienteDemo;
+    cliente: ClienteDemo | null;
     naveSeleccionada?: NaveEmpresa | null;
     naves: NaveEmpresa[];
     rawCode: string;
-    matchedBy?: 'ruc' | 'matricula' | 'ambos' | 'id' | 'nombre';
+    matchedBy?: 'ruc' | 'matricula' | 'ambos' | 'id' | 'nombre' | 'seguridad';
     matchedRuc?: string;
     matchedMatricula?: string;
+    securityCheck?: QrSecurityCheckResult;
   } | null>(null);
   const [showScannedResultModal, setShowScannedResultModal] = useState<boolean>(false);
 
@@ -386,8 +420,9 @@ const Clientes: React.FC = () => {
     setShowToast(true);
   };
 
-  const { user } = useAuth();
-  const { naves: fleetNaves, refreshFleetsFromDB } = useFleet();
+  const { user, registeredAccounts } = useAuth();
+  const { naves: fleetNaves, solicitudes: fleetSolicitudes, refreshFleetsFromDB } = useFleet();
+  const [dbUsuariosCache, setDbUsuariosCache] = useState<any[]>([]);
 
   // Estados de Flota y Naves de Empresas (1 Empresa tiene Muchas Naves)
   const [naves, setNaves] = useState<NaveEmpresa[]>(DEFAULT_NAVES_EMPRESA);
@@ -406,6 +441,12 @@ const Clientes: React.FC = () => {
     trb: '55,000 TRB',
     fecha_llegada: new Date().toISOString().slice(0, 16).replace('T', ' '),
     observaciones: '',
+    chofer_nombre: '',
+    chofer_dni: '',
+    chofer_licencia: '',
+    chofer_telefono: '',
+    empresa_avituallamiento: '',
+    agencia_fluvial: '',
   });
 
   // Popover de tres puntos para opciones de empresa
@@ -435,6 +476,286 @@ const Clientes: React.FC = () => {
   } | null>(null);
   const [showNaveDetailsModal, setShowNaveDetailsModal] = useState<boolean>(false);
   const [detailsNaveQR, setDetailsNaveQR] = useState<string>('');
+  const [naveDocPreviewUrl, setNaveDocPreviewUrl] = useState<string | null>(null);
+  const [naveDocIsPdf, setNaveDocIsPdf] = useState<boolean>(true);
+  const [naveDocLoading, setNaveDocLoading] = useState<boolean>(false);
+  const [naveDocUploading, setNaveDocUploading] = useState<boolean>(false);
+  const naveDocInputRef = useRef<HTMLInputElement | null>(null);
+  const [savingNaveTransport, setSavingNaveTransport] = useState<boolean>(false);
+  const [naveTransportForm, setNaveTransportForm] = useState({
+    chofer_nombre: '',
+    chofer_dni: '',
+    chofer_licencia: '',
+    chofer_telefono: '',
+    empresa_avituallamiento: '',
+    agencia_fluvial: '',
+  });
+
+  useEffect(() => {
+    if (showNaveDetailsModal && selectedNaveForDetails) {
+      setNaveTransportForm({
+        chofer_nombre: selectedNaveForDetails.nave.chofer_nombre || '',
+        chofer_dni: selectedNaveForDetails.nave.chofer_dni || '',
+        chofer_licencia: selectedNaveForDetails.nave.chofer_licencia || '',
+        chofer_telefono: selectedNaveForDetails.nave.chofer_telefono || '',
+        empresa_avituallamiento: selectedNaveForDetails.nave.empresa_avituallamiento || '',
+        agencia_fluvial:
+          selectedNaveForDetails.nave.agencia_fluvial ||
+          selectedNaveForDetails.empresa.razon_social ||
+          '',
+      });
+    }
+  }, [showNaveDetailsModal, selectedNaveForDetails]);
+
+  const handleSaveNaveTransport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedNaveForDetails) return;
+    const targetNave = selectedNaveForDetails.nave;
+    setSavingNaveTransport(true);
+    try {
+      await fetch(`${ENDPOINTS.NAVE}/${targetNave.id_nave}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chofer_nombre: naveTransportForm.chofer_nombre.trim() || null,
+          chofer_dni: naveTransportForm.chofer_dni.trim() || null,
+          chofer_licencia: naveTransportForm.chofer_licencia.trim() || null,
+          chofer_telefono: naveTransportForm.chofer_telefono.trim() || null,
+          empresa_avituallamiento: naveTransportForm.empresa_avituallamiento.trim() || null,
+          agencia_fluvial: naveTransportForm.agencia_fluvial.trim() || null,
+        }),
+      });
+      void refreshFleetsFromDB();
+    } catch {
+      // Estado local actualizado igualmente
+    }
+    const updatedNave: NaveEmpresa = {
+      ...targetNave,
+      chofer_nombre: naveTransportForm.chofer_nombre.trim() || undefined,
+      chofer_dni: naveTransportForm.chofer_dni.trim() || undefined,
+      chofer_licencia: naveTransportForm.chofer_licencia.trim() || undefined,
+      chofer_telefono: naveTransportForm.chofer_telefono.trim() || undefined,
+      empresa_avituallamiento: naveTransportForm.empresa_avituallamiento.trim() || undefined,
+      agencia_fluvial: naveTransportForm.agencia_fluvial.trim() || undefined,
+    };
+    setNaves((prev) => prev.map((n) => (n.id_nave === targetNave.id_nave ? updatedNave : n)));
+    setSelectedNaveForDetails((prev) =>
+      prev && prev.nave.id_nave === targetNave.id_nave ? { ...prev, nave: updatedNave } : prev
+    );
+    setSavingNaveTransport(false);
+    notificar(tr('Datos de transporte y chofer guardados en la flota'));
+  };
+
+  const parseNaveDocMeta = (raw: any): FleetDocumentMeta | undefined => {
+    if (!raw) return undefined;
+    if (typeof raw === 'string') {
+      try {
+        return JSON.parse(raw) as FleetDocumentMeta;
+      } catch {
+        return undefined;
+      }
+    }
+    return raw as FleetDocumentMeta;
+  };
+
+  useEffect(() => {
+    let active = true;
+    let revokeBlobUrl: string | null = null;
+
+    const resolveNaveDocument = async () => {
+      if (!showNaveDetailsModal || !selectedNaveForDetails) {
+        if (active) {
+          setNaveDocPreviewUrl(null);
+          setNaveDocLoading(false);
+        }
+        return;
+      }
+
+      const targetNave = selectedNaveForDetails.nave;
+      const norm = (v?: string | null) => (v || '').trim().toLowerCase();
+
+      const matchedFleetNave = fleetNaves.find(
+        (fn) =>
+          Number(fn.id) === Number(targetNave.id_nave) ||
+          (targetNave.matricula && norm(fn.imo) === norm(targetNave.matricula)) ||
+          norm(fn.nombre) === norm(targetNave.nombre_nave)
+      );
+
+      const matchedSol = fleetSolicitudes.find(
+        (s) =>
+          Number(s.naveId) === Number(targetNave.id_nave) ||
+          (targetNave.matricula && norm(s.imo) === norm(targetNave.matricula)) ||
+          norm(s.naveNombre) === norm(targetNave.nombre_nave)
+      );
+
+      const ownerUsername =
+        targetNave.propietario_usuario ||
+        matchedFleetNave?.propietario_usuario ||
+        matchedSol?.solicitanteUsuario ||
+        '';
+
+      const matchedAccount = ownerUsername
+        ? [
+            ...(user ? [user] : []),
+            ...registeredAccounts,
+            ...dbUsuariosCache,
+          ].find((a: any) => norm(a.nombre_usuario) === norm(ownerUsername))
+        : undefined;
+
+      const docMeta: FleetDocumentMeta | undefined =
+        targetNave.documento_pdf ||
+        matchedFleetNave?.documento_pdf ||
+        matchedSol?.documento_pdf ||
+        (matchedAccount?.documento_verificacion
+          ? {
+              ...matchedAccount.documento_verificacion,
+              creatorUserId: matchedAccount.id_usuario,
+            }
+          : undefined);
+
+      if (!docMeta) {
+        if (active) {
+          setNaveDocPreviewUrl(null);
+          setNaveDocLoading(false);
+        }
+        return;
+      }
+
+      setNaveDocLoading(true);
+      const fname = String(docMeta.nombreArchivo || '').toLowerCase();
+      const isPdf = docMeta.tipoArchivo === 'application/pdf' || fname.endsWith('.pdf');
+      let finalUrl = docMeta.url || '';
+      let rawData = docMeta.dataUrl || '';
+
+      try {
+        if (!finalUrl && !rawData && docMeta.storageKey) {
+          rawData = (await loadFleetFileData(docMeta.storageKey)) || '';
+        }
+        if (!finalUrl && !rawData && docMeta.creatorUserId) {
+          rawData = (await loadVerificationFileData(docMeta.creatorUserId)) || '';
+        }
+        if (!finalUrl && !rawData && matchedAccount?.id_usuario) {
+          rawData = (await loadVerificationFileData(Number(matchedAccount.id_usuario))) || '';
+        }
+        if (!finalUrl && !rawData && ownerUsername && dbUsuariosCache.length === 0) {
+          const usuRes = await fetch(ENDPOINTS.USUARIO).then((r) => r.json()).catch(() => null);
+          const dbUser = Array.isArray(usuRes?.data)
+            ? usuRes.data.find((u: any) => norm(u.nombre_usuario) === norm(ownerUsername))
+            : null;
+          if (dbUser?.documento_verificacion) {
+            finalUrl = dbUser.documento_verificacion.url || '';
+            rawData = dbUser.documento_verificacion.dataUrl || '';
+          }
+        }
+      } catch {
+        // Fallback limpio si no hay respaldo local
+      }
+
+      if (!active) return;
+
+      setNaveDocIsPdf(isPdf);
+      if (finalUrl) {
+        setNaveDocPreviewUrl(finalUrl);
+      } else if (rawData) {
+        if (isPdf && rawData.startsWith('data:')) {
+          revokeBlobUrl = dataUrlToBlobUrl(rawData, 'application/pdf');
+          setNaveDocPreviewUrl(revokeBlobUrl || rawData);
+        } else {
+          setNaveDocPreviewUrl(rawData);
+        }
+      } else {
+        setNaveDocPreviewUrl(null);
+      }
+      setNaveDocLoading(false);
+    };
+
+    void resolveNaveDocument();
+
+    return () => {
+      active = false;
+      if (revokeBlobUrl) {
+        URL.revokeObjectURL(revokeBlobUrl);
+      }
+    };
+  }, [showNaveDetailsModal, selectedNaveForDetails, fleetNaves, fleetSolicitudes, registeredAccounts, dbUsuariosCache, user]);
+
+  const handleUploadNaveDocumento = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !selectedNaveForDetails) return;
+    const targetNave = selectedNaveForDetails.nave;
+    e.target.value = '';
+
+    setNaveDocUploading(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = String(reader.result || '');
+      const mimeType =
+        file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+      const storageKey = `nave_doc_${targetNave.id_nave}_${Date.now()}`;
+      let uploadedUrl = '';
+
+      try {
+        await saveFleetFileData(storageKey, dataUrl);
+        const upRes = await fetch(`${ENDPOINTS.UPLOAD}/documento/${targetNave.id_nave}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            base64: dataUrl,
+            filename: file.name,
+            mimeType,
+          }),
+        });
+        const upJson = await upRes.json().catch(() => null);
+        if (upRes.ok && upJson?.success && upJson?.url) {
+          uploadedUrl = upJson.url;
+        }
+      } catch {
+        // Conserva respaldo local si falla la red
+      }
+
+      const newDocMeta: FleetDocumentMeta = {
+        nombreArchivo: file.name,
+        tipoArchivo: mimeType,
+        fechaSubida: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        storageKey,
+        url: uploadedUrl || undefined,
+        dataUrl: uploadedUrl ? undefined : dataUrl,
+        creatorUserId: user?.id_usuario,
+      };
+
+      try {
+        await fetch(`${ENDPOINTS.NAVE}/${targetNave.id_nave}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ documento_pdf: newDocMeta }),
+        });
+        void refreshFleetsFromDB();
+      } catch {
+        // Estado reactivo local se actualiza igual
+      }
+
+      const updatedNave: NaveEmpresa = { ...targetNave, documento_pdf: newDocMeta };
+      setNaves((prev) => prev.map((n) => (n.id_nave === targetNave.id_nave ? updatedNave : n)));
+      setSelectedNaveForDetails((prev) =>
+        prev && prev.nave.id_nave === targetNave.id_nave ? { ...prev, nave: updatedNave } : prev
+      );
+      setNaveDocUploading(false);
+      notificar(tr('Documento de la nave guardado correctamente'));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDownloadNaveDocumento = (nave: NaveEmpresa) => {
+    if (!naveDocPreviewUrl) return;
+    const link = document.createElement('a');
+    link.href = naveDocPreviewUrl;
+    link.download = nave.documento_pdf?.nombreArchivo || `${nave.nombre_nave}_documento.pdf`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const generarQRDeNave = async (nave: NaveEmpresa, empresa: ClienteDemo) => {
     try {
@@ -515,6 +836,12 @@ const Clientes: React.FC = () => {
       trb: '55,000 TRB',
       fecha_llegada: new Date().toISOString().slice(0, 16).replace('T', ' '),
       observaciones: prefill?.matricula ? `Detectada por escáner con matrícula ${prefill.matricula}` : '',
+      chofer_nombre: '',
+      chofer_dni: '',
+      chofer_licencia: '',
+      chofer_telefono: '',
+      empresa_avituallamiento: '',
+      agencia_fluvial: c.razon_social || '',
     });
     setShowCreateNaveModal(true);
   };
@@ -542,6 +869,12 @@ const Clientes: React.FC = () => {
           estado_validacion: 'Pendiente',
           fecha_llegada: naveFormData.fecha_llegada,
           observaciones: naveFormData.observaciones || 'Arribo programado; pendiente de inspección y validación',
+          chofer_nombre: naveFormData.chofer_nombre.trim() || null,
+          chofer_dni: naveFormData.chofer_dni.trim() || null,
+          chofer_licencia: naveFormData.chofer_licencia.trim() || null,
+          chofer_telefono: naveFormData.chofer_telefono.trim() || null,
+          empresa_avituallamiento: naveFormData.empresa_avituallamiento.trim() || null,
+          agencia_fluvial: naveFormData.agencia_fluvial.trim() || null,
         }),
       }).then((r) => r.json());
       if (resp?.success && resp.data?.id_nave) {
@@ -561,6 +894,12 @@ const Clientes: React.FC = () => {
       estado_validacion: 'Pendiente', // Toda nueva nave entra como PENDIENTE
       fecha_llegada: naveFormData.fecha_llegada,
       observaciones: naveFormData.observaciones || 'Arribo programado; pendiente de inspección y validación',
+      chofer_nombre: naveFormData.chofer_nombre.trim() || undefined,
+      chofer_dni: naveFormData.chofer_dni.trim() || undefined,
+      chofer_licencia: naveFormData.chofer_licencia.trim() || undefined,
+      chofer_telefono: naveFormData.chofer_telefono.trim() || undefined,
+      empresa_avituallamiento: naveFormData.empresa_avituallamiento.trim() || undefined,
+      agencia_fluvial: naveFormData.agencia_fluvial.trim() || undefined,
     };
 
     const updated = [nuevaNave, ...naves];
@@ -602,14 +941,16 @@ const Clientes: React.FC = () => {
         validado_por: nuevoEstado === 'Pendiente' ? null : validador,
         observaciones: nextObs,
       }),
-    }).catch(() => {});
+    })
+      .then(() => refreshFleetsFromDB())
+      .catch(() => {});
 
     if (nuevoEstado === 'Validada') {
-      notificar(`¡Nave validada y autorizada por ${validador}!`);
+      notificar(`¡Nave validada y autorizada para operaciones por ${validador}!`);
     } else if (nuevoEstado === 'Rechazada') {
-      notificar(tr("Nave marcada como RECHAZADA"));
+      notificar(tr("Nave marcada como RECHAZADA (bloqueada en Operaciones)"));
     } else {
-      notificar(tr("Nave puesta en revisión (Pendiente)"));
+      notificar(tr("Nave puesta en revisión (bloqueada en Operaciones hasta validar)"));
     }
   };
 
@@ -638,6 +979,9 @@ const Clientes: React.FC = () => {
       const dbClientes: any[] = cliResp?.success && Array.isArray(cliResp.data) ? cliResp.data : [];
       const dbNaves: any[] = naveResp?.success && Array.isArray(naveResp.data) ? naveResp.data : [];
       const dbUsuarios: any[] = usuResp?.success && Array.isArray(usuResp.data) ? usuResp.data : [];
+      if (dbUsuarios.length > 0) {
+        setDbUsuariosCache(dbUsuarios);
+      }
 
       const empresaUsers = dbUsuarios.filter(
         (u) => u.rol === 'Empresa' || u.tipo_cuenta === 'empresa' || u.tipo_persona === 'JURIDICA'
@@ -713,11 +1057,32 @@ const Clientes: React.FC = () => {
             (n.matricula && norm(fn.imo) === norm(n.matricula)) ||
             norm(fn.nombre) === norm(n.nombre_nave)
         );
+        const solMatch = fleetSolicitudes.find(
+          (s) =>
+            Number(s.naveId) === Number(n.id_nave) ||
+            (n.matricula && norm(s.imo) === norm(n.matricula)) ||
+            norm(s.naveNombre) === norm(n.nombre_nave)
+        );
         const matNorm = norm(n.matricula);
         const flotaUserMatch = flotaUsers.find((fu) => {
           const dni = norm(fu.dni || fu.numero_documento);
-          return Boolean(dni && matNorm && matNorm.includes(dni));
+          if (dni && matNorm && matNorm.includes(dni)) return true;
+          const uname = norm(fu.nombre_usuario);
+          return Boolean(
+            uname &&
+              ((fleetMatch?.propietario_usuario && norm(fleetMatch.propietario_usuario) === uname) ||
+                (solMatch?.solicitanteUsuario && norm(solMatch.solicitanteUsuario) === uname))
+          );
         });
+        const dbDoc = parseNaveDocMeta(n.documento_pdf);
+        const userDocMeta = flotaUserMatch?.documento_verificacion
+          ? {
+              ...flotaUserMatch.documento_verificacion,
+              creatorUserId: flotaUserMatch.id_usuario,
+            }
+          : undefined;
+        const resolvedDoc =
+          dbDoc || fleetMatch?.documento_pdf || solMatch?.documento_pdf || userDocMeta;
 
         const trbStr =
           typeof n.trb === 'number' || /^\d+$/.test(String(n.trb || '').trim())
@@ -746,14 +1111,33 @@ const Clientes: React.FC = () => {
           validado_por:
             n.validado_por ||
             (defaultValidation === 'Validada'
-              ? fleetMatch?.empresa_nombre || n.cliente_nombre || 'Empresa / ENAPU'
+              ? fleetMatch?.empresa_nombre || n.cliente_nombre || 'Empresa Portuaria'
               : undefined),
           observaciones:
             n.observaciones ||
             (flotaUserMatch
               ? `Flota afiliada: ${flotaUserMatch.nombres_apellidos} (@${flotaUserMatch.nombre_usuario})`
               : 'Registrada en base de datos'),
-          foto_url: n.imagen_url || fleetMatch?.imagen_url || flotaUserMatch?.foto_url,
+          foto_url: n.imagen_url || fleetMatch?.imagen_url || solMatch?.imagen_url || flotaUserMatch?.foto_url,
+          documento_pdf: resolvedDoc,
+          flota_nombre: fleetMatch?.flota_nombre || solMatch?.flotaNombre || (flotaUserMatch ? `Flota ${flotaUserMatch.nombres_apellidos}` : undefined),
+          propietario_usuario: fleetMatch?.propietario_usuario || solMatch?.solicitanteUsuario || flotaUserMatch?.nombre_usuario,
+          propietario_nombre: fleetMatch?.propietario_nombre || solMatch?.solicitanteNombre || flotaUserMatch?.nombres_apellidos,
+          propietario_correo: fleetMatch?.propietario_correo || solMatch?.solicitanteCorreo || flotaUserMatch?.correo,
+          propietario_dni: fleetMatch?.propietario_dni || solMatch?.solicitanteDni || flotaUserMatch?.dni || flotaUserMatch?.numero_documento,
+          propietario_telefono: fleetMatch?.propietario_telefono || solMatch?.solicitanteTelefono || flotaUserMatch?.telefono,
+          propietario_verificado: Boolean(
+            fleetMatch?.propietario_verificado ||
+              solMatch?.solicitanteVerificado ||
+              (flotaUserMatch?.activado_por_enapu === true && flotaUserMatch?.estado === 'Activo')
+          ),
+          placa_vehiculo: n.placa_vehiculo || fleetMatch?.placa_vehiculo,
+          chofer_nombre: n.chofer_nombre || fleetMatch?.chofer_nombre,
+          chofer_dni: n.chofer_dni || fleetMatch?.chofer_dni,
+          chofer_licencia: n.chofer_licencia || fleetMatch?.chofer_licencia,
+          chofer_telefono: n.chofer_telefono || fleetMatch?.chofer_telefono,
+          empresa_avituallamiento: n.empresa_avituallamiento || fleetMatch?.empresa_avituallamiento,
+          agencia_fluvial: n.agencia_fluvial || fleetMatch?.agencia_fluvial || n.cliente_nombre,
         };
       });
 
@@ -769,6 +1153,11 @@ const Clientes: React.FC = () => {
             (mn.id_cliente === targetCliId && norm(mn.nombre_nave) === norm(fn.nombre))
         );
         if (!already) {
+          const solFallback = fleetSolicitudes.find(
+            (s) =>
+              Number(s.naveId) === Number(fn.id) ||
+              (fn.imo && norm(s.imo) === norm(fn.imo))
+          );
           mergedNaves.unshift({
             id_nave: fn.id,
             id_cliente: targetCliId,
@@ -781,7 +1170,15 @@ const Clientes: React.FC = () => {
             fecha_llegada: fn.fecha_creacion || new Date().toISOString().slice(0, 16).replace('T', ' '),
             validado_por: fn.empresa_nombre || 'Empresa',
             observaciones: fn.propietario_nombre ? `Propietario: ${fn.propietario_nombre}` : 'Flota incorporada',
-            foto_url: fn.imagen_url,
+            foto_url: fn.imagen_url || solFallback?.imagen_url,
+            documento_pdf: fn.documento_pdf || solFallback?.documento_pdf,
+            flota_nombre: fn.flota_nombre || solFallback?.flotaNombre,
+            propietario_usuario: fn.propietario_usuario || solFallback?.solicitanteUsuario,
+            propietario_nombre: fn.propietario_nombre || solFallback?.solicitanteNombre,
+            propietario_correo: fn.propietario_correo || solFallback?.solicitanteCorreo,
+            propietario_dni: fn.propietario_dni || solFallback?.solicitanteDni,
+            propietario_telefono: fn.propietario_telefono || solFallback?.solicitanteTelefono,
+            propietario_verificado: fn.propietario_verificado ?? solFallback?.solicitanteVerificado,
           });
         }
       });
@@ -796,7 +1193,7 @@ const Clientes: React.FC = () => {
 
   useEffect(() => {
     void syncClientesYFlotas();
-  }, [fleetNaves]);
+  }, [fleetNaves, fleetSolicitudes]);
 
   // Helper para obtener el logo desde base de datos o respaldo por defecto
   const getClientLogo = (c: ClienteDemo) => {
@@ -993,7 +1390,7 @@ const Clientes: React.FC = () => {
       });
 
       if (code && code.data && code.data.trim()) {
-        procesarCodigoQR(code.data.trim());
+        void procesarCodigoQR(code.data.trim());
         return;
       }
     }
@@ -1001,7 +1398,7 @@ const Clientes: React.FC = () => {
     animationFrameRef.current = requestAnimationFrame(escanearFotogramas);
   };
 
-  const procesarCodigoQR = (rawText: string) => {
+  const procesarCodigoQR = async (rawText: string) => {
     detenerCamara();
     setShowQRModal(false);
 
@@ -1119,6 +1516,14 @@ const Clientes: React.FC = () => {
       );
     }
 
+    // Verificación inmediata en Seguridad Portuaria (Sanciones y Lista No Grata)
+    const securityCheck = await verificarQrContraSeguridad(trimmed, {
+      extraNombre: targetNaveName || clienteEncontrado?.razon_social || targetName,
+      extraEmpresa: clienteEncontrado?.razon_social || '',
+      extraMatricula: naveEncontrada?.matricula || targetMatricula,
+      extraDocumento: clienteEncontrado?.ruc || targetRuc,
+    });
+
     // Si se encontró cliente:
     if (clienteEncontrado) {
       const navesAsociadas = getNavesByCliente(clienteEncontrado.id);
@@ -1131,7 +1536,7 @@ const Clientes: React.FC = () => {
       }
 
       // Determinar criterio de reconocimiento
-      let matchedBy: 'ruc' | 'matricula' | 'ambos' | 'id' | 'nombre' = 'id';
+      let matchedBy: 'ruc' | 'matricula' | 'ambos' | 'id' | 'nombre' | 'seguridad' = 'id';
       if ((targetRuc || cleanDigits(trimmed).includes(cleanDigits(clienteEncontrado.ruc))) && naveEncontrada) {
         matchedBy = 'ambos';
       } else if (naveEncontrada) {
@@ -1154,30 +1559,59 @@ const Clientes: React.FC = () => {
         matchedBy,
         matchedRuc: clienteEncontrado.ruc,
         matchedMatricula: naveEncontrada?.matricula || targetMatricula,
+        securityCheck,
       });
 
-      // Si la nave existe en la lista de la empresa: seleccionarla; si no: ofrecer agregarla
       if (naveEncontrada) {
         setHighlightedNaveId(naveEncontrada.id_nave);
         setUnregisteredNaveInfo(null);
-        notificar(`¡Nave identificada! ${naveEncontrada.nombre_nave} seleccionada en la ficha comercial de ${clienteEncontrado.razon_social}`);
       } else if (targetMatricula || targetNaveName) {
         setHighlightedNaveId(null);
         setUnregisteredNaveInfo({
           matricula: targetMatricula || trimmed,
           nombre_nave: targetNaveName,
         });
-        notificar(`Embarcación detectada no registrada en ${clienteEncontrado.razon_social}. Puede agregarla a la flota.`);
       } else {
         setHighlightedNaveId(null);
         setUnregisteredNaveInfo(null);
-        notificar(`¡Cliente identificado! ${clienteEncontrado.razon_social}`);
       }
 
-      // Desplegar directamente la Ficha Comercial con la nave seleccionada
-      setSelectedCliente(clienteEncontrado);
-      setShowDetailModal(true);
-      setShowScannedResultModal(false);
+      setShowScannedResultModal(true);
+
+      if (securityCheck.status === 'bloqueado') {
+        const san = securityCheck.sancionesActivas[0];
+        notificar(`ALERTA: Entidad marcada en Lista No Grata (${san?.articulo_manual || 'Seguridad'})`);
+      } else if (securityCheck.status === 'advertencia') {
+        notificar(`Atención: ${clienteEncontrado.razon_social} registra sanción activa.`);
+      } else if (naveEncontrada) {
+        notificar(`Nave identificada: ${naveEncontrada.nombre_nave} (${clienteEncontrado.razon_social})`);
+      } else {
+        notificar(`Cliente identificado: ${clienteEncontrado.razon_social}`);
+      }
+    } else if (
+      securityCheck.sancionesActivas.length > 0 ||
+      securityCheck.sancionesHistorial.length > 0 ||
+      securityCheck.visitaInfo ||
+      securityCheck.parsed.tipoDetectado !== 'desconocido'
+    ) {
+      setScannedResult({
+        cliente: null,
+        naveSeleccionada: null,
+        naves: [],
+        rawCode: trimmed,
+        matchedBy: 'seguridad',
+        matchedRuc: securityCheck.parsed.ruc || securityCheck.parsed.documento,
+        matchedMatricula: securityCheck.parsed.matricula,
+        securityCheck,
+      });
+      setShowScannedResultModal(true);
+      if (securityCheck.status === 'bloqueado') {
+        notificar('ALERTA: Persona o entidad inhabilitada por sanción en Control de Acceso.');
+      } else if (securityCheck.status === 'advertencia') {
+        notificar('Atención: Se detectó sanción activa en Control de Acceso.');
+      } else {
+        notificar('Código QR verificado sin sanciones activas.');
+      }
     } else {
       if ((targetMatricula || /imo/i.test(trimmed)) && clientes.length > 0) {
         const fallbackClient = clientes[0];
@@ -1190,7 +1624,7 @@ const Clientes: React.FC = () => {
         setShowDetailModal(true);
         notificar(`Nave no registrada detectada. Puede agregarla a la flota de ${fallbackClient.razon_social}.`);
       } else {
-        notificar(`Código QR leído: "${trimmed}", no coincide con ningún RUC ni matrícula de naviera registrada.`);
+        notificar(`Código QR leído: "${trimmed}", no coincide con ningún RUC ni matrícula registrada.`);
       }
     }
   };
@@ -1715,14 +2149,35 @@ const Clientes: React.FC = () => {
                                   }}
                                 />
 
-                                {/* 2. Nombre y Matrícula */}
+                                {/* 2. Nombre, Matrícula y Documento */}
                                 <div className="pm-nave-simple-info">
                                   <span className="pm-nave-simple-name">{n.nombre_nave}</span>
-                                  <span className="pm-nave-simple-matricula">{n.matricula}</span>
+                                  <span className="pm-nave-simple-matricula">
+                                    {n.matricula} &bull; {n.tipo_nave} &bull; {n.trb}
+                                  </span>
+                                  <span className={`pm-nave-doc-indicator ${n.documento_pdf ? '' : 'muted'}`}>
+                                    <IonIcon icon={documentTextOutline} />
+                                    {n.documento_pdf
+                                      ? `${tr("Documento")}: ${n.documento_pdf.nombreArchivo}`
+                                      : tr("Sin documento adjunto")}
+                                  </span>
                                 </div>
 
-                                {/* 3. Switch de Validación y 3 Puntos */}
+                                {/* 3. Botón Ver Detalles, Switch de Validación y 3 Puntos */}
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <button
+                                    type="button"
+                                    className="pm-nave-inline-action-btn"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      abrirDetallesNave(n, c, fotoNave);
+                                    }}
+                                    title={tr("Ver ficha técnica y documentos")}
+                                  >
+                                    <IonIcon icon={eyeOutline} />
+                                    <span>{tr("Detalles")}</span>
+                                  </button>
+
                                   <label
                                     className="pm-toggle-switch"
                                     style={{ transform: 'scale(0.85)', margin: 0 }}
@@ -1902,7 +2357,7 @@ const Clientes: React.FC = () => {
                         {tr("Esta empresa no cuenta con embarcaciones registradas en su flota.")} </div>
                     ) : (
                       getNavesByCliente(selectedCliente.id).map((n, idx) => {
-                        const fotoNave = DEFAULT_SHIP_PHOTOS[idx % DEFAULT_SHIP_PHOTOS.length];
+                        const fotoNave = n.foto_url || DEFAULT_SHIP_PHOTOS[idx % DEFAULT_SHIP_PHOTOS.length];
                         const isSelectedNave = highlightedNaveId === n.id_nave;
                         return (
                           <div
@@ -1936,6 +2391,12 @@ const Clientes: React.FC = () => {
                               </div>
                               <span className="pm-nave-simple-matricula">
                                 {n.matricula} &bull; {n.tipo_nave} &bull; {n.trb}
+                              </span>
+                              <span className={`pm-nave-doc-indicator ${n.documento_pdf ? '' : 'muted'}`}>
+                                <IonIcon icon={documentTextOutline} />
+                                {n.documento_pdf
+                                  ? `${tr("Documento")}: ${n.documento_pdf.nombreArchivo}`
+                                  : tr("Sin documento adjunto")}
                               </span>
                             </div>
 
@@ -2420,11 +2881,32 @@ const Clientes: React.FC = () => {
             <div className="pm-term-modal-wrap">
               <div className="pm-term-modal-header">
                 <div className="pm-term-modal-title-group">
-                  <div className="pm-term-modal-icon-badge" style={{ background: '#ecfdf5', borderColor: '#a7f3d0', color: '#059669' }}>
-                    <IonIcon icon={checkmarkCircleOutline} />
+                  <div
+                    className="pm-term-modal-icon-badge"
+                    style={
+                      scannedResult.securityCheck?.status === 'bloqueado'
+                        ? { background: '#fef2f2', borderColor: '#fecaca', color: '#dc2626' }
+                        : scannedResult.securityCheck?.status === 'advertencia'
+                          ? { background: '#fffbeb', borderColor: '#fde68a', color: '#d97706' }
+                          : { background: '#ecfdf5', borderColor: '#a7f3d0', color: '#059669' }
+                    }
+                  >
+                    <IonIcon
+                      icon={
+                        scannedResult.securityCheck?.status === 'bloqueado'
+                          ? closeCircleOutline
+                          : scannedResult.securityCheck?.status === 'advertencia'
+                            ? warningOutline
+                            : checkmarkCircleOutline
+                      }
+                    />
                   </div>
                   <div>
-                    <h3 className="pm-term-modal-title">{tr("Cliente y Naviera Identificados")}</h3>
+                    <h3 className="pm-term-modal-title">
+                      {scannedResult.cliente
+                        ? tr("Cliente y Naviera Identificados")
+                        : tr("Resultado de Verificación QR")}
+                    </h3>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
                       {scannedResult.matchedBy === 'ambos' && (
                         <span className="pm-scanned-match-badge ambos">
@@ -2444,7 +2926,13 @@ const Clientes: React.FC = () => {
                           {tr("Reconocido por RUC:")} {scannedResult.matchedRuc}
                         </span>
                       )}
-                      {(scannedResult.matchedBy === 'id' || !scannedResult.matchedBy) && (
+                      {scannedResult.matchedBy === 'seguridad' && (
+                        <span className="pm-scanned-match-badge id">
+                          <IonIcon icon={qrCodeOutline} />
+                          {scannedResult.matchedRuc || scannedResult.matchedMatricula || scannedResult.rawCode}
+                        </span>
+                      )}
+                      {scannedResult.matchedBy === 'id' && scannedResult.cliente && (
                         <span className="pm-scanned-match-badge id">
                           <IonIcon icon={qrCodeOutline} />
                           {tr("Detectado por ID #")}{scannedResult.cliente.id}
@@ -2495,78 +2983,206 @@ const Clientes: React.FC = () => {
                 </div>
               )}
 
-              {/* Ficha del Cliente Identificado */}
-              <div className="pm-client-scanned-card">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <img
-                    src={getClientLogo(scannedResult.cliente)}
-                    alt={scannedResult.cliente.razon_social}
-                    className="pm-client-logo-img"
-                    style={{ width: '56px', height: '56px', borderRadius: '10px', objectFit: 'cover' }}
-                  />
-                  <div>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>
-                      {scannedResult.cliente.tipo}
-                    </span>
-                    <h4 style={{ margin: '2px 0', fontSize: '1.12rem', fontWeight: 800, color: '#0f172a' }}>
-                      {scannedResult.cliente.razon_social}
-                    </h4>
-                    <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                      RUC {scannedResult.cliente.ruc} &bull; Sede / País: {scannedResult.cliente.pais}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Su Respectiva Naviera y Flota de Naves */}
-              <div className="pm-muelles-drawer-header" style={{ marginTop: '18px' }}>
-                <div className="pm-muelles-drawer-title-group">
-                  <div className="pm-muelles-icon-wrap">
-                    <IonIcon icon={boatOutline} />
-                  </div>
-                  <h4 className="pm-muelles-drawer-title">
-                    Su Respectiva Naviera & Flota ({scannedResult.naves.length} {tr("naves)")} </h4>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px' }}>
-                {scannedResult.naves.length === 0 ? (
-                  <div className="pm-flota-empty">{tr("No cuenta con embarcaciones registradas")}</div>
-                ) : (
-                  scannedResult.naves.map((n, idx) => {
-                    const fotoNave = DEFAULT_SHIP_PHOTOS[idx % DEFAULT_SHIP_PHOTOS.length];
-                    const isHighlighted = scannedResult.naveSeleccionada?.id_nave === n.id_nave;
-                    return (
+              {/* Alerta inmediata de Seguridad Portuaria y Sanciones */}
+              {scannedResult.securityCheck && (
+                <div
+                  style={{
+                    border:
+                      scannedResult.securityCheck.status === 'bloqueado'
+                        ? '1.5px solid #fca5a5'
+                        : scannedResult.securityCheck.status === 'advertencia'
+                          ? '1.5px solid #fcd34d'
+                          : '1px solid #a7f3d0',
+                    borderLeft:
+                      scannedResult.securityCheck.status === 'bloqueado'
+                        ? '5px solid #dc2626'
+                        : scannedResult.securityCheck.status === 'advertencia'
+                          ? '5px solid #d97706'
+                          : '5px solid #059669',
+                    background:
+                      scannedResult.securityCheck.status === 'bloqueado'
+                        ? '#fef2f2'
+                        : scannedResult.securityCheck.status === 'advertencia'
+                          ? '#fffbeb'
+                          : '#ecfdf5',
+                    borderRadius: '8px',
+                    padding: '12px 14px',
+                    marginBottom: '16px',
+                  }}
+                >
+                  {scannedResult.securityCheck.status === 'autorizado' ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#047857', fontWeight: 700, fontSize: '0.86rem' }}>
+                      <IonIcon icon={shieldCheckmarkOutline} style={{ fontSize: '18px' }} />
+                      <span>{tr("Estado en Control de Acceso: Sin sanciones activas")}</span>
+                    </div>
+                  ) : (
+                    <>
                       <div
-                        key={n.id_nave}
-                        className="pm-nave-simple-row"
-                        style={isHighlighted ? { border: '1.5px solid #0c66e4', background: '#eff6ff' } : {}}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          flexWrap: 'wrap',
+                          color: scannedResult.securityCheck.status === 'bloqueado' ? '#b91c1c' : '#b45309',
+                          fontWeight: 800,
+                          fontSize: '0.9rem',
+                        }}
                       >
-                        <img src={fotoNave} alt={n.nombre_nave} className="pm-nave-simple-thumb" />
-                        <div className="pm-nave-simple-info">
-                          <span className="pm-nave-simple-name">
-                            {n.nombre_nave} {isHighlighted && <strong style={{ color: '#0c66e4', fontSize: '0.75rem' }}>(Escaneada)</strong>}
-                          </span>
-                          <span className="pm-nave-simple-matricula">{n.matricula}</span>
-                        </div>
-                        <span className={`pm-nave-simple-status ${n.estado_validacion.toLowerCase()}`}>
-                          <span className="pm-status-dot" />
-                          <span>{n.estado_validacion}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <IonIcon
+                            icon={scannedResult.securityCheck.status === 'bloqueado' ? closeCircleOutline : warningOutline}
+                            style={{ fontSize: '19px' }}
+                          />
+                          {scannedResult.securityCheck.status === 'bloqueado'
+                            ? tr("INGRESO INHABILITADO · LISTA NO GRATA")
+                            : tr("SANCIÓN ACTIVA EN CONTROL DE ACCESO")}
+                        </span>
+                        <span style={{ fontSize: '0.72rem' }}>
+                          {tr("Marcada el")} {scannedResult.securityCheck.fechaMarcada}
                         </span>
                       </div>
-                    );
-                  })
-                )}
-              </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
+                        {scannedResult.securityCheck.sancionesActivas.map((san, idx) => (
+                          <div
+                            key={san.id_sancion || idx}
+                            style={{
+                              background: '#ffffff',
+                              border: '1px solid #fecaca',
+                              borderRadius: '6px',
+                              padding: '9px 12px',
+                              fontSize: '0.78rem',
+                              color: '#334155',
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
+                              <strong style={{ color: '#0f172a' }}>{san.nombre_sujeto}</strong>
+                              <strong style={{ color: '#dc2626' }}>{san.gravedad}</strong>
+                            </div>
+                            <div style={{ marginBottom: '4px' }}>{san.motivo}</div>
+                            <div style={{ color: '#64748b', fontSize: '0.74rem' }}>
+                              <strong>{tr("Norma:")}</strong> {san.articulo_manual} &bull; <strong>{tr("Medida:")}</strong> {san.medida_aplicada} &bull;{' '}
+                              <strong>{tr("Fecha:")}</strong> {formatFechaSancionPeru(san.fecha_registro)}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Ficha del Visitante si el QR correspondía a un pase de visita */}
+              {scannedResult.securityCheck?.visitaInfo && (
+                <div className="pm-client-scanned-card" style={{ marginBottom: '14px' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>
+                    {tr("Pase de Visita Identificado")}
+                  </div>
+                  <h4 style={{ margin: '3px 0', fontSize: '1.02rem', fontWeight: 800, color: '#0f172a' }}>
+                    {scannedResult.securityCheck.visitaInfo.nombres_apellidos}
+                  </h4>
+                  <div style={{ fontSize: '0.78rem', color: '#475569' }}>
+                    Doc: {scannedResult.securityCheck.visitaInfo.documento_identidad} &bull; Código: {scannedResult.securityCheck.visitaInfo.codigo_visita} &bull;{' '}
+                    {scannedResult.securityCheck.visitaInfo.puerta_acceso}
+                  </div>
+                </div>
+              )}
+
+              {/* Ficha del Cliente Identificado */}
+              {scannedResult.cliente && (
+                <>
+                  <div className="pm-client-scanned-card">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                      <img
+                        src={getClientLogo(scannedResult.cliente)}
+                        alt={scannedResult.cliente.razon_social}
+                        className="pm-client-logo-img"
+                        style={{ width: '56px', height: '56px', borderRadius: '10px', objectFit: 'cover' }}
+                      />
+                      <div>
+                        <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase' }}>
+                          {scannedResult.cliente.tipo}
+                        </span>
+                        <h4 style={{ margin: '2px 0', fontSize: '1.12rem', fontWeight: 800, color: '#0f172a' }}>
+                          {scannedResult.cliente.razon_social}
+                        </h4>
+                        <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                          RUC {scannedResult.cliente.ruc} &bull; Sede: {scannedResult.cliente.pais}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Su Respectiva Naviera y Flota de Naves */}
+                  <div className="pm-muelles-drawer-header" style={{ marginTop: '18px' }}>
+                    <div className="pm-muelles-drawer-title-group">
+                      <div className="pm-muelles-icon-wrap">
+                        <IonIcon icon={boatOutline} />
+                      </div>
+                      <h4 className="pm-muelles-drawer-title">
+                        {tr("Flota de la Naviera")} ({scannedResult.naves.length})
+                      </h4>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px' }}>
+                    {scannedResult.naves.length === 0 ? (
+                      <div className="pm-flota-empty">{tr("No cuenta con embarcaciones registradas")}</div>
+                    ) : (
+                      scannedResult.naves.map((n, idx) => {
+                        const fotoNave = n.foto_url || DEFAULT_SHIP_PHOTOS[idx % DEFAULT_SHIP_PHOTOS.length];
+                        const isHighlighted = scannedResult.naveSeleccionada?.id_nave === n.id_nave;
+                        return (
+                          <div
+                            key={n.id_nave}
+                            className="pm-nave-simple-row"
+                            style={isHighlighted ? { border: '1.5px solid #0c66e4', background: '#eff6ff' } : {}}
+                          >
+                            <img src={fotoNave} alt={n.nombre_nave} className="pm-nave-simple-thumb" />
+                            <div className="pm-nave-simple-info">
+                              <span className="pm-nave-simple-name">
+                                {n.nombre_nave} {isHighlighted && <strong style={{ color: '#0c66e4', fontSize: '0.75rem' }}>(Escaneada)</strong>}
+                              </span>
+                              <span className="pm-nave-simple-matricula">{n.matricula}</span>
+                            </div>
+                            <span className={`pm-nave-simple-status ${n.estado_validacion.toLowerCase()}`}>
+                              <span className="pm-status-dot" />
+                              <span>{n.estado_validacion}</span>
+                            </span>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </>
+              )}
 
               <div className="pm-min-modal-footer">
+                {scannedResult.cliente && (
+                  <button
+                    type="button"
+                    className="pm-btn-cancel"
+                    onClick={() => {
+                      const cli = scannedResult.cliente;
+                      setShowScannedResultModal(false);
+                      if (cli) {
+                        setSelectedCliente(cli);
+                        setShowDetailModal(true);
+                      }
+                    }}
+                  >
+                    <IonIcon icon={eyeOutline} />
+                    <span>{tr("Abrir Ficha Comercial")}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="pm-btn-submit"
                   onClick={() => setShowScannedResultModal(false)}
                 >
                   <IonIcon icon={checkmarkCircleOutline} />
-                  <span>{tr("Ver en el Directorio")}</span>
+                  <span>{tr("Cerrar")}</span>
                 </button>
               </div>
             </div>
@@ -2635,7 +3251,7 @@ const Clientes: React.FC = () => {
                   </div>
                 ) : (
                   getNavesByCliente(empresaForFlota.id).map((n, idx) => {
-                    const fotoNave = DEFAULT_SHIP_PHOTOS[idx % DEFAULT_SHIP_PHOTOS.length];
+                    const fotoNave = n.foto_url || DEFAULT_SHIP_PHOTOS[idx % DEFAULT_SHIP_PHOTOS.length];
                     const isValidada = n.estado_validacion === 'Validada';
                     const isPendiente = n.estado_validacion === 'Pendiente';
 
@@ -2848,6 +3464,66 @@ const Clientes: React.FC = () => {
                 />
               </div>
 
+              <div className="pm-nave-section-card" style={{ marginTop: '12px', marginBottom: '12px', padding: '12px 14px' }}>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0f172a', marginBottom: '10px' }}>
+                  {tr("Chofer y Proveedor Habitual (reutilizable en Operaciones)")}
+                </div>
+                <div className="pm-form-row">
+                  <div className="pm-form-group">
+                    <label className="pm-form-label">{tr("Nombre Completo del Chofer")}</label>
+                    <input
+                      type="text"
+                      value={naveFormData.chofer_nombre}
+                      onChange={(e) => setNaveFormData({ ...naveFormData, chofer_nombre: e.target.value })}
+                      placeholder="Nombre completo del chofer"
+                      className="pm-form-input"
+                    />
+                  </div>
+                  <div className="pm-form-group">
+                    <label className="pm-form-label">{tr("DNI del Chofer")}</label>
+                    <input
+                      type="text"
+                      value={naveFormData.chofer_dni}
+                      onChange={(e) => setNaveFormData({ ...naveFormData, chofer_dni: e.target.value })}
+                      placeholder="Ej. 76123456"
+                      className="pm-form-input"
+                    />
+                  </div>
+                </div>
+                <div className="pm-form-row">
+                  <div className="pm-form-group">
+                    <label className="pm-form-label">{tr("Licencia de Conducir")}</label>
+                    <input
+                      type="text"
+                      value={naveFormData.chofer_licencia}
+                      onChange={(e) => setNaveFormData({ ...naveFormData, chofer_licencia: e.target.value })}
+                      placeholder="Ej. Q45821902"
+                      className="pm-form-input"
+                    />
+                  </div>
+                  <div className="pm-form-group">
+                    <label className="pm-form-label">{tr("Teléfono de Contacto")}</label>
+                    <input
+                      type="text"
+                      value={naveFormData.chofer_telefono}
+                      onChange={(e) => setNaveFormData({ ...naveFormData, chofer_telefono: e.target.value })}
+                      placeholder="Ej. 987654321"
+                      className="pm-form-input"
+                    />
+                  </div>
+                </div>
+                <div className="pm-form-group" style={{ marginBottom: 0 }}>
+                  <label className="pm-form-label">{tr("Empresa Proveedora")}</label>
+                  <EmpresaProveedoraField
+                    value={naveFormData.empresa_avituallamiento}
+                    onChange={(nextVal) => setNaveFormData({ ...naveFormData, empresa_avituallamiento: nextVal })}
+                    extraOptions={clientes.map((c) => c.razon_social)}
+                    selectClassName="pm-form-select"
+                    inputClassName="pm-form-input"
+                  />
+                </div>
+              </div>
+
               <div className="pm-form-footer">
                 <button
                   type="button"
@@ -2961,6 +3637,12 @@ const Clientes: React.FC = () => {
               </div>
 
               <div className="pm-min-specs-list">
+                <div className="pm-min-spec-row">
+                  <span className="pm-min-spec-label">{tr("Matrícula IMO")}</span>
+                  <span className="pm-min-spec-val highlight">
+                    {selectedNaveForDetails.nave.matricula}
+                  </span>
+                </div>
 
                 <div className="pm-min-spec-row">
                   <span className="pm-min-spec-label">{tr("Tipo de Nave")}</span>
@@ -3008,6 +3690,278 @@ const Clientes: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {/* 3. ARMADOR Y TITULAR DE LA FLOTA (CUANDO EXISTE VÍNCULO) */}
+              {(selectedNaveForDetails.nave.propietario_nombre ||
+                selectedNaveForDetails.nave.propietario_usuario ||
+                selectedNaveForDetails.nave.flota_nombre) && (
+                <div className="pm-nave-section-card">
+                  <div className="pm-nave-section-header">
+                    <span className="pm-nave-section-title">
+                      <IonIcon icon={personOutline} />
+                      <span>{tr("Titular y Armador Responsable")}</span>
+                    </span>
+                    {selectedNaveForDetails.nave.propietario_verificado && (
+                      <span
+                        style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          color: '#059669',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                        }}
+                      >
+                        <IonIcon icon={shieldCheckmarkOutline} />
+                        {tr("Cuenta Verificada")}
+                      </span>
+                    )}
+                  </div>
+                  <div className="pm-nave-owner-grid">
+                    {selectedNaveForDetails.nave.flota_nombre && (
+                      <div className="pm-nave-owner-cell">
+                        <span className="pm-nave-owner-lbl">{tr("Flota")}</span>
+                        <span className="pm-nave-owner-val">{selectedNaveForDetails.nave.flota_nombre}</span>
+                      </div>
+                    )}
+                    {selectedNaveForDetails.nave.propietario_nombre && (
+                      <div className="pm-nave-owner-cell">
+                        <span className="pm-nave-owner-lbl">{tr("Armador Responsable")}</span>
+                        <span className="pm-nave-owner-val">{selectedNaveForDetails.nave.propietario_nombre}</span>
+                      </div>
+                    )}
+                    {selectedNaveForDetails.nave.propietario_usuario && (
+                      <div className="pm-nave-owner-cell">
+                        <span className="pm-nave-owner-lbl">{tr("Usuario")}</span>
+                        <span className="pm-nave-owner-val">@{selectedNaveForDetails.nave.propietario_usuario}</span>
+                      </div>
+                    )}
+                    {selectedNaveForDetails.nave.propietario_dni && (
+                      <div className="pm-nave-owner-cell">
+                        <span className="pm-nave-owner-lbl">{tr("DNI")}</span>
+                        <span className="pm-nave-owner-val">{selectedNaveForDetails.nave.propietario_dni}</span>
+                      </div>
+                    )}
+                    {selectedNaveForDetails.nave.propietario_correo && (
+                      <div className="pm-nave-owner-cell">
+                        <span className="pm-nave-owner-lbl">{tr("Correo")}</span>
+                        <span className="pm-nave-owner-val">{selectedNaveForDetails.nave.propietario_correo}</span>
+                      </div>
+                    )}
+                    {selectedNaveForDetails.nave.propietario_telefono && (
+                      <div className="pm-nave-owner-cell">
+                        <span className="pm-nave-owner-lbl">{tr("Teléfono")}</span>
+                        <span className="pm-nave-owner-val">{selectedNaveForDetails.nave.propietario_telefono}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* 4. DOCUMENTACIÓN TÉCNICA Y CERTIFICADOS DE LA NAVE */}
+              <div className="pm-nave-section-card">
+                <div className="pm-nave-section-header">
+                  <span className="pm-nave-section-title">
+                    <IonIcon icon={documentTextOutline} />
+                    <span>{tr("Documentación de la Nave")}</span>
+                  </span>
+
+                  <div className="pm-nave-doc-actions">
+                    <input
+                      ref={naveDocInputRef}
+                      type="file"
+                      accept=".pdf,image/*"
+                      style={{ display: 'none' }}
+                      onChange={handleUploadNaveDocumento}
+                    />
+                    <button
+                      type="button"
+                      className={`pm-nave-doc-btn ${selectedNaveForDetails.nave.documento_pdf ? '' : 'primary'}`}
+                      onClick={() => naveDocInputRef.current?.click()}
+                      disabled={naveDocUploading}
+                    >
+                      <IonIcon icon={attachOutline} />
+                      <span>
+                        {naveDocUploading
+                          ? tr("Subiendo...")
+                          : selectedNaveForDetails.nave.documento_pdf
+                            ? tr("Actualizar Documento")
+                            : tr("Subir Documento")}
+                      </span>
+                    </button>
+
+                    {naveDocPreviewUrl && (
+                      <>
+                        <button
+                          type="button"
+                          className="pm-nave-doc-btn"
+                          onClick={() => window.open(naveDocPreviewUrl, '_blank', 'noopener,noreferrer')}
+                          title={tr("Abrir en nueva pestaña")}
+                        >
+                          <IonIcon icon={openOutline} />
+                          <span>{tr("Abrir")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="pm-nave-doc-btn primary"
+                          onClick={() => handleDownloadNaveDocumento(selectedNaveForDetails.nave)}
+                          title={tr("Descargar documento")}
+                        >
+                          <IonIcon icon={downloadOutline} />
+                          <span>{tr("Descargar")}</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {selectedNaveForDetails.nave.documento_pdf && (
+                  <div className="pm-nave-doc-meta-bar">
+                    <div className="pm-nave-doc-file-info">
+                      <span className="pm-nave-doc-ext-box">
+                        {naveDocIsPdf ? 'PDF' : 'IMG'}
+                      </span>
+                      <div>
+                        <div className="pm-nave-doc-filename">
+                          {selectedNaveForDetails.nave.documento_pdf.nombreArchivo}
+                        </div>
+                        {selectedNaveForDetails.nave.documento_pdf.fechaSubida && (
+                          <div className="pm-nave-doc-date">
+                            {tr("Subido el")} {selectedNaveForDetails.nave.documento_pdf.fechaSubida}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="pm-nave-doc-preview-body">
+                  {naveDocLoading ? (
+                    <div className="pm-nave-doc-empty">
+                      <IonIcon icon={timeOutline} />
+                      <span>{tr("Cargando vista previa del documento...")}</span>
+                    </div>
+                  ) : naveDocPreviewUrl ? (
+                    naveDocIsPdf ? (
+                      <PdfViewer src={naveDocPreviewUrl} maxHeight="360px" />
+                    ) : (
+                      <img
+                        src={naveDocPreviewUrl}
+                        alt={selectedNaveForDetails.nave.documento_pdf?.nombreArchivo || selectedNaveForDetails.nave.nombre_nave}
+                        className="pm-nave-doc-img-preview"
+                      />
+                    )
+                  ) : (
+                    <div className="pm-nave-doc-empty">
+                      <IonIcon icon={documentTextOutline} />
+                      <span>
+                        {selectedNaveForDetails.nave.documento_pdf
+                          ? tr("El archivo está registrado, pero no se pudo obtener la vista previa en este dispositivo.")
+                          : tr("Esta nave aún no tiene documentos técnicos adjuntos. Sube certificados de matrícula, arqueo y póliza.")}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* 5. CHOFER Y PROVEEDOR HABITUAL DE LA FLOTA (REUTILIZABLE EN OPERACIONES) */}
+              <form className="pm-nave-section-card" onSubmit={handleSaveNaveTransport}>
+                <div className="pm-nave-section-header">
+                  <span className="pm-nave-section-title">
+                    <IonIcon icon={boatOutline} />
+                    <span>{tr("Chofer y Empresa Proveedora")}</span>
+                  </span>
+                  <button
+                    type="submit"
+                    className="pm-nave-doc-btn primary"
+                    disabled={savingNaveTransport}
+                  >
+                    <IonIcon icon={saveOutline} />
+                    <span>{savingNaveTransport ? tr("Guardando...") : tr("Guardar Datos de Flota")}</span>
+                  </button>
+                </div>
+                <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                    {tr("Estos datos se reutilizan automáticamente cuando elijas esta flota en Operaciones Portuarias.")}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                    <div>
+                      <label className="pm-nave-owner-lbl" style={{ display: 'block', marginBottom: '4px' }}>
+                        {tr("Nombre Completo del Chofer")}
+                      </label>
+                      <input
+                        type="text"
+                        className="pm-form-input"
+                        value={naveTransportForm.chofer_nombre}
+                        onChange={(e) => setNaveTransportForm({ ...naveTransportForm, chofer_nombre: e.target.value })}
+                        placeholder="Nombre completo"
+                      />
+                    </div>
+                    <div>
+                      <label className="pm-nave-owner-lbl" style={{ display: 'block', marginBottom: '4px' }}>
+                        {tr("DNI del Chofer")}
+                      </label>
+                      <input
+                        type="text"
+                        className="pm-form-input"
+                        value={naveTransportForm.chofer_dni}
+                        onChange={(e) => setNaveTransportForm({ ...naveTransportForm, chofer_dni: e.target.value })}
+                        placeholder="Ej. 76123456"
+                      />
+                    </div>
+                    <div>
+                      <label className="pm-nave-owner-lbl" style={{ display: 'block', marginBottom: '4px' }}>
+                        {tr("Licencia de Conducir")}
+                      </label>
+                      <input
+                        type="text"
+                        className="pm-form-input"
+                        value={naveTransportForm.chofer_licencia}
+                        onChange={(e) => setNaveTransportForm({ ...naveTransportForm, chofer_licencia: e.target.value })}
+                        placeholder="Ej. Q45821902"
+                      />
+                    </div>
+                    <div>
+                      <label className="pm-nave-owner-lbl" style={{ display: 'block', marginBottom: '4px' }}>
+                        {tr("Teléfono de Contacto")}
+                      </label>
+                      <input
+                        type="text"
+                        className="pm-form-input"
+                        value={naveTransportForm.chofer_telefono}
+                        onChange={(e) => setNaveTransportForm({ ...naveTransportForm, chofer_telefono: e.target.value })}
+                        placeholder="Ej. 987654321"
+                      />
+                    </div>
+                    <div>
+                      <label className="pm-nave-owner-lbl" style={{ display: 'block', marginBottom: '4px' }}>
+                        {tr("Empresa Proveedora")}
+                      </label>
+                      <EmpresaProveedoraField
+                        value={naveTransportForm.empresa_avituallamiento}
+                        onChange={(nextVal) =>
+                          setNaveTransportForm({ ...naveTransportForm, empresa_avituallamiento: nextVal })
+                        }
+                        extraOptions={clientes.map((c) => c.razon_social)}
+                        selectClassName="pm-form-select"
+                        inputClassName="pm-form-input"
+                      />
+                    </div>
+                    <div>
+                      <label className="pm-nave-owner-lbl" style={{ display: 'block', marginBottom: '4px' }}>
+                        {tr("Agencia Fluvial")}
+                      </label>
+                      <input
+                        type="text"
+                        className="pm-form-input"
+                        value={naveTransportForm.agencia_fluvial}
+                        onChange={(e) => setNaveTransportForm({ ...naveTransportForm, agencia_fluvial: e.target.value })}
+                        placeholder="Agencia vinculada"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </form>
 
               <div className="pm-min-modal-footer">
                 <button
@@ -3088,7 +4042,7 @@ const Clientes: React.FC = () => {
               }}
             >
               <IonIcon icon={eyeOutline} />
-              <span>{tr("Ver Ficha Técnica")}</span>
+              <span>{tr("Ver Detalles y Documentos")}</span>
             </button>
 
             <button
@@ -3444,63 +4398,55 @@ const Clientes: React.FC = () => {
 
                 return (
                   <>
-                    {/* Card Resumen de Travesía de la Flota */}
+                    {/* Card Resumen compacto */}
                     <div
                       style={{
-                        background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)',
-                        borderRadius: '16px',
-                        padding: '16px 18px',
+                        background: 'linear-gradient(135deg, #0f172a 0%, var(--enapu-primary-shade, #1e3a8a) 100%)',
+                        borderRadius: '14px',
+                        padding: '14px 16px',
                         color: '#ffffff',
                         display: 'flex',
-                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
                         gap: '12px',
-                        boxShadow: '0 6px 18px rgba(15, 23, 42, 0.14)',
+                        flexWrap: 'wrap',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                          {t('Historial de Puertos de la Embarcación', 'Vessel Port Call History')}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setShowAddEscalaForm((prev) => !prev)}
-                          style={{
-                            padding: '5px 10px',
-                            borderRadius: '8px',
-                            border: '1px solid rgba(255,255,255,0.28)',
-                            background: 'rgba(255,255,255,0.12)',
-                            color: '#ffffff',
-                            fontSize: '0.74rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '5px',
-                          }}
-                        >
-                          <IonIcon icon={addOutline} />
-                          <span>{showAddEscalaForm ? tr("Cerrar") : t('Agregar Escala', 'Add Port Call')}</span>
-                        </button>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                        <div>
+                          <div style={{ fontSize: '0.66rem', color: '#93c5fd', fontWeight: 700, textTransform: 'uppercase' }}>{tr("Días de Viaje")}</div>
+                          <div style={{ fontSize: '0.98rem', fontWeight: 800 }}>{totalDias} {tr("días")}</div>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '0.66rem', color: '#93c5fd', fontWeight: 700, textTransform: 'uppercase' }}>{tr("Puertos")}</div>
+                          <div style={{ fontSize: '0.98rem', fontWeight: 800 }}>{stopsVisibles.length}</div>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '0.66rem', color: '#93c5fd', fontWeight: 700, textTransform: 'uppercase' }}>{tr("Distancia")}</div>
+                          <div style={{ fontSize: '0.98rem', fontWeight: 800 }}>{totalMillas.toLocaleString()} mn</div>
+                        </div>
                       </div>
 
-                      <div style={{ fontSize: '0.95rem', fontWeight: 800, lineHeight: 1.4 }}>
-                        {portsTrail || t('Sin escalas registradas', 'No port calls recorded')}
-                      </div>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px' }}>
-                        <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '9px 11px' }}>
-                          <div style={{ fontSize: '0.67rem', color: '#bfdbfe', fontWeight: 600, textTransform: 'uppercase' }}>{tr("Días de Viaje")}</div>
-                          <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: '2px' }}>{totalDias} {tr("días")}</div>
-                        </div>
-                        <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '9px 11px' }}>
-                          <div style={{ fontSize: '0.67rem', color: '#bfdbfe', fontWeight: 600, textTransform: 'uppercase' }}>{tr("Puertos")}</div>
-                          <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: '2px' }}>{stopsVisibles.length} {t('escalas', 'calls')}</div>
-                        </div>
-                        <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '9px 11px' }}>
-                          <div style={{ fontSize: '0.67rem', color: '#bfdbfe', fontWeight: 600, textTransform: 'uppercase' }}>{tr("Distancia")}</div>
-                          <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: '2px' }}>{totalMillas.toLocaleString()} mn</div>
-                        </div>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddEscalaForm((prev) => !prev)}
+                        style={{
+                          padding: '6px 11px',
+                          borderRadius: '8px',
+                          border: '1px solid rgba(255,255,255,0.28)',
+                          background: 'rgba(255,255,255,0.12)',
+                          color: '#ffffff',
+                          fontSize: '0.74rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                        }}
+                      >
+                        <IonIcon icon={addOutline} />
+                        <span>{showAddEscalaForm ? tr("Cerrar") : t('Escala', 'Add stop')}</span>
+                      </button>
                     </div>
 
                     {/* Formulario para agregar nueva escala real a PostgreSQL */}
@@ -3631,33 +4577,28 @@ const Clientes: React.FC = () => {
                       <div style={{ textAlign: 'center', padding: '32px 16px', background: '#ffffff', borderRadius: '14px', color: '#64748b' }}>
                         {tr("No se encontraron escalas para esta selección.")} </div>
                     ) : (
-                      <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '18px 16px', display: 'flex', flexDirection: 'column', gap: '0px' }}>
-                        <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: '14px' }}>
-                          {t('Cronología de Puertos y Fechas', 'Port & Date Timeline')}
-                        </div>
+                      <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '0px' }}>
                         {stopsVisibles.map((stop, idx) => {
                           const isLast = idx === stopsVisibles.length - 1;
                           const isDestino = stop.estado_escala.toLowerCase().includes('destino');
                           const isOrigen = stop.estado_escala.toLowerCase().includes('origen');
-                          const dotColor = isDestino ? '#16a34a' : isOrigen ? '#0c66e4' : '#475569';
-                          const estadiaText = calcEstadiaLabel(stop.fecha_arribo, stop.fecha_zarpe);
+                          const dotColor = isDestino ? '#16a34a' : isOrigen ? '#0c66e4' : '#64748b';
 
                           return (
                             <div
                               key={stop.id_ruta}
                               style={{
                                 display: 'flex',
-                                gap: '14px',
+                                gap: '12px',
                                 position: 'relative',
-                                paddingBottom: isLast ? '0px' : '18px',
+                                paddingBottom: isLast ? '0px' : '14px',
                               }}
                             >
-                              {/* Conector vertical */}
-                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0, width: '28px' }}>
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0, width: '24px' }}>
                                 <div
                                   style={{
-                                    width: '28px',
-                                    height: '28px',
+                                    width: '24px',
+                                    height: '24px',
                                     borderRadius: '999px',
                                     background: isDestino ? '#dcfce7' : isOrigen ? '#dbeafe' : '#f1f5f9',
                                     border: `2px solid ${dotColor}`,
@@ -3665,7 +4606,7 @@ const Clientes: React.FC = () => {
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
-                                    fontSize: '0.74rem',
+                                    fontSize: '0.7rem',
                                     fontWeight: 800,
                                     zIndex: 1,
                                   }}
@@ -3677,70 +4618,51 @@ const Clientes: React.FC = () => {
                                     style={{
                                       width: '2px',
                                       flex: 1,
-                                      minHeight: '24px',
-                                      background: '#cbd5e1',
+                                      minHeight: '18px',
+                                      background: '#e2e8f0',
                                       marginTop: '4px',
                                     }}
                                   />
                                 )}
                               </div>
 
-                              {/* Contenido de la Escala */}
                               <div
                                 style={{
                                   flex: 1,
                                   minWidth: 0,
-                                  background: isDestino ? '#f0fdf4' : '#f8fafc',
-                                  border: isDestino ? '1px solid #bbf7d0' : '1px solid #e2e8f0',
-                                  borderRadius: '12px',
-                                  padding: '12px 14px',
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  gap: '6px',
+                                  paddingBottom: isLast ? '0px' : '10px',
+                                  borderBottom: isLast ? 'none' : '1px solid #f1f5f9',
                                 }}
                               >
-                                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                                   <div style={{ minWidth: 0 }}>
-                                    <div style={{ fontSize: '0.94rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.25 }}>
+                                    <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
                                       {stop.puerto_nombre}
-                                    </div>
-                                    <div style={{ fontSize: '0.76rem', color: '#475569', fontWeight: 600, marginTop: '2px' }}>
-                                      {stop.pais}
-                                      {stop.codigo_puerto ? ` · ${stop.codigo_puerto}` : ''}
-                                    </div>
+                                    </span>
+                                    <span style={{ fontSize: '0.75rem', color: '#64748b', marginLeft: '6px' }}>
+                                      {stop.pais}{stop.codigo_puerto ? ` · ${stop.codigo_puerto}` : ''}
+                                    </span>
                                   </div>
 
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <span
-                                      style={{
-                                        fontSize: '0.68rem',
-                                        fontWeight: 700,
-                                        padding: '3px 9px',
-                                        borderRadius: '999px',
-                                        background: isDestino ? '#dcfce7' : isOrigen ? '#dbeafe' : '#ffffff',
-                                        color: isDestino ? '#15803d' : isOrigen ? '#0c66e4' : '#475569',
-                                        border: isDestino ? '1px solid #86efac' : isOrigen ? '1px solid #93c5fd' : '1px solid #cbd5e1',
-                                        flexShrink: 0,
-                                      }}
-                                    >
-                                      {stop.estado_escala}
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: dotColor }}>
+                                      {isOrigen ? t('Origen', 'Origin') : isDestino ? t('Destino', 'Dest.') : t('Escala', 'Call')}
                                     </span>
                                     <button
                                       type="button"
                                       onClick={() => void handleEliminarEscalaRuta(stop.id_ruta)}
-                                      title={t('Eliminar escala', 'Delete port call')}
+                                      title={t('Eliminar', 'Delete')}
                                       style={{
-                                        width: '26px',
-                                        height: '26px',
-                                        borderRadius: '7px',
-                                        border: '1px solid #fecaca',
-                                        background: '#fef2f2',
+                                        width: '22px',
+                                        height: '22px',
+                                        borderRadius: '6px',
+                                        border: 'none',
+                                        background: 'transparent',
                                         color: '#dc2626',
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         cursor: 'pointer',
-                                        flexShrink: 0,
                                       }}
                                     >
                                       <IonIcon icon={trashOutline} style={{ fontSize: '13px' }} />
@@ -3748,32 +4670,19 @@ const Clientes: React.FC = () => {
                                   </div>
                                 </div>
 
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', fontSize: '0.73rem' }}>
-                                  <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', fontWeight: 700, color: '#0f172a' }}>
-                                    {stop.dias_travesia > 0 ? `+${stop.dias_travesia} días de tramo` : 'Zarpe inicial'}
+                                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '3px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                                  <span>
+                                    {formatRutaFecha(stop.fecha_arribo)}
+                                    {stop.fecha_zarpe ? ` -> ${formatRutaFecha(stop.fecha_zarpe)}` : ` · ${t('En puerto', 'In port')}`}
                                   </span>
-                                  {stop.distancia_nm > 0 && (
-                                    <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', fontWeight: 600, color: '#0c66e4' }}>
-                                      {stop.distancia_nm.toLocaleString()} mn
-                                    </span>
-                                  )}
-                                  {estadiaText && (
-                                    <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', fontWeight: 600, color: '#0f766e' }}>
-                                      {estadiaText}
-                                    </span>
-                                  )}
-                                  <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', color: '#475569' }}>
-                                    {tr("Arribo:")} {formatRutaFecha(stop.fecha_arribo)}
-                                  </span>
-                                  <span style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '2px 8px', color: '#475569' }}>
-                                    {stop.fecha_zarpe
-                                      ? `${tr("Zarpe:")} ${formatRutaFecha(stop.fecha_zarpe)}`
-                                      : t('Estado: En puerto actual', 'Status: Currently in port')}
+                                  <span style={{ color: '#0c66e4', fontWeight: 600 }}>
+                                    {stop.dias_travesia > 0 ? `+${stop.dias_travesia} d` : t('Inicio', 'Start')}
+                                    {stop.distancia_nm > 0 ? ` · ${stop.distancia_nm.toLocaleString()} mn` : ''}
                                   </span>
                                 </div>
 
                                 {stop.actividad && (
-                                  <div style={{ fontSize: '0.78rem', color: '#334155', lineHeight: 1.4 }}>
+                                  <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '3px' }}>
                                     {stop.actividad}
                                   </div>
                                 )}

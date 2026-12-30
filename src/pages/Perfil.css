@@ -1,6 +1,6 @@
 /* ========================================================
    ESTILOS DE PERFIL MINIMALISTA ESTILO POSTMAN
-   Colores ENAPU Blue (#0c66e4) & Neutros
+   Colores ENAPU Blue (var(--enapu-primary, #0c66e4)) & Neutros
    Cero chips, cero párrafos largos, datos directos en lista
    ======================================================== */
 
@@ -59,8 +59,8 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: #eff6ff;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary, #0c66e4);
   font-size: 24px;
   font-weight: 700;
   display: flex;
@@ -75,7 +75,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
   color: #ffffff;
   border: 2px solid #ffffff;
   display: flex;
@@ -87,7 +87,7 @@
 }
 
 .pm-avatar-camera-btn:hover {
-  background: #0052cc;
+  background: var(--enapu-primary-shade, #0052cc);
   transform: scale(1.08);
 }
 
@@ -106,7 +106,7 @@
 
 .pm-hero-sub {
   font-size: 0.86rem;
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   font-weight: 600;
 }
 
@@ -138,7 +138,7 @@
 }
 
 .pm-card-header ion-icon {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   font-size: 17px;
 }
 
@@ -220,7 +220,7 @@
 }
 
 .pm-sede-check {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   font-weight: 700;
   font-size: 13px;
   flex-shrink: 0;
@@ -244,8 +244,8 @@
 
 .pm-btn-outline:hover {
   background: #f8fafc;
-  border-color: #0c66e4;
-  color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
+  color: var(--enapu-primary, #0c66e4);
 }
 
 /* ========================================================
@@ -277,7 +277,7 @@
 
 .pm-security-icon {
   font-size: 20px;
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   flex-shrink: 0;
 }
 
@@ -338,7 +338,7 @@
 }
 
 .pm-switch input:checked + .pm-switch-slider {
-  background-color: #0c66e4;
+  background-color: var(--enapu-primary, #0c66e4);
 }
 
 .pm-switch input:checked + .pm-switch-slider:before {
@@ -464,7 +464,7 @@
 }
 
 .pm-modal-input:focus {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   box-shadow: 0 0 0 2px rgba(12, 102, 228, 0.15);
 }
 
@@ -485,7 +485,7 @@
 }
 
 .pm-input-trailing-btn:hover {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .pm-modal-footer {
@@ -517,8 +517,8 @@
 
 .pm-btn-primary {
   padding: 7px 16px;
-  background: #0c66e4;
-  border: 1px solid #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border: 1px solid var(--enapu-primary, #0c66e4);
   border-radius: 6px;
   font-size: 0.82rem;
   font-weight: 600;
@@ -528,8 +528,8 @@
 }
 
 .pm-btn-primary:hover:not(:disabled) {
-  background: #0052cc;
-  border-color: #0052cc;
+  background: var(--enapu-primary-shade, #0052cc);
+  border-color: var(--enapu-primary-shade, #0052cc);
 }
 
 .pm-btn-primary:disabled {
@@ -555,14 +555,14 @@
   border-radius: 6px;
   font-size: 0.84rem;
   font-weight: 600;
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .pm-upload-btn-label:hover {
-  background: #eff6ff;
-  border-color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  border-color: var(--enapu-primary, #0c66e4);
 }
 
 .pm-file-hint {
@@ -576,7 +576,7 @@
   gap: 8px;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   margin-top: 4px;
 }
 
@@ -608,7 +608,7 @@
 }
 
 .pm-preset-avatar-btn.active {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   box-shadow: 0 0 0 2px rgba(12, 102, 228, 0.2);
 }
 

@@ -4,7 +4,7 @@
 // ========================================================
 
 export const SERVER_URL =
-  import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
+  import.meta.env.VITE_SERVER_URL || 'https://enapu-deno.llacuagrayce.deno.net';
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || `${SERVER_URL}/api`;
@@ -35,11 +35,16 @@ export const ENDPOINTS = {
   PEDIDO: `${API_BASE_URL}/pedido`,
   DASHBOARD_RESUMEN: `${API_BASE_URL}/dashboard/resumen`,
   DASHBOARD_ALERTAS: `${API_BASE_URL}/dashboard/alertas`,
+  DASHBOARD_BI: `${API_BASE_URL}/dashboard/bi`,
+  DASHBOARD_BI_REFRESH: `${API_BASE_URL}/dashboard/bi/refresh`,
+  DASHBOARD_BI_SNAPSHOT: `${API_BASE_URL}/dashboard/bi/snapshot`,
   HEALTH: `${API_BASE_URL}/health`,
   NOTIFICACION_LOG: `${API_BASE_URL}/notificacion_log`,
   IA_CHAT: `${API_BASE_URL}/ia/chat`,
   IA_STATUS: `${API_BASE_URL}/ia/status`,
   CULQI_CHARGE: `${API_BASE_URL}/pago/culqi`,
+  CONFIG_COLORES: `${API_BASE_URL}/configuracion/colores`,
+  SEGURIDAD: `${API_BASE_URL}/seguridad`,
 };
 
 const DEFAULT_CULQI_RSA_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----

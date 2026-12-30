@@ -10,8 +10,8 @@
 
 /* 1. Botón "+" en el Header */
 .estados-header-add-btn {
-  background: #0c66e4;
-  border: 1px solid #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border: 1px solid var(--enapu-primary, #0c66e4);
   color: #ffffff;
   width: 36px;
   height: 36px;
@@ -31,8 +31,8 @@
 }
 
 .estados-header-add-btn:hover {
-  background: #0052cc;
-  border-color: #0052cc;
+  background: var(--enapu-primary-shade, #0052cc);
+  border-color: var(--enapu-primary-shade, #0052cc);
   transform: translateY(-1px);
 }
 
@@ -122,8 +122,8 @@
 }
 
 .estado-card-dots-btn:hover {
-  background: #0c66e4;
-  border-color: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border-color: var(--enapu-primary, #0c66e4);
   color: #ffffff;
   transform: scale(1.08);
 }
@@ -169,7 +169,7 @@
 }
 
 .estado-ios-value.blue {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   font-weight: 800;
 }
 
@@ -222,12 +222,12 @@
 }
 
 .estado-popover-item:hover {
-  background: #eff6ff;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .estado-popover-item:hover ion-icon {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .estado-popover-item.danger {

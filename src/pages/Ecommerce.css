@@ -16,9 +16,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
+  color: var(--enapu-primary, #0c66e4);
   border-radius: 8px;
   padding: 6px 12px;
   font-size: 0.82rem;
@@ -29,13 +29,13 @@
 }
 
 .ecom-header-cart-btn:hover {
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
   color: #ffffff;
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
 }
 
 .ecom-cart-count-pill {
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 700;
@@ -45,7 +45,7 @@
 
 .ecom-header-cart-btn:hover .ecom-cart-count-pill {
   background: #ffffff;
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
 }
 
 /* Hero Banner */
@@ -105,8 +105,8 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: #eff6ff;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary, #0c66e4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -164,13 +164,13 @@
 }
 
 .ecom-chip:hover {
-  border-color: #0c66e4;
-  color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .ecom-chip.active {
-  background: #0c66e4;
-  border-color: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border-color: var(--enapu-primary, #0c66e4);
   color: #ffffff;
 }
 
@@ -193,7 +193,7 @@
 }
 
 .ecom-product-card:hover {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   box-shadow: 0 6px 18px rgba(12, 102, 228, 0.1);
   transform: translateY(-2px);
 }
@@ -224,7 +224,7 @@
 .ecom-product-code-pill {
   align-self: flex-start;
   background: rgba(255, 255, 255, 0.92);
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   font-size: 0.72rem;
   font-weight: 800;
   padding: 3px 8px;
@@ -255,9 +255,9 @@
 }
 
 .ecom-category-badge {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary-shade, #1d4ed8);
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
   font-size: 0.74rem;
   font-weight: 700;
   padding: 3px 9px;
@@ -328,7 +328,7 @@
   height: 36px;
   border: none;
   border-radius: 8px;
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
   color: #ffffff;
   font-size: 0.84rem;
   font-weight: 700;
@@ -341,7 +341,7 @@
 }
 
 .ecom-add-btn:hover {
-  background: #0055cc;
+  background: var(--enapu-primary-shade, #0055cc);
 }
 
 /* Carrito & Checkout Layout */
@@ -550,12 +550,12 @@
 }
 
 .ecom-pay-option.selected {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   background: #f8fafc;
 }
 
 .ecom-pay-option.yape.selected {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   background: #f8fafc;
 }
 
@@ -580,8 +580,8 @@
 }
 
 .ecom-pay-option.selected .ecom-pay-icon-box {
-  background: #eff6ff;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .ecom-pay-option.yape .ecom-pay-icon-box {
@@ -590,8 +590,8 @@
 }
 
 .ecom-pay-option.yape.selected .ecom-pay-icon-box {
-  background: #eff6ff;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .ecom-pay-title {
@@ -623,7 +623,7 @@
 }
 
 .ecom-pay-option.selected .ecom-pay-radio {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
 }
 
 .ecom-pay-option.selected .ecom-pay-radio::after {
@@ -631,15 +631,15 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
 }
 
 .ecom-pay-option.yape.selected .ecom-pay-radio {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
 }
 
 .ecom-pay-option.yape.selected .ecom-pay-radio::after {
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
 }
 
 .ecom-yape-banner {
@@ -711,7 +711,7 @@
 }
 
 .ecom-input:focus {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   box-shadow: 0 0 0 3px rgba(12, 102, 228, 0.1);
 }
 
@@ -720,7 +720,7 @@
   height: 42px;
   border: none;
   border-radius: 8px;
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
   color: #ffffff;
   font-size: 0.9rem;
   font-weight: 700;
@@ -732,7 +732,7 @@
 }
 
 .ecom-primary-btn:hover {
-  background: #0055cc;
+  background: var(--enapu-primary-shade, #0055cc);
 }
 
 .ecom-secondary-btn {
@@ -792,9 +792,9 @@
 }
 
 .ecom-order-status.invoiced {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary-shade, #1d4ed8);
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
 }
 
 .ecom-empty-box {

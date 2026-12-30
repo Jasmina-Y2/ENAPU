@@ -59,7 +59,7 @@ ion-menu ion-content {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #2563eb;
+  background: var(--enapu-primary, #2563eb);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -68,7 +68,7 @@ ion-menu ion-content {
   font-size: 0.95rem;
   flex-shrink: 0;
   overflow: hidden;
-  border: 2px solid #bfdbfe;
+  border: 2px solid var(--enapu-primary-border, #bfdbfe);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
@@ -89,9 +89,9 @@ ion-menu ion-content {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #2563eb;
+  background: var(--enapu-primary-soft, #eff6ff);
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
+  color: var(--enapu-primary, #2563eb);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -116,7 +116,7 @@ ion-menu ion-content {
 
 .cf-account-sub {
   font-size: 0.72rem;
-  color: #2563eb;
+  color: var(--enapu-primary, #2563eb);
   font-weight: 600;
 }
 
@@ -146,7 +146,7 @@ ion-menu ion-content {
 
 .cf-quick-search-box:focus-within {
   background: #ffffff;
-  border-color: #2563eb;
+  border-color: var(--enapu-primary, #2563eb);
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
@@ -157,7 +157,7 @@ ion-menu ion-content {
 }
 
 .cf-quick-search-box:focus-within .cf-search-icon {
-  color: #2563eb;
+  color: var(--enapu-primary, #2563eb);
 }
 
 .cf-search-input {
@@ -216,8 +216,8 @@ ion-menu ion-content {
 }
 
 .cf-nav-item-root.active {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary-shade, #1d4ed8);
   font-weight: 700;
 }
 
@@ -234,7 +234,7 @@ ion-menu ion-content {
 }
 
 .cf-nav-item-root.active .cf-item-icon {
-  color: #1d4ed8;
+  color: var(--enapu-primary-shade, #1d4ed8);
 }
 
 .cf-nav-item-right {
@@ -263,9 +263,9 @@ ion-menu ion-content {
 }
 
 .cf-badge-blue {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary-shade, #1d4ed8);
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
 }
 
 .cf-badge-cyan {
@@ -318,8 +318,8 @@ ion-menu ion-content {
 }
 
 .cf-tree-item.active {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary-shade, #1d4ed8);
   font-weight: 700;
 }
 

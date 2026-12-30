@@ -1,36 +1,55 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   IonButtons,
   IonContent,
   IonHeader,
-  IonIcon,
   IonMenuButton,
   IonPage,
   IonSearchbar,
   IonSpinner,
   IonTitle,
-  IonToast,
   IonToolbar,
 } from '@ionic/react';
-import {
-  cartOutline,
-  checkmarkCircleOutline,
-} from 'ionicons/icons';
-import { useNavigate } from 'react-router-dom';
 import { ENDPOINTS } from '../config/api';
-import { CatalogProduct, useCart } from '../context/CartContext';
+import { TARIFARIO_OFICIAL_ENAPU } from '../config/tarifarioEnapu';
 import { useLanguage } from '../context/LanguageContext';
 import './Ecommerce.css';
 
+interface CatalogProduct {
+  id: number;
+  codigo: string;
+  nombre: string;
+  descripcion?: string;
+  categoria: string;
+  unidad: string;
+  precio: number;
+  imagen_url: string;
+}
+
 const PRODUCT_IMAGES: Record<string, string> = {
+  lancha: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=600&q=80',
+  agua: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=600&q=80',
+  energ: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=600&q=80',
+  reefer: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=600&q=80',
+  barrera: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80',
+  seguridad: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80',
+  pasajero: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80',
+  equipo: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=600&q=80',
+  desglose: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=600&q=80',
+  tarja: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=600&q=80',
   remolcaje: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80',
+  practicaje: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80',
+  amarradero: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=600&q=80',
+  'uso de muelle': 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=600&q=80',
+  'uso del muelle': 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=600&q=80',
   muelle: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=600&q=80',
-  practico: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80',
-  practicaje: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80',
-  estiba: 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=600&q=80',
-  almacenamiento: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
-  teu: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
   amarre: 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=600&q=80',
+  desamarre: 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=600&q=80',
+  transferencia: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
+  manipuleo: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=600&q=80',
+  almacenaje: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
+  almacenamiento: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
 };
 
 const getProductImage = (textSource: string, customUrl?: string): string => {
@@ -50,80 +69,42 @@ const parseNumericPrice = (tarifaBase?: number, tarifaStr?: string): number => {
   return match ? parseFloat(match[1]) : 100;
 };
 
-const CATALOGO_DEMO: CatalogProduct[] = [
-  {
-    id: 1,
-    codigo: 'SERV-01',
-    nombre: 'Uso de Muelle por Eslora',
-    descripcion: 'Tarifa oficial por permanencia y atraque de nave en muelle operativo ENAPU.',
-    categoria: 'Por Nave',
-    unidad: 'metro / hora',
-    precio: 0.85,
-    imagen_url: PRODUCT_IMAGES.muelle,
-  },
-  {
-    id: 2,
-    codigo: 'SERV-02',
-    nombre: 'Servicio de Remolcaje Portuario',
-    descripcion: 'Asistencia de remolcadores para maniobras seguras de entrada y salida.',
-    categoria: 'Por Maniobra',
-    unidad: 'maniobra',
-    precio: 450,
-    imagen_url: PRODUCT_IMAGES.remolcaje,
-  },
-  {
-    id: 3,
-    codigo: 'SERV-03',
-    nombre: 'Servicio de Prácticos de Puerto',
-    descripcion: 'Pilotaje especializado para aproximación y atraque en terminal portuario.',
-    categoria: 'Por Maniobra',
-    unidad: 'maniobra',
-    precio: 280,
-    imagen_url: PRODUCT_IMAGES.practico,
-  },
-  {
-    id: 4,
-    codigo: 'SERV-04',
-    nombre: 'Estiba y Desestiba de Granel',
-    descripcion: 'Operación de carga y descarga mecanizada para granel sólido y mineral.',
-    categoria: 'Por Carga',
-    unidad: 'TM',
-    precio: 4.2,
-    imagen_url: PRODUCT_IMAGES.estiba,
-  },
-  {
-    id: 5,
-    codigo: 'SERV-05',
-    nombre: 'Almacenamiento Temporal de TEUs',
-    descripcion: 'Custodia en patio de contenedores con vigilancia y control de inventario.',
-    categoria: 'Por Contenedor',
-    unidad: 'día / TEU',
-    precio: 12,
-    imagen_url: PRODUCT_IMAGES.almacenamiento,
-  },
-  {
-    id: 6,
-    codigo: 'SERV-06',
-    nombre: 'Amarre y Desamarre de Naves',
-    descripcion: 'Cuadrilla certificada de muelle para sujeción segura de cabos en bitas.',
-    categoria: 'Por Maniobra',
-    unidad: 'maniobra',
-    precio: 165,
-    imagen_url: PRODUCT_IMAGES.amarre,
-  },
-];
+const CATALOGO_DEMO: CatalogProduct[] = TARIFARIO_OFICIAL_ENAPU.map((item) => ({
+  id: item.id,
+  codigo: item.codigo,
+  nombre: item.nombre,
+  descripcion: item.detalle,
+  categoria: item.unidad_cobro,
+  unidad: item.unidad_cobro,
+  precio: item.tarifa_base,
+  imagen_url: item.imagen_url,
+}));
 
 const Tienda: React.FC = () => {
   const { t, tr } = useLanguage();
-  const navigate = useNavigate();
-  const { addItem, totalItems } = useCart();
+  const location = useLocation();
+  const catParam = new URLSearchParams(location.search).get('categoria');
+  const resolveCategoria = (
+    p: string | null
+  ): 'Todos' | 'Servicios a la Nave' | 'Servicios a la Carga' | 'Servicios Complementarios' =>
+    p === 'nave'
+      ? 'Servicios a la Nave'
+      : p === 'carga'
+        ? 'Servicios a la Carga'
+        : p === 'complementarios'
+          ? 'Servicios Complementarios'
+          : 'Todos';
 
   const [productos, setProductos] = useState<CatalogProduct[]>(CATALOGO_DEMO);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [quantities, setQuantities] = useState<Record<number, number>>({});
-  const [toastMsg, setToastMsg] = useState('');
-  const [showToast, setShowToast] = useState(false);
+  const [categoriaFiltro, setCategoriaFiltro] = useState<
+    'Todos' | 'Servicios a la Nave' | 'Servicios a la Carga' | 'Servicios Complementarios'
+  >(() => resolveCategoria(catParam));
+
+  useEffect(() => {
+    setCategoriaFiltro(resolveCategoria(catParam));
+  }, [catParam]);
 
   const cargarCatalogo = async () => {
     setLoading(true);
@@ -164,6 +145,7 @@ const Tienda: React.FC = () => {
   const filteredProducts = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return productos.filter((p) => {
+      if (categoriaFiltro !== 'Todos' && p.codigo !== categoriaFiltro) return false;
       if (!q) return true;
       return (
         p.nombre.toLowerCase().includes(q) ||
@@ -171,23 +153,7 @@ const Tienda: React.FC = () => {
         p.categoria.toLowerCase().includes(q)
       );
     });
-  }, [productos, searchTerm]);
-
-  const getQty = (id: number) => quantities[id] || 1;
-
-  const changeQty = (id: number, delta: number) => {
-    setQuantities((prev) => ({
-      ...prev,
-      [id]: Math.max(1, (prev[id] || 1) + delta),
-    }));
-  };
-
-  const handleAdd = (product: CatalogProduct) => {
-    const qty = getQty(product.id);
-    addItem(product, qty);
-    setToastMsg(`"${product.nombre}" (x${qty}) agregado al carrito`);
-    setShowToast(true);
-  };
+  }, [productos, searchTerm, categoriaFiltro]);
 
   return (
     <IonPage>
@@ -196,18 +162,15 @@ const Tienda: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>{t('Catálogo E-Commerce', 'E-Commerce Catalog')}</IonTitle>
-          <IonButtons slot="end">
-            <button
-              type="button"
-              className="ecom-header-cart-btn"
-              onClick={() => navigate('/carrito')}
-            >
-              <IonIcon icon={cartOutline} />
-              <span>{tr("Carrito")}</span>
-              <span className="ecom-cart-count-pill">{totalItems}</span>
-            </button>
-          </IonButtons>
+          <IonTitle>
+            {categoriaFiltro === 'Servicios a la Nave'
+              ? t('Servicios a la Nave', 'Vessel Services')
+              : categoriaFiltro === 'Servicios a la Carga'
+                ? t('Servicios a la Carga', 'Cargo Services')
+                : categoriaFiltro === 'Servicios Complementarios'
+                  ? t('Servicios Complementarios', 'Complementary Services')
+                  : t('Catálogo de Servicios', 'Service Catalog')}
+          </IonTitle>
         </IonToolbar>
       </IonHeader>
 
@@ -255,50 +218,13 @@ const Tienda: React.FC = () => {
                       </div>
                     </div>
 
-                    <p className="ecom-product-desc">{product.descripcion}</p>
-
-                    <div className="ecom-product-actions">
-                      <div className="ecom-qty-box">
-                        <button
-                          type="button"
-                          className="ecom-qty-btn"
-                          onClick={() => changeQty(product.id, -1)}
-                        >
-                          -
-                        </button>
-                        <span className="ecom-qty-val">{getQty(product.id)}</span>
-                        <button
-                          type="button"
-                          className="ecom-qty-btn"
-                          onClick={() => changeQty(product.id, 1)}
-                        >
-                          +
-                        </button>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="ecom-add-btn"
-                        onClick={() => handleAdd(product)}
-                      >
-                        <IonIcon icon={checkmarkCircleOutline} />
-                        <span>{tr("Agregar")}</span>
-                      </button>
-                    </div>
+                    <p className="ecom-product-desc" style={{ whiteSpace: 'pre-line' }}>{product.descripcion}</p>
                   </div>
                 </div>
               ))}
             </div>
           )}
         </div>
-
-        <IonToast
-          isOpen={showToast}
-          onDidDismiss={() => setShowToast(false)}
-          message={toastMsg}
-          duration={2000}
-          position="bottom"
-        />
       </IonContent>
     </IonPage>
   );

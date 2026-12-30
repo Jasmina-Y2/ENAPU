@@ -72,6 +72,8 @@ export interface AuthUser {
   telefono?: string;
   direccion_fiscal?: string;
   dni?: string;
+  licencia_conducir?: string;
+  empresa_proveedora?: string;
   documento_verificacion?: VerificacionDoc;
   verificacion_estado?: 'Sin enviar' | 'Enviado' | 'Revisado' | 'Aprobada' | 'Rechazada';
   verificacion_fecha?: string;
@@ -126,6 +128,7 @@ export const ENAPU_SIDEBAR_MENUS: Array<{ ruta: string; titulo: string; seccion:
   { ruta: '/clientes', titulo: 'Clientes y Flotas', seccion: 'Naviera' },
   { ruta: '/rutas-flotas', titulo: 'Recorridos de Naves', seccion: 'Naviera' },
   { ruta: '/operaciones', titulo: 'Operaciones Portuarias', seccion: 'Operaciones (SIO)' },
+  { ruta: '/seguridad', titulo: 'Seguridad y Control de Acceso', seccion: 'Seguridad Portuaria' },
   { ruta: '/facturas', titulo: 'Facturación Portuaria', seccion: 'Finanzas y Facturación' },
   { ruta: '/tienda', titulo: 'Catálogo de Servicios', seccion: 'E-Commerce Portuario' },
   { ruta: '/usuarios', titulo: 'Usuarios, Empresas y Flotas', seccion: 'Comercial y Seguridad' },
@@ -150,6 +153,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     '/perfil',
     '/terminales',
     '/operaciones',
+    '/seguridad',
     '/naves',
     '/solicitudes-flota',
     '/clientes',
@@ -168,6 +172,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     '/perfil',
     '/terminales',
     '/operaciones',
+    '/seguridad',
     '/naves',
     '/solicitudes-flota',
     '/clientes',
@@ -175,8 +180,6 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     '/tipo_carga',
     '/estado_operacion',
     '/tienda',
-    '/carrito',
-    '/pedidos',
     '/ia',
   ],
   'Analista de Operaciones y Finanzas': [
@@ -189,47 +192,42 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     '/facturas',
     '/detalle_factura',
     '/tienda',
-    '/carrito',
-    '/pedidos',
     '/ia',
   ],
   'Operador de Muelle': [
     '/dashboard',
     '/perfil',
     '/operaciones',
+    '/seguridad',
     '/naves',
     '/solicitudes-flota',
     '/rutas-flotas',
     '/estado_operacion',
     '/tienda',
-    '/carrito',
-    '/pedidos',
     '/ia',
   ],
   'Operador': [
     '/dashboard',
     '/perfil',
     '/operaciones',
+    '/seguridad',
     '/naves',
     '/solicitudes-flota',
     '/rutas-flotas',
     '/estado_operacion',
     '/tienda',
-    '/carrito',
-    '/pedidos',
     '/ia',
   ],
   'Supervisor': [
     '/dashboard',
     '/perfil',
     '/operaciones',
+    '/seguridad',
     '/naves',
     '/solicitudes-flota',
     '/rutas-flotas',
     '/estado_operacion',
     '/tienda',
-    '/carrito',
-    '/pedidos',
     '/ia',
   ],
   'Empresa': [
@@ -240,8 +238,6 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     '/solicitudes-flota',
     '/facturas',
     '/tienda',
-    '/carrito',
-    '/pedidos',
     '/ia',
   ],
   'Flota': [
@@ -252,8 +248,6 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     '/solicitudes-flota',
     '/facturas',
     '/tienda',
-    '/carrito',
-    '/pedidos',
     '/ia',
   ],
   'Armador': [
@@ -264,8 +258,6 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     '/solicitudes-flota',
     '/facturas',
     '/tienda',
-    '/carrito',
-    '/pedidos',
   ],
 };
 
@@ -439,6 +431,7 @@ interface AuthContextType {
   registerPersona: (input: RegisterPersonaInput) => Promise<{ success: boolean; message: string; user?: AuthUser }>;
   logout: () => void;
   updateUserPhoto: (foto_url: string) => void;
+  updateUserProfile: (patch: Partial<AuthUser>) => void;
   submitVerificationDocument: (doc: VerificacionDoc) => void;
   submitEmpresaVerificationRequest: (doc: VerificacionDoc, comentario?: string) => Promise<void>;
   updateUserEmpresaAffiliation: (empresaId: string, empresaNombre: string) => void;
@@ -487,6 +480,7 @@ const AuthContext = createContext<AuthContextType>({
   registerPersona: async () => ({ success: false, message: '' }),
   logout: () => {},
   updateUserPhoto: () => {},
+  updateUserProfile: () => {},
   submitVerificationDocument: () => {},
   submitEmpresaVerificationRequest: async () => {},
   updateUserEmpresaAffiliation: () => {},
@@ -618,6 +612,9 @@ const normalizeExternalAccountState = <T extends AuthUser>(u: T): T => {
   };
 };
 
+const OFFLINE_EMPRESAS_KEY = 'enapu_offline_empresas_v1';
+const OFFLINE_REGISTERED_USERS_KEY = 'enapu_offline_registered_users_v1';
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(() => {
     try {
@@ -629,18 +626,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
-  const [registeredUsers, setRegisteredUsers] = useState<StoredRegisteredUser[]>([]);
+  const [registeredUsers, setRegisteredUsers] = useState<StoredRegisteredUser[]>(() => {
+    try {
+      const raw = localStorage.getItem(OFFLINE_REGISTERED_USERS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
 
-  const [empresas, setEmpresas] = useState<EmpresaRegistrada[]>(DEFAULT_EMPRESAS);
+  const [empresas, setEmpresas] = useState<EmpresaRegistrada[]>(() => {
+    try {
+      const raw = localStorage.getItem(OFFLINE_EMPRESAS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_EMPRESAS;
+    } catch {
+      return DEFAULT_EMPRESAS;
+    }
+  });
 
   const [userMenuPermisos, setUserMenuPermisos] = useState<Record<string, boolean>>(() =>
     loadOfflinePerms(user?.id_usuario)
   );
 
-  // Sincronizar empresas (Persona Jurídica) y cuentas reales desde Neon PostgreSQL
+  // Sincronizar empresas (Persona Jurídica) y cuentas reales desde Neon PostgreSQL solo cuando hay red
   useEffect(() => {
-    fetch(ENDPOINTS.EMPRESAS)
-      .then((res) => res.json())
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return;
+    }
+    const fetchWithAbort = (url: string, ms = 6000) => {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? window.setTimeout(() => controller.abort(), ms) : null;
+      return fetch(url, { signal: controller?.signal })
+        .then((res) => res.json())
+        .finally(() => {
+          if (timer) window.clearTimeout(timer);
+        });
+    };
+
+    fetchWithAbort(ENDPOINTS.EMPRESAS)
       .then((json) => {
         if (json.success && Array.isArray(json.data) && json.data.length > 0) {
           setEmpresas((prev) => {
@@ -654,19 +679,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 merged.set(key, emp);
               }
             });
-            return Array.from(merged.values());
+            const list = Array.from(merged.values());
+            try {
+              localStorage.setItem(OFFLINE_EMPRESAS_KEY, JSON.stringify(list));
+            } catch {}
+            return list;
           });
         }
       })
       .catch(() => {});
 
-    fetch(ENDPOINTS.USUARIO)
-      .then((res) => res.json())
+    fetchWithAbort(ENDPOINTS.USUARIO)
       .then((json) => {
         if (json.success && Array.isArray(json.data)) {
-          setRegisteredUsers(
-            json.data.map((u: any) => normalizeExternalAccountState({ ...u, clave_hash: '' }))
-          );
+          const list = json.data.map((u: any) => normalizeExternalAccountState({ ...u, clave_hash: '' }));
+          setRegisteredUsers(list);
+          try {
+            localStorage.setItem(OFFLINE_REGISTERED_USERS_KEY, JSON.stringify(list));
+          } catch {}
         }
       })
       .catch(() => {});
@@ -683,6 +713,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       setRegisteredUsers((prevReg) =>
         prevReg.map((u) => (u.id_usuario === prev.id_usuario ? { ...u, foto_url } : u))
+      );
+      return updated;
+    });
+  };
+
+  const updateUserProfile = (patch: Partial<AuthUser>) => {
+    setUser((prev) => {
+      if (!prev) return null;
+      const updated = { ...prev, ...patch };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // Ignorar
+      }
+      setRegisteredUsers((prevReg) =>
+        prevReg.map((u) => (u.id_usuario === prev.id_usuario ? { ...u, ...patch } : u))
       );
       return updated;
     });
@@ -1017,6 +1063,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const nextAccesoSedes = db.acceso_sedes || prev.acceso_sedes;
           const nextIdTerminal = db.id_terminal ?? prev.id_terminal;
           const nextTermNombre = db.terminal_nombre ?? prev.terminal_nombre;
+          const nextNombres = db.nombres_apellidos || prev.nombres_apellidos;
+          const nextDni = db.dni ?? db.numero_documento ?? prev.dni;
+          const nextTelefono = db.telefono ?? prev.telefono;
+          const nextLicencia = db.licencia_conducir ?? prev.licencia_conducir;
+          const nextEmpProv = db.empresa_proveedora ?? prev.empresa_proveedora;
           if (
             nextPhoto === prev.foto_url &&
             nextEstado === prev.estado &&
@@ -1029,6 +1080,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             nextAccesoSedes === prev.acceso_sedes &&
             nextIdTerminal === prev.id_terminal &&
             nextTermNombre === prev.terminal_nombre &&
+            nextNombres === prev.nombres_apellidos &&
+            nextDni === prev.dni &&
+            nextTelefono === prev.telefono &&
+            nextLicencia === prev.licencia_conducir &&
+            nextEmpProv === prev.empresa_proveedora &&
             JSON.stringify(nextSedes || []) === JSON.stringify(prev.sedes_asignadas || []) &&
             JSON.stringify(nextTermNombres || []) === JSON.stringify(prev.terminales_nombres || [])
           ) {
@@ -1036,6 +1092,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           const updated: AuthUser = {
             ...prev,
+            nombres_apellidos: nextNombres,
+            dni: nextDni,
+            numero_documento: db.numero_documento ?? nextDni ?? prev.numero_documento,
+            telefono: nextTelefono,
+            licencia_conducir: nextLicencia,
+            empresa_proveedora: nextEmpProv,
             foto_url: nextPhoto,
             estado: nextEstado,
             activado_por_enapu: nextActivado,
@@ -1093,27 +1155,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (Object.keys(cachedPerms).length > 0) {
             setUserMenuPermisos(cachedPerms);
           }
-          fetch(`${ENDPOINTS.MENU}/permisos/${user.id_usuario}`)
-            .then((res) => res.json())
-            .then((json) => {
-              if (json.success && Array.isArray(json.data)) {
-                const map: Record<string, boolean> = {};
-                json.data.forEach((item: any) => {
-                  if (item.ruta && item.asignado === true) {
-                    map[item.ruta] = item.puede_ver !== false;
-                  }
-                });
-                setUserMenuPermisos(map);
-                saveOfflinePerms(user.id_usuario, map);
-              }
-            })
-            .catch(() => {});
+          if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+            fetch(`${ENDPOINTS.MENU}/permisos/${user.id_usuario}`)
+              .then((res) => res.json())
+              .then((json) => {
+                if (json.success && Array.isArray(json.data)) {
+                  const map: Record<string, boolean> = {};
+                  json.data.forEach((item: any) => {
+                    if (item.ruta && item.asignado === true) {
+                      map[item.ruta] = item.puede_ver !== false;
+                    }
+                  });
+                  setUserMenuPermisos(map);
+                  saveOfflinePerms(user.id_usuario, map);
+                }
+              })
+              .catch(() => {});
+          }
         } else {
           setUserMenuPermisos({});
         }
 
-        // Refrescar estado de verificación / activación desde Neon DB
-        refreshCurrentUser();
+        // Refrescar estado de verificación / activación desde Neon DB solo cuando hay red
+        if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+          refreshCurrentUser();
+        }
       }
     } else {
       setUserMenuPermisos({});
@@ -1180,14 +1246,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     ) {
       return false;
     }
-    // El Administrador no gestiona Carrito de Compras ni Mis Pedidos
-    if (
-      (routePath === '/carrito' || routePath === '/pedidos') &&
-      (user.rol === 'Administrador' || user.rol === 'ADMIN' || user.rol === 'SuperAdmin')
-    ) {
-      return false;
-    }
-
     const permissions = ROLE_PERMISSIONS[user.rol] || ROLE_PERMISSIONS['Operador'];
 
     // Cuentas externas usan sus permisos estrictos de rol
@@ -1200,9 +1258,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (Object.keys(userMenuPermisos).length > 0) {
       if (routePath === '/detalle_factura' && userMenuPermisos['/facturas'] !== undefined) {
         return userMenuPermisos['/facturas'];
-      }
-      if ((routePath === '/carrito' || routePath === '/pedidos') && userMenuPermisos['/tienda'] !== undefined) {
-        return userMenuPermisos['/tienda'];
       }
       if (routePath === '/configuracion') {
         return true;
@@ -1725,6 +1780,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         registerPersona,
         logout,
         updateUserPhoto,
+        updateUserProfile,
         submitVerificationDocument,
         submitEmpresaVerificationRequest,
         updateUserEmpresaAffiliation,

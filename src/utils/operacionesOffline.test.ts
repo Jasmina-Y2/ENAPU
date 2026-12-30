@@ -4,10 +4,13 @@ import {
   applyPendingQueueToOpsList,
   enqueueOpsSyncAction,
   loadConsumosFromCache,
+  loadOpsOfflineCache,
   loadOpsSyncQueue,
+  prefetchEnapuOfflineData,
   removeTempConsumoFromSyncQueue,
   removeTempOpFromSyncQueue,
   saveConsumosToCache,
+  saveOpsOfflineCache,
   saveOpsSyncQueue,
   syncOperacionesOfflineQueue,
 } from './operacionesOffline';
@@ -177,5 +180,81 @@ describe('operacionesOffline queue', () => {
 
     removeTempOpFromSyncQueue(-55);
     expect(loadOpsSyncQueue()).toEqual([]);
+  });
+
+  it('precarga clientes, naves, muelles, terminales y operaciones solo cuando hay conexión y conserva caché sin señal', async () => {
+    const endpoints = {
+      HEALTH: '/api/health',
+      TERMINAL: '/api/terminal',
+      MUELLE: '/api/muelle',
+      NAVE: '/api/nave',
+      CLIENTE: '/api/cliente',
+      TIPO_CARGA: '/api/tipo_carga',
+      ESTADO_OPERACION: '/api/estado_operacion',
+      OPERACION_PORTUARIA: '/api/operacion_portuaria',
+      FACTURA: '/api/factura',
+      USUARIO: '/api/usuario',
+      SERVICIO: '/api/servicio',
+      MENU: '/api/menu',
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === endpoints.HEALTH) return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        if (url === endpoints.TERMINAL) return new Response(JSON.stringify({ success: true, data: [{ id_terminal: 1, nombre: 'Ilo', num_muelles: 2 }] }), { status: 200 });
+        if (url === endpoints.MUELLE) return new Response(JSON.stringify({ success: true, data: [{ id_muelle: 1, id_terminal: 1, nombre: 'Muelle 1', estado: 'Disponible' }] }), { status: 200 });
+        if (url === endpoints.NAVE) return new Response(JSON.stringify({ success: true, data: [{ id_nave: 7, nombre_nave: 'Flota Pacífico', matricula: 'IMO-777' }] }), { status: 200 });
+        if (url === endpoints.CLIENTE) return new Response(JSON.stringify({ success: true, data: [{ id_cliente: 3, razon_social: 'Naviera Gato', ruc: '20123456789' }] }), { status: 200 });
+        if (url === endpoints.TIPO_CARGA) return new Response(JSON.stringify({ success: true, data: [{ id_tipo_carga: 1, descripcion: 'Contenedores' }] }), { status: 200 });
+        if (url === endpoints.ESTADO_OPERACION) return new Response(JSON.stringify({ success: true, data: [{ id_estado: 1, nombre: 'En Atraque' }] }), { status: 200 });
+        if (url === endpoints.SERVICIO) return new Response(JSON.stringify({ success: true, data: [{ id_servicio: 5, descripcion: 'Uso de Muelle', tarifa_base: 100 }] }), { status: 200 });
+        if (url === endpoints.USUARIO) return new Response(JSON.stringify({ success: true, data: [{ id_usuario: 9, nombre_usuario: 'carlos' }] }), { status: 200 });
+        if (url === endpoints.FACTURA) return new Response(JSON.stringify({ success: true, data: [] }), { status: 200 });
+        if (url === endpoints.OPERACION_PORTUARIA) {
+          return new Response(
+            JSON.stringify({
+              success: true,
+              data: [{ id_operacion: 44, id_terminal: 1, terminal_nombre: 'Ilo', id_nave: 7, nombre_nave: 'Flota Pacífico', id_cliente: 3, cliente_nombre: 'Naviera Gato', id_tipo_carga: 1, id_estado: 1, estado_nombre: 'En Atraque', muelle: 'Muelle 1', toneladas: '500' }],
+            }),
+            { status: 200 }
+          );
+        }
+        if (url === `${endpoints.MENU}/sedes/9`) {
+          return new Response(
+            JSON.stringify({ success: true, data: { usuario: { acceso_sedes: 'SOLO_UNA_SEDE', id_terminal: 1 }, sedesAsignadas: [1] } }),
+            { status: 200 }
+          );
+        }
+        return new Response(JSON.stringify({ success: false }), { status: 404 });
+      })
+    );
+
+    const okOnline = await prefetchEnapuOfflineData({
+      endpoints,
+      user: { id_usuario: 9, rol: 'Operador', id_terminal: 1, nombres_apellidos: 'Carlos' },
+    });
+    expect(okOnline).toBe(true);
+
+    const cacheAfterOnline = loadOpsOfflineCache();
+    expect(cacheAfterOnline?.clientes?.length).toBe(1);
+    expect(cacheAfterOnline?.naves?.length).toBe(1);
+    expect(cacheAfterOnline?.muelles?.length).toBe(1);
+    expect(cacheAfterOnline?.operaciones?.length).toBe(1);
+    expect(cacheAfterOnline?.userMuelleAccess?.id_terminal).toBe(1);
+
+    // Simular pérdida de internet: debe abortar sin sobrescribir ni vaciar el caché existente
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    const okOffline = await prefetchEnapuOfflineData({
+      endpoints,
+      user: { id_usuario: 9, rol: 'Operador', id_terminal: 1 },
+    });
+    expect(okOffline).toBe(false);
+    expect(loadOpsOfflineCache()?.clientes?.length).toBe(1);
+    expect(loadOpsOfflineCache()?.naves?.length).toBe(1);
+    expect(loadOpsOfflineCache()?.muelles?.length).toBe(1);
+
+    saveOpsOfflineCache({ cachedUserId: 9 });
+    expect(loadOpsOfflineCache()?.cachedUserId).toBe(9);
   });
 });

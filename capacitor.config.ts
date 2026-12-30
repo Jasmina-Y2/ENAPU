@@ -6,12 +6,11 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   plugins: {
     SystemBars: {
-      insetsHandling: 'css',
-      initialViewportFitValueHint: 'cover',
+      insetsHandling: 'native',
+      initialViewportFitValueHint: 'auto',
       style: 'LIGHT',
     },
     StatusBar: {
-      overlaysWebView: false,
       style: 'LIGHT',
       backgroundColor: '#ffffff',
     },

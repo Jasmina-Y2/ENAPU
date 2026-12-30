@@ -25,6 +25,7 @@ import {
 } from '@ionic/react';
 import {
   addOutline,
+  alertCircleOutline,
   checkmarkCircleOutline,
   boatOutline,
   trendingUpOutline,
@@ -34,6 +35,7 @@ import {
   funnelOutline,
   layersOutline,
   qrCodeOutline,
+  scanOutline,
   timeOutline,
   closeOutline,
   createOutline,
@@ -56,6 +58,17 @@ import { useFleet } from '../context/FleetContext';
 import { useLanguage } from '../context/LanguageContext';
 import { CULQI_CONFIG, ENDPOINTS } from '../config/api';
 import PdfViewer from '../components/PdfViewer';
+import EmpresaProveedoraField from '../components/EmpresaProveedoraField';
+import OperacionesVisitasPanel, {
+  formatFechaMarcada,
+  OFFLINE_SANCIONES_KEY,
+} from '../components/OperacionesVisitasPanel';
+import OperacionesAvituallamientoPanel from '../components/OperacionesAvituallamientoPanel';
+import {
+  QrSecurityCheckResult,
+  parseQrPayload,
+  verificarQrContraSeguridad,
+} from '../utils/qrSecurityCheck';
 import {
   dataUrlToBlobUrl,
   loadFleetFileData,
@@ -63,9 +76,12 @@ import {
   loadVerificationSlotData,
 } from '../utils/docStorage';
 import {
+  DEFAULT_OFFLINE_MUELLES,
+  OFFLINE_CACHE_UPDATED_EVENT,
   OfflineOpAction,
   SyncProgressInfo,
   applyPendingQueueToOpsList,
+  dedupeEstadosCatalogo,
   discardSyncActionById,
   enqueueOpsSyncAction,
   fetchWithTimeout,
@@ -122,6 +138,22 @@ export interface OperacionItem {
   id_factura?: number;
   servicios_count?: number;
   servicios_total?: number;
+  con_avituallamiento?: boolean;
+  placa_vehiculo?: string;
+  chofer_nombre?: string;
+  chofer_dni?: string;
+  chofer_licencia?: string;
+  chofer_telefono?: string;
+  empresa_avituallamiento?: string;
+  agencia_fluvial?: string;
+  detalle_viveres_rancho?: string;
+  peso_declarado_kg?: number | null;
+  peso_ingreso_balanza_kg?: number | null;
+  peso_salida_destare_kg?: number | null;
+  aut_capitania?: boolean;
+  aut_aduana?: boolean;
+  epp_verificado?: boolean;
+  inspeccion_salida_ok?: boolean;
 }
 
 interface CatalogoServicio {
@@ -152,38 +184,88 @@ interface OperacionConsumo {
 
 const getServicioVisual = (descripcion?: string, categoria?: string) => {
   const txt = `${descripcion || ''} ${categoria || ''}`.toLowerCase();
-  if (txt.includes('energ') || txt.includes('kw') || txt.includes('agua') || txt.includes('aux')) {
+  if (txt.includes('lancha')) {
+    return { shortTitle: 'Lanchas', image: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=400&q=80', badge: 'Hora' };
+  }
+  if (txt.includes('agua') || txt.includes('oleoso')) {
+    return { shortTitle: 'Agua / Oleosos', image: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=400&q=80', badge: 'TM / Camión' };
+  }
+  if (txt.includes('energ') || txt.includes('reefer')) {
+    return { shortTitle: 'Energía / Reefers', image: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=400&q=80', badge: 'Cont. / h' };
+  }
+  if (txt.includes('barrera')) {
+    return { shortTitle: 'Barreras IMDG', image: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=400&q=80', badge: 'Nave / Día' };
+  }
+  if (txt.includes('equipo') || txt.includes('pesaje')) {
+    return { shortTitle: 'Equipos / Pesaje', image: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=400&q=80', badge: 'Hora' };
+  }
+  if (txt.includes('ocupaci') || txt.includes('pernocte')) {
+    return { shortTitle: 'Áreas / Pernocte', image: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=400&q=80', badge: 'm² / Día' };
+  }
+  if (txt.includes('consolidaci')) {
+    return { shortTitle: 'Consolidación', image: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=400&q=80', badge: 'Contenedor' };
+  }
+  if (txt.includes('desglose')) {
+    return { shortTitle: 'Desglose B/L', image: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=400&q=80', badge: 'Desglose' };
+  }
+  if (txt.includes('tarja')) {
+    return { shortTitle: 'Nota de Tarja', image: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=400&q=80', badge: 'Nota' };
+  }
+  if (txt.includes('barrido') || txt.includes('lavado')) {
+    return { shortTitle: 'Barrido / Lavado', image: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=400&q=80', badge: 'Contenedor' };
+  }
+  if (txt.includes('pasajero')) {
+    return { shortTitle: 'Pasajeros', image: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=400&q=80', badge: 'Pasajero' };
+  }
+  if (txt.includes('nombrado') || txt.includes('cctv') || txt.includes('seguridad')) {
+    return { shortTitle: 'Seguridad / Personal', image: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=400&q=80', badge: 'Hora' };
+  }
+  if (txt.includes('amarre') && txt.includes('desamarre')) {
     return {
-      shortTitle: 'Energía / Agua',
-      image: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=400&q=80',
-      badge: 'kW / m³',
+      shortTitle: 'Amarre',
+      image: 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=400&q=80',
+      badge: 'Operación',
     };
   }
   if (txt.includes('remol') || txt.includes('naut') || txt.includes('náut') || txt.includes('pract')) {
     return {
-      shortTitle: 'Remolque',
+      shortTitle: 'Remolcaje',
       image: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=400&q=80',
-      badge: 'Maniobra',
+      badge: 'AB · Remolcador',
+    };
+  }
+  if (txt.includes('transfer')) {
+    return {
+      shortTitle: 'Transferencia',
+      image: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=400&q=80',
+      badge: 'TM / Cont.',
     };
   }
   if (txt.includes('estib') || txt.includes('manip') || txt.includes('grúa') || txt.includes('grua')) {
     return {
-      shortTitle: 'Estiba / Grúa',
-      image: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=400&q=80',
-      badge: 'Carga',
+      shortTitle: 'Manipuleo',
+      image: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=400&q=80',
+      badge: 'TM / Cont.',
     };
   }
   if (txt.includes('almac') || txt.includes('dep') || txt.includes('depos')) {
     return {
-      shortTitle: 'Almacenaje',
+      shortTitle: 'Almacenamiento',
       image: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=400&q=80',
       badge: 'TM / Día',
     };
   }
+  if (txt.includes('uso de muelle') || txt.includes('uso del muelle')) {
+    return {
+      shortTitle: 'Uso de Muelle',
+      image: 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=400&q=80',
+      badge: 'TM / Cont.',
+    };
+  }
   return {
-    shortTitle: 'Uso de Muelle',
-    image: 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=400&q=80',
-    badge: 'Hora',
+    shortTitle: 'Amarradero',
+    image: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=400&q=80',
+    badge: 'm · Hora',
   };
 };
 
@@ -199,6 +281,14 @@ interface CatalogoNave {
   imagen_url?: string;
   foto_url?: string;
   isLocalFlota?: boolean;
+  estado_validacion?: string;
+  placa_vehiculo?: string;
+  chofer_nombre?: string;
+  chofer_dni?: string;
+  chofer_licencia?: string;
+  chofer_telefono?: string;
+  empresa_avituallamiento?: string;
+  agencia_fluvial?: string;
 }
 
 const SHIP_PREVIEW_IMAGES: Record<string, string> = {
@@ -316,19 +406,6 @@ const isMuelleEnOperacion = (m?: CatalogoMuelle, opsList: OperacionItem[] = []):
 
 const isMuelleMantenimiento = (m?: CatalogoMuelle): boolean =>
   (m?.estado || '').toLowerCase().includes('mant');
-
-const dedupeEstadosCatalogo = (list: CatalogoEstado[]): CatalogoEstado[] => {
-  const seenIds = new Set<number>();
-  const seenNames = new Set<string>();
-  return list.filter((item) => {
-    const idNum = Number(item.id_estado);
-    const nameKey = (item.nombre || '').trim().toLowerCase();
-    if (!nameKey || seenIds.has(idNum) || seenNames.has(nameKey)) return false;
-    seenIds.add(idNum);
-    seenNames.add(nameKey);
-    return true;
-  });
-};
 
 const formatShortSedeName = (terminalNombre?: string): string => {
   const raw = (terminalNombre || '').trim();
@@ -559,18 +636,48 @@ const Operaciones: React.FC = () => {
   const { user, empresas, registeredAccounts } = useAuth();
   const { naves: fleetNaves, solicitudes: fleetSolicitudes } = useFleet();
 
+  const tabParam = new URLSearchParams(location.search).get('tab');
+  const [opMainTab, setOpMainTab] = useState<'operaciones' | 'visitas' | 'avituallamiento'>(() =>
+    tabParam === 'visitas'
+      ? 'visitas'
+      : tabParam === 'avituallamiento'
+        ? 'avituallamiento'
+        : 'operaciones'
+  );
+  const [visitasModalTrigger, setVisitasModalTrigger] = useState<number>(0);
+  const [visitasQrTrigger, setVisitasQrTrigger] = useState<number>(0);
+  const [avitModalTrigger, setAvitModalTrigger] = useState<number>(0);
+  const [sancionesSeguridad, setSancionesSeguridad] = useState<any[]>(() => {
+    try {
+      const raw = localStorage.getItem(OFFLINE_SANCIONES_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    setOpMainTab(
+      tabParam === 'visitas'
+        ? 'visitas'
+        : tabParam === 'avituallamiento'
+          ? 'avituallamiento'
+          : 'operaciones'
+    );
+  }, [tabParam]);
+
   // Catálogos reactivos (con respaldo offline para zonas sin conexión)
   const initialOfflineCache = useRef(loadOpsOfflineCache()).current;
   const [catalogoTerminales, setCatalogoTerminales] = useState<CatalogoTerminal[]>(
     initialOfflineCache?.terminales?.length ? initialOfflineCache.terminales : DEFAULT_TERMINALES
   );
   const [catalogoMuelles, setCatalogoMuelles] = useState<CatalogoMuelle[]>(
-    initialOfflineCache?.muelles?.length ? initialOfflineCache.muelles : []
+    initialOfflineCache?.muelles?.length ? initialOfflineCache.muelles : DEFAULT_OFFLINE_MUELLES
   );
   const [catalogoNaves, setCatalogoNaves] = useState<CatalogoNave[]>(
     initialOfflineCache?.naves?.length ? initialOfflineCache.naves : []
   );
-  const [loadingNaves, setLoadingNaves] = useState<boolean>(!initialOfflineCache?.operaciones?.length);
+  const [loadingNaves, setLoadingNaves] = useState<boolean>(false);
   const [catalogoClientes, setCatalogoClientes] = useState<CatalogoCliente[]>(
     initialOfflineCache?.clientes?.length ? initialOfflineCache.clientes : DEFAULT_CLIENTES
   );
@@ -580,7 +687,9 @@ const Operaciones: React.FC = () => {
   const [catalogoEstados, setCatalogoEstados] = useState<CatalogoEstado[]>(
     initialOfflineCache?.estados?.length ? initialOfflineCache.estados : DEFAULT_ESTADOS
   );
-  const [backendUsuarios, setBackendUsuarios] = useState<AuthUser[]>([]);
+  const [backendUsuarios, setBackendUsuarios] = useState<AuthUser[]>(
+    initialOfflineCache?.usuarios?.length ? initialOfflineCache.usuarios : []
+  );
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const [userMuelleAccess, setUserMuelleAccess] = useState<{
     acceso_sedes: 'TODAS_SEDES' | 'MULTIPLES_SEDES' | 'SOLO_UNA_SEDE';
@@ -612,6 +721,7 @@ const Operaciones: React.FC = () => {
   const [cameraActive, setCameraActive] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [qrScannedMsg, setQrScannedMsg] = useState<string | null>(null);
+  const [qrSecurityAlert, setQrSecurityAlert] = useState<QrSecurityCheckResult | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -861,9 +971,10 @@ const Operaciones: React.FC = () => {
   // Función de cálculo automático de tiempo y tarifa entre atraque y zarpe
   const getMuelleService = () => {
     const srv =
-      catalogoServicios.find((s) =>
-        String(s.descripcion || '').toLowerCase().includes('uso de muelle')
-      ) || catalogoServicios.find((s) => Number(s.id_servicio) === 1);
+      catalogoServicios.find((s) => {
+        const desc = String(s.descripcion || '').toLowerCase();
+        return desc.includes('uso de amarradero') || desc.includes('uso de muelle');
+      }) || catalogoServicios.find((s) => Number(s.id_servicio) === 1);
     const usd = srv ? Number(srv.tarifa_base || 45.5) : 45.5;
     const pen =
       srv?.tarifa_pen !== undefined && srv?.tarifa_pen !== null && srv?.tarifa_pen !== ''
@@ -871,7 +982,7 @@ const Operaciones: React.FC = () => {
         : Math.round(usd * CULQI_CONFIG.usdToPenRate * 100) / 100;
     return {
       id_servicio: srv ? Number(srv.id_servicio) : 1,
-      descripcion: srv?.descripcion || 'Uso de Muelle y Amarradero',
+      descripcion: srv?.descripcion || 'Uso de Amarradero',
       tarifaPorHora: usd,
       tarifaPorHoraPen: pen,
     };
@@ -1042,16 +1153,48 @@ const Operaciones: React.FC = () => {
     setShowToast(true);
   };
 
+  const hydrateFromOfflineCache = () => {
+    const cache = loadOpsOfflineCache();
+    if (!cache) return;
+    if (cache.terminales?.length) setCatalogoTerminales(cache.terminales);
+    if (cache.muelles?.length) setCatalogoMuelles(cache.muelles);
+    if (cache.naves?.length) setCatalogoNaves(cache.naves);
+    if (cache.clientes?.length) setCatalogoClientes(cache.clientes);
+    if (cache.tiposCarga?.length) setCatalogoTiposCarga(cache.tiposCarga);
+    if (cache.estados?.length) setCatalogoEstados(dedupeEstadosCatalogo(cache.estados));
+    if (cache.servicios?.length) setCatalogoServicios(cache.servicios);
+    if (cache.usuarios?.length) setBackendUsuarios(cache.usuarios);
+    if (
+      cache.cachedUserId &&
+      user?.id_usuario &&
+      Number(cache.cachedUserId) === Number(user.id_usuario) &&
+      cache.userMuelleAccess
+    ) {
+      setUserMuelleAccess(cache.userMuelleAccess);
+    }
+    if (cache.operaciones?.length) {
+      const merged = applyPendingQueueToOpsList(
+        cache.operaciones as OperacionItem[],
+        cache.operaciones as OperacionItem[],
+        loadOpsSyncQueue()
+      );
+      setOperaciones(merged);
+    }
+  };
+
   const cargarNavesDesdeDB = async (): Promise<CatalogoNave[]> => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return catalogoNaves;
+    }
     setLoadingNaves(true);
     try {
-      const naveRes = await fetch(ENDPOINTS.NAVE).then((r) => r.json());
+      const naveRes = await fetchWithTimeout(ENDPOINTS.NAVE, { cache: 'no-store' }, 7000).then((r) => r.json());
       if (naveRes && Array.isArray(naveRes.data)) {
         setCatalogoNaves(naveRes.data);
+        saveOpsOfflineCache({ naves: naveRes.data });
         return naveRes.data;
       }
-      setCatalogoNaves([]);
-      return [];
+      return catalogoNaves;
     } catch {
       return catalogoNaves;
     } finally {
@@ -1060,10 +1203,14 @@ const Operaciones: React.FC = () => {
   };
 
   const refreshMuellesFromDB = async (): Promise<CatalogoMuelle[]> => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return catalogoMuelles;
+    }
     try {
-      const muelleRes = await fetch(ENDPOINTS.MUELLE).then((r) => r.json());
+      const muelleRes = await fetchWithTimeout(ENDPOINTS.MUELLE, { cache: 'no-store' }, 6000).then((r) => r.json());
       if (muelleRes && Array.isArray(muelleRes.data)) {
         setCatalogoMuelles(muelleRes.data);
+        saveOpsOfflineCache({ muelles: muelleRes.data });
         return muelleRes.data;
       }
     } catch {}
@@ -1072,23 +1219,47 @@ const Operaciones: React.FC = () => {
 
   // Carga inicial unificada + sincronización offline/online
   const fetchCatalogosYOperaciones = async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setIsOnline(false);
+      hydrateFromOfflineCache();
+      setLoadingNaves(false);
+      return;
+    }
     setLoadingNaves(true);
+    const safeFetchJson = (url: string) =>
+      fetchWithTimeout(url, { cache: 'no-store' }, 7000)
+        .then((r) => r.json())
+        .catch(() => null);
     try {
-      const [termRes, muelleRes, naveRes, cliRes, cargaRes, estRes, opsRes, facRes, usuRes, servRes, sedesRes] = await Promise.all([
-        fetch(ENDPOINTS.TERMINAL).then((r) => r.json()).catch(() => null),
-        fetch(ENDPOINTS.MUELLE, { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
-        fetch(ENDPOINTS.NAVE, { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
-        fetch(ENDPOINTS.CLIENTE).then((r) => r.json()).catch(() => null),
-        fetch(ENDPOINTS.TIPO_CARGA).then((r) => r.json()).catch(() => null),
-        fetch(ENDPOINTS.ESTADO_OPERACION).then((r) => r.json()).catch(() => null),
-        fetch(ENDPOINTS.OPERACION_PORTUARIA, { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
-        fetch(ENDPOINTS.FACTURA, { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
-        fetch(ENDPOINTS.USUARIO).then((r) => r.json()).catch(() => null),
-        fetch(ENDPOINTS.SERVICIO).then((r) => r.json()).catch(() => null),
+      const [termRes, muelleRes, naveRes, cliRes, cargaRes, estRes, opsRes, facRes, usuRes, servRes, sedesRes, sancRes] = await Promise.all([
+        safeFetchJson(ENDPOINTS.TERMINAL),
+        safeFetchJson(ENDPOINTS.MUELLE),
+        safeFetchJson(ENDPOINTS.NAVE),
+        safeFetchJson(ENDPOINTS.CLIENTE),
+        safeFetchJson(ENDPOINTS.TIPO_CARGA),
+        safeFetchJson(ENDPOINTS.ESTADO_OPERACION),
+        safeFetchJson(ENDPOINTS.OPERACION_PORTUARIA),
+        safeFetchJson(ENDPOINTS.FACTURA),
+        safeFetchJson(ENDPOINTS.USUARIO),
+        safeFetchJson(ENDPOINTS.SERVICIO),
         user?.id_usuario
-          ? fetch(`${ENDPOINTS.MENU}/sedes/${user.id_usuario}`).then((r) => r.json()).catch(() => null)
+          ? safeFetchJson(`${ENDPOINTS.MENU}/sedes/${user.id_usuario}`)
           : Promise.resolve(null),
+        safeFetchJson(`${ENDPOINTS.SEGURIDAD}/sanciones`),
       ]);
+      if (sancRes?.success && Array.isArray(sancRes.data)) {
+        setSancionesSeguridad(sancRes.data);
+        try {
+          localStorage.setItem(OFFLINE_SANCIONES_KEY, JSON.stringify(sancRes.data));
+        } catch {}
+      }
+      const anySuccess = Boolean(termRes?.success || muelleRes?.success || naveRes?.success || cliRes?.success || opsRes?.success);
+      if (!anySuccess) {
+        setIsOnline(false);
+        hydrateFromOfflineCache();
+        return;
+      }
+      setIsOnline(true);
 
       const cachePatch: Record<string, any> = {};
 
@@ -1160,6 +1331,7 @@ const Operaciones: React.FC = () => {
       }
       if (usuRes?.success && Array.isArray(usuRes.data)) {
         setBackendUsuarios(usuRes.data);
+        cachePatch.usuarios = usuRes.data;
       }
 
       if (termRes?.success && Array.isArray(termRes.data) && termRes.data.length > 0) {
@@ -1247,6 +1419,22 @@ const Operaciones: React.FC = () => {
             id_factura: idFac,
             servicios_count: Number(row.servicios_count || 0),
             servicios_total: Number(row.servicios_total || 0),
+            con_avituallamiento: Boolean(row.con_avituallamiento),
+            placa_vehiculo: row.placa_vehiculo || '',
+            chofer_nombre: row.chofer_nombre || '',
+            chofer_dni: row.chofer_dni || '',
+            chofer_licencia: row.chofer_licencia || '',
+            chofer_telefono: row.chofer_telefono || '',
+            empresa_avituallamiento: row.empresa_avituallamiento || '',
+            agencia_fluvial: row.agencia_fluvial || '',
+            detalle_viveres_rancho: row.detalle_viveres_rancho || '',
+            peso_declarado_kg: row.peso_declarado_kg !== null && row.peso_declarado_kg !== undefined ? Number(row.peso_declarado_kg) : null,
+            peso_ingreso_balanza_kg: row.peso_ingreso_balanza_kg !== null && row.peso_ingreso_balanza_kg !== undefined ? Number(row.peso_ingreso_balanza_kg) : null,
+            peso_salida_destare_kg: row.peso_salida_destare_kg !== null && row.peso_salida_destare_kg !== undefined ? Number(row.peso_salida_destare_kg) : null,
+            aut_capitania: Boolean(row.aut_capitania),
+            aut_aduana: Boolean(row.aut_aduana),
+            epp_verificado: Boolean(row.epp_verificado),
+            inspeccion_salida_ok: Boolean(row.inspeccion_salida_ok),
           };
         });
         const queueNow = loadOpsSyncQueue();
@@ -1418,6 +1606,7 @@ const Operaciones: React.FC = () => {
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener(OFFLINE_CACHE_UPDATED_EVENT, hydrateFromOfflineCache);
     document.addEventListener('visibilitychange', handleVisibility);
 
     let capHandle: { remove: () => Promise<void> } | null = null;
@@ -1441,6 +1630,7 @@ const Operaciones: React.FC = () => {
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener(OFFLINE_CACHE_UPDATED_EVENT, hydrateFromOfflineCache);
       document.removeEventListener('visibilitychange', handleVisibility);
       void capHandle?.remove();
       retryTimers.forEach((id) => window.clearTimeout(id));
@@ -1499,6 +1689,18 @@ const Operaciones: React.FC = () => {
     fecha_atraque: nowPeruString,
     fecha_zarpe: '',
     observaciones: '',
+
+    // Avituallamiento y Balanza (precargado desde la Flota)
+    con_avituallamiento: false,
+    chofer_nombre: '',
+    chofer_dni: '',
+    chofer_licencia: '',
+    chofer_telefono: '',
+    empresa_avituallamiento: '',
+    agencia_fluvial: '',
+    peso_declarado_kg: '',
+    peso_ingreso_balanza_kg: '',
+    peso_salida_destare_kg: '',
   });
 
   // Formulario Editar
@@ -1525,6 +1727,16 @@ const Operaciones: React.FC = () => {
     fecha_atraque: '',
     fecha_zarpe: '',
     observaciones: '',
+    con_avituallamiento: false,
+    chofer_nombre: '',
+    chofer_dni: '',
+    chofer_licencia: '',
+    chofer_telefono: '',
+    empresa_avituallamiento: '',
+    agencia_fluvial: '',
+    peso_declarado_kg: '',
+    peso_ingreso_balanza_kg: '',
+    peso_salida_destare_kg: '',
   });
   const [savingDetailQuick, setSavingDetailQuick] = useState<boolean>(false);
 
@@ -1793,30 +2005,49 @@ const Operaciones: React.FC = () => {
       fecha_atraque: op.fecha_atraque || '',
       fecha_zarpe: op.fecha_zarpe || '',
       observaciones: op.observaciones || '',
+      con_avituallamiento: Boolean(op.con_avituallamiento),
+      chofer_nombre: op.chofer_nombre || '',
+      chofer_dni: op.chofer_dni || '',
+      chofer_licencia: op.chofer_licencia || '',
+      chofer_telefono: op.chofer_telefono || '',
+      empresa_avituallamiento: op.empresa_avituallamiento || '',
+      agencia_fluvial: op.agencia_fluvial || op.cliente || '',
+      peso_declarado_kg:
+        op.peso_declarado_kg !== null && op.peso_declarado_kg !== undefined ? String(op.peso_declarado_kg) : '',
+      peso_ingreso_balanza_kg:
+        op.peso_ingreso_balanza_kg !== null && op.peso_ingreso_balanza_kg !== undefined
+          ? String(op.peso_ingreso_balanza_kg)
+          : '',
+      peso_salida_destare_kg:
+        op.peso_salida_destare_kg !== null && op.peso_salida_destare_kg !== undefined
+          ? String(op.peso_salida_destare_kg)
+          : '',
     });
     const serviciosExtras = catalogoServicios.filter((s) => {
       const desc = String(s.descripcion || '').toLowerCase();
-      return !desc.includes('uso de muelle') && !desc.includes('amarradero');
+      return !desc.includes('uso de amarradero');
     });
     const defaultSrv =
-      serviciosExtras.find((s) => String(s.descripcion || '').toLowerCase().includes('energ')) ||
+      serviciosExtras.find((s) => String(s.descripcion || '').toLowerCase().includes('remolcaje')) ||
       serviciosExtras[0];
     setConsumoForm({
-      id_servicio: defaultSrv ? Number(defaultSrv.id_servicio) : 5,
+      id_servicio: defaultSrv ? Number(defaultSrv.id_servicio) : 2,
       cantidad: '1',
-      tarifa_unitaria: defaultSrv ? String(Number(defaultSrv.tarifa_base || 0)) : '25',
+      tarifa_unitaria: defaultSrv ? String(Number(defaultSrv.tarifa_base || 0)) : '165',
       observacion: '',
     });
     setShowDetailModal(true);
     void cargarConsumosDeOperacion(op.id);
-    fetch(ENDPOINTS.ESTADO_OPERACION)
-      .then((r) => r.json())
-      .then((json) => {
-        if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
-          setCatalogoEstados(dedupeEstadosCatalogo(json.data));
-        }
-      })
-      .catch(() => {});
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      fetchWithTimeout(ENDPOINTS.ESTADO_OPERACION, { cache: 'no-store' }, 5000)
+        .then((r) => r.json())
+        .then((json) => {
+          if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
+            setCatalogoEstados(dedupeEstadosCatalogo(json.data));
+          }
+        })
+        .catch(() => {});
+    }
   };
 
   const handleSaveDetailQuickEdit = async () => {
@@ -1844,6 +2075,20 @@ const Operaciones: React.FC = () => {
       fecha_zarpe: detailEditState.fecha_zarpe || null,
       toneladas: selectedOp.toneladas_num || 0,
       observaciones: detailEditState.observaciones,
+      con_avituallamiento: Boolean(detailEditState.con_avituallamiento),
+      chofer_nombre: detailEditState.chofer_nombre.trim() || null,
+      chofer_dni: detailEditState.chofer_dni.trim() || null,
+      chofer_licencia: detailEditState.chofer_licencia.trim() || null,
+      chofer_telefono: detailEditState.chofer_telefono.trim() || null,
+      empresa_avituallamiento: detailEditState.empresa_avituallamiento.trim() || null,
+      agencia_fluvial: detailEditState.agencia_fluvial.trim() || null,
+      peso_declarado_kg: detailEditState.peso_declarado_kg ? Number(detailEditState.peso_declarado_kg) : null,
+      peso_ingreso_balanza_kg: detailEditState.peso_ingreso_balanza_kg
+        ? Number(detailEditState.peso_ingreso_balanza_kg)
+        : null,
+      peso_salida_destare_kg: detailEditState.peso_salida_destare_kg
+        ? Number(detailEditState.peso_salida_destare_kg)
+        : null,
     };
 
     let savedOfflineQuick = false;
@@ -1916,6 +2161,20 @@ const Operaciones: React.FC = () => {
       fecha_atraque: detailEditState.fecha_atraque,
       fecha_zarpe: detailEditState.fecha_zarpe,
       observaciones: detailEditState.observaciones,
+      con_avituallamiento: Boolean(detailEditState.con_avituallamiento),
+      chofer_nombre: detailEditState.chofer_nombre.trim(),
+      chofer_dni: detailEditState.chofer_dni.trim(),
+      chofer_licencia: detailEditState.chofer_licencia.trim(),
+      chofer_telefono: detailEditState.chofer_telefono.trim(),
+      empresa_avituallamiento: detailEditState.empresa_avituallamiento.trim(),
+      agencia_fluvial: detailEditState.agencia_fluvial.trim(),
+      peso_declarado_kg: detailEditState.peso_declarado_kg ? Number(detailEditState.peso_declarado_kg) : null,
+      peso_ingreso_balanza_kg: detailEditState.peso_ingreso_balanza_kg
+        ? Number(detailEditState.peso_ingreso_balanza_kg)
+        : null,
+      peso_salida_destare_kg: detailEditState.peso_salida_destare_kg
+        ? Number(detailEditState.peso_salida_destare_kg)
+        : null,
     };
 
     const nextOps = operaciones.map((op) => (op.id === selectedOp.id ? updatedOp : op));
@@ -2096,6 +2355,15 @@ const Operaciones: React.FC = () => {
         trb: parseInt(String(fn.trb || '').replace(/[^0-9]/g, ''), 10) || 10000,
         imagen_url: fn.imagen_url,
         isLocalFlota: true,
+        estado_validacion:
+          fn.estado === 'Operativo' || fn.estado === 'Validada' ? 'Validada' : 'Pendiente',
+        placa_vehiculo: fn.placa_vehiculo,
+        chofer_nombre: fn.chofer_nombre,
+        chofer_dni: fn.chofer_dni,
+        chofer_licencia: fn.chofer_licencia,
+        chofer_telefono: fn.chofer_telefono,
+        empresa_avituallamiento: fn.empresa_avituallamiento,
+        agencia_fluvial: fn.agencia_fluvial || fn.empresa_nombre,
       });
     });
 
@@ -2413,39 +2681,58 @@ const Operaciones: React.FC = () => {
     return undefined;
   };
 
+  const buildFleetLogisticsDefaults = (nave?: CatalogoNave, cli?: CatalogoCliente) => {
+    const fleetMatch = nave
+      ? fleetNaves.find(
+          (fn) =>
+            Number(fn.id) === Math.abs(Number(nave.id_nave)) ||
+            (nave.matricula && fn.imo && fn.imo.toLowerCase() === nave.matricula.toLowerCase()) ||
+            fn.nombre.toLowerCase() === nave.nombre_nave.toLowerCase()
+        )
+      : undefined;
+    const matNorm = (nave?.matricula || '').toLowerCase();
+    const flotaUserMatch = [...registeredAccounts, ...backendUsuarios].find((u) => {
+      if (u.rol !== 'Flota' && u.rol !== 'Armador' && u.tipo_cuenta !== 'persona') return false;
+      const dniClean = String(u.dni || u.numero_documento || '').trim().toLowerCase();
+      if (dniClean && matNorm && matNorm.includes(dniClean)) return true;
+      if (fleetMatch?.propietario_usuario && u.nombre_usuario?.toLowerCase() === fleetMatch.propietario_usuario.toLowerCase()) {
+        return true;
+      }
+      return false;
+    });
+    const nombreChofer =
+      nave?.chofer_nombre || fleetMatch?.chofer_nombre || fleetMatch?.propietario_nombre || flotaUserMatch?.nombres_apellidos || '';
+    const dniChofer =
+      nave?.chofer_dni || fleetMatch?.chofer_dni || fleetMatch?.propietario_dni || flotaUserMatch?.dni || flotaUserMatch?.numero_documento || '';
+    const licChofer =
+      nave?.chofer_licencia || fleetMatch?.chofer_licencia || flotaUserMatch?.licencia_conducir || '';
+    const telChofer =
+      nave?.chofer_telefono || fleetMatch?.chofer_telefono || fleetMatch?.propietario_telefono || flotaUserMatch?.telefono || '';
+    const prov =
+      nave?.empresa_avituallamiento || fleetMatch?.empresa_avituallamiento || flotaUserMatch?.empresa_proveedora || '';
+    const hasDefaults = Boolean(nombreChofer || dniChofer || licChofer || prov);
+    return {
+      con_avituallamiento: hasDefaults,
+      chofer_nombre: nombreChofer,
+      chofer_dni: dniChofer,
+      chofer_licencia: licChofer,
+      chofer_telefono: telChofer,
+      empresa_avituallamiento: prov,
+      agencia_fluvial: nave?.agencia_fluvial || fleetMatch?.agencia_fluvial || cli?.razon_social || nave?.cliente_nombre || '',
+    };
+  };
+
   const procesarQrNave = async (rawText: string) => {
     detenerCamaraQR();
     const trimmed = String(rawText || '').trim();
     if (!trimmed) return;
 
-    let targetIdNave: number | null = null;
-    let targetMatricula = '';
-    let targetNaveName = '';
-    let targetRuc = '';
-    let targetEmpresaName = '';
-
-    try {
-      const parsed = JSON.parse(trimmed);
-      if (typeof parsed === 'number') {
-        targetIdNave = parsed;
-      } else if (parsed && typeof parsed === 'object') {
-        if (parsed.id_nave) targetIdNave = Number(parsed.id_nave);
-        if (parsed.matricula || parsed.imo) targetMatricula = String(parsed.matricula || parsed.imo).trim();
-        if (parsed.nombre_nave || parsed.nave) targetNaveName = String(parsed.nombre_nave || parsed.nave).trim();
-        if (parsed.ruc) targetRuc = String(parsed.ruc).trim();
-        if (parsed.empresa || parsed.razon_social) targetEmpresaName = String(parsed.empresa || parsed.razon_social).trim();
-      } else if (typeof parsed === 'string') {
-        targetMatricula = parsed;
-        targetNaveName = parsed;
-      }
-    } catch {
-      if (/^\d{1,6}$/.test(trimmed)) {
-        targetIdNave = Number(trimmed);
-      } else {
-        targetMatricula = trimmed;
-        targetNaveName = trimmed;
-      }
-    }
+    const parsedQr = parseQrPayload(trimmed);
+    const targetIdNave: number | null = parsedQr.idNave;
+    const targetMatricula = parsedQr.matricula || (!parsedQr.ruc && !parsedQr.documento ? trimmed : '');
+    const targetNaveName = parsedQr.naveNombre || parsedQr.nombre || (!parsedQr.ruc && !parsedQr.documento ? trimmed : '');
+    const targetRuc = parsedQr.ruc;
+    const targetEmpresaName = parsedQr.empresa;
 
     const cleanAlpha = (s: string) => s.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
     const dbNavesList = catalogoNaves.length > 0 ? catalogoNaves : await cargarNavesDesdeDB();
@@ -2470,24 +2757,55 @@ const Operaciones: React.FC = () => {
       return false;
     });
 
-    if (!matched) {
+    const matchedCli = matched
+      ? (targetRuc && catalogoClientes.find((c) => c.ruc === targetRuc)) ||
+        (targetEmpresaName &&
+          catalogoClientes.find((c) =>
+            c.razon_social.toLowerCase().includes(targetEmpresaName.toLowerCase())
+          )) ||
+        resolveClienteForNave(matched)
+      : undefined;
+
+    const secCheck = await verificarQrContraSeguridad(parsedQr, {
+      extraNombre: matched?.nombre_nave || parsedQr.nombre,
+      extraEmpresa: matchedCli?.razon_social || matched?.cliente_nombre || targetEmpresaName,
+      extraMatricula: matched?.matricula || targetMatricula,
+      extraDocumento: matchedCli?.ruc || targetRuc || parsedQr.documento,
+    });
+
+    if (secCheck.status === 'bloqueado') {
+      const san = secCheck.sancionesActivas[0];
+      const fechaM = secCheck.fechaMarcada || formatFechaMarcada(san?.fecha_registro);
+      setQrSecurityAlert(secCheck);
       setShowQRModal(false);
       setQrScannedMsg(
-        `El código QR leído (${targetNaveName || targetMatricula || trimmed}) no corresponde a ninguna nave registrada en la base de datos.`
+        `INGRESO INHABILITADO: "${san?.nombre_sujeto || targetNaveName || trimmed}" fue marcada el ${fechaM} (${san?.articulo_manual || 'Seguridad'}): ${san?.motivo || ''}`
+      );
+      notificar(`Entidad inhabilitada en Lista Negra desde el ${fechaM}.`);
+      return;
+    }
+
+    if (!matched) {
+      setShowQRModal(false);
+      if (secCheck.status === 'advertencia') {
+        const san = secCheck.sancionesActivas[0];
+        setQrSecurityAlert(secCheck);
+        setQrScannedMsg(
+          `SANCIÓN ACTIVA (${san?.gravedad || 'Alerta'}): "${san?.nombre_sujeto}" desde ${secCheck.fechaMarcada} (${san?.articulo_manual}): ${san?.motivo}`
+        );
+        notificar(`Atención: Entidad con sanción activa (${san?.articulo_manual}).`);
+        return;
+      }
+      setQrSecurityAlert(null);
+      setQrScannedMsg(
+        `El código QR leído (${targetNaveName || targetMatricula || parsedQr.documento || trimmed}) no corresponde a ninguna nave registrada.`
       );
       notificar(tr("La nave del QR no existe en la base de datos."));
       return;
     }
 
-    const matchedCli =
-      (targetRuc && catalogoClientes.find((c) => c.ruc === targetRuc)) ||
-      (targetEmpresaName &&
-        catalogoClientes.find((c) =>
-          c.razon_social.toLowerCase().includes(targetEmpresaName.toLowerCase())
-        )) ||
-      resolveClienteForNave(matched);
-
     const suggestedCargoId = suggestTipoCargaIdForNave(matched.tipo_nave, catalogoTiposCarga);
+    const fleetLogistics = buildFleetLogisticsDefaults(matched, matchedCli);
     setFormState((prev) => ({
       ...prev,
       id_nave: matched.id_nave,
@@ -2497,35 +2815,92 @@ const Operaciones: React.FC = () => {
           ? { id_cliente: matched.id_cliente }
           : {}),
       ...(suggestedCargoId ? { id_tipo_carga: suggestedCargoId } : {}),
+      ...fleetLogistics,
     }));
     setNaveQuery(matched.nombre_nave);
-    setQrScannedMsg(
-      `Nave identificada desde QR: ${matched.nombre_nave} (${matched.matricula})`
-    );
+
+    if (secCheck.status === 'advertencia') {
+      const san = secCheck.sancionesActivas[0];
+      setQrSecurityAlert(secCheck);
+      setQrScannedMsg(
+        `Nave ${matched.nombre_nave} (${matched.matricula}) identificada CON SANCIÓN ACTIVA (${san?.articulo_manual}): ${san?.motivo}`
+      );
+      notificar(`Atención: ${matched.nombre_nave} registra sanción activa.`);
+    } else if (matched.estado_validacion && matched.estado_validacion !== 'Validada') {
+      setQrSecurityAlert(null);
+      setQrScannedMsg(
+        `La nave ${matched.nombre_nave} (${matched.matricula}) está marcada como ${matched.estado_validacion}. Activa su permiso en Clientes y Flotas antes de operar.`
+      );
+      notificar(`Sin permiso de operación: valida primero ${matched.nombre_nave} en Clientes y Flotas.`);
+    } else {
+      setQrSecurityAlert(null);
+      setQrScannedMsg(
+        `Nave identificada desde QR: ${matched.nombre_nave} (${matched.matricula}) · Autorizada`
+      );
+      notificar(`¡Nave seleccionada por QR: ${matched.nombre_nave}!`);
+    }
     setShowQRModal(false);
-    notificar(`¡Nave seleccionada por QR: ${matched.nombre_nave}!`);
   };
 
   const abrirCrearModal = async () => {
     const nowPeru = getPeruDateTimeLocal();
     setQrScannedMsg(null);
+    setQrSecurityAlert(null);
     setNaveQuery('');
     setMuelleTerminalFilter('todos');
-    setFormState((prev) => ({
-      ...prev,
-      fecha_arribo: nowPeru,
-      fecha_atraque: nowPeru,
-      fecha_zarpe: '',
-    }));
+
+    // Prellenar de inmediato con catálogos en caché para uso instantáneo incluso sin señal
+    const cachedCombined = getMergedNaves(catalogoNaves);
+    setFormState((prev) => {
+      const stillExists = cachedCombined.some((n) => Number(n.id_nave) === Number(prev.id_nave));
+      const selected = stillExists
+        ? cachedCombined.find((n) => Number(n.id_nave) === Number(prev.id_nave))
+        : cachedCombined[0];
+      const cli = selected ? resolveClienteForNave(selected, catalogoClientes) : undefined;
+      const poolMuelles = filterMuellesByUserTerminal(catalogoMuelles, userMuelleAccess);
+      const availMuelles = poolMuelles.filter(
+        (m) => !isMuelleEnOperacion(m, operaciones) && !isMuelleMantenimiento(m)
+      );
+      const currentValid = availMuelles.find((m) =>
+        prev.id_muelle ? Number(m.id_muelle) === Number(prev.id_muelle) : m.nombre === prev.muelle
+      );
+      const chosenMuelle =
+        currentValid || availMuelles.find((m) => m.estado === 'Disponible') || availMuelles[0];
+      const suggestedCargoId = selected ? suggestTipoCargaIdForNave(selected.tipo_nave, catalogoTiposCarga) : undefined;
+      const fleetLogistics = buildFleetLogisticsDefaults(selected, cli);
+      return {
+        ...prev,
+        fecha_arribo: nowPeru,
+        fecha_atraque: nowPeru,
+        fecha_zarpe: '',
+        ...(selected
+          ? {
+              id_nave: selected.id_nave,
+              id_cliente: cli?.id_cliente || selected.id_cliente || prev.id_cliente,
+              ...fleetLogistics,
+            }
+          : {}),
+        ...(chosenMuelle ? { id_muelle: chosenMuelle.id_muelle, muelle: chosenMuelle.nombre } : {}),
+        ...(suggestedCargoId ? { id_tipo_carga: suggestedCargoId } : {}),
+      };
+    });
     setShowCreateModal(true);
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return;
+    }
+
+    const safeJson = (url: string) =>
+      fetchWithTimeout(url, { cache: 'no-store' }, 5000)
+        .then((r) => r.json())
+        .catch(() => null);
+
     const [list, cliResp, usuResp, muelleResp, sedesResp] = await Promise.all([
       cargarNavesDesdeDB(),
-      fetch(ENDPOINTS.CLIENTE).then((r) => r.json()).catch(() => ({ data: [] })),
-      fetch(ENDPOINTS.USUARIO).then((r) => r.json()).catch(() => ({ data: [] })),
-      fetch(ENDPOINTS.MUELLE).then((r) => r.json()).catch(() => ({ data: [] })),
-      user?.id_usuario
-        ? fetch(`${ENDPOINTS.MENU}/sedes/${user.id_usuario}`).then((r) => r.json()).catch(() => null)
-        : Promise.resolve(null),
+      safeJson(ENDPOINTS.CLIENTE),
+      safeJson(ENDPOINTS.USUARIO),
+      safeJson(ENDPOINTS.MUELLE),
+      user?.id_usuario ? safeJson(`${ENDPOINTS.MENU}/sedes/${user.id_usuario}`) : Promise.resolve(null),
     ]);
     let latestAccess = userMuelleAccess;
     if (sedesResp && sedesResp.success && sedesResp.data?.usuario) {
@@ -2575,12 +2950,14 @@ const Operaciones: React.FC = () => {
         const chosenMuelle =
           currentValid || availMuelles.find((m) => m.estado === 'Disponible') || availMuelles[0];
         const suggestedCargoId = suggestTipoCargaIdForNave(selected.tipo_nave, catalogoTiposCarga);
+        const fleetLogistics = buildFleetLogisticsDefaults(selected, cli);
         return {
           ...prev,
           id_nave: selected.id_nave,
           id_cliente: cli?.id_cliente || selected.id_cliente || prev.id_cliente,
           id_muelle: chosenMuelle?.id_muelle || 0,
           muelle: chosenMuelle?.nombre || '',
+          ...fleetLogistics,
           ...(suggestedCargoId ? { id_tipo_carga: suggestedCargoId } : {}),
         };
       });
@@ -2598,10 +2975,35 @@ const Operaciones: React.FC = () => {
       return;
     }
 
+    if (naveObjFinal.estado_validacion && naveObjFinal.estado_validacion !== 'Validada') {
+      notificar(
+        `La nave "${naveObjFinal.nombre_nave}" está como ${naveObjFinal.estado_validacion}. Activa su validación en Clientes y Flotas para poder operar.`
+      );
+      return;
+    }
+
     // Si la nave/flota tiene empresa vinculada, bloquear cualquier cambio de empresa
     const lockedCliFinal = resolveClienteForNave(naveObjFinal);
     const idClienteFinal = lockedCliFinal?.id_cliente || naveObjFinal.id_cliente || formState.id_cliente;
     const cliObjFinal = lockedCliFinal || catalogoClientes.find((c) => c.id_cliente === Number(idClienteFinal));
+
+    // Validar que nave o empresa no tenga sanción/inhabilitación activa en Seguridad Portuaria
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      try {
+        const qs = new URLSearchParams({
+          matricula: naveObjFinal.matricula || '',
+          nombre: naveObjFinal.nombre_nave || '',
+          empresa: cliObjFinal?.razon_social || naveObjFinal.cliente_nombre || '',
+        }).toString();
+        const secResp = await fetchWithTimeout(`${ENDPOINTS.SEGURIDAD}/validar-acceso?${qs}`, {}, 4000).then((r) => r.json());
+        if (secResp?.success && secResp.data?.bloqueado) {
+          const san = secResp.data.sancion;
+          const fechaM = secResp.data.fecha_marcada || formatFechaMarcada(san?.fecha_registro);
+          notificar(`Esta nave o empresa fue marcada el ${fechaM} (${san?.articulo_manual || 'PR-002'}): ${san?.motivo || 'Sanción activa.'}`);
+          return;
+        }
+      } catch {}
+    }
 
     const muellesPermitidos = filterMuellesByUserTerminal(catalogoMuelles);
     const selectedMuelleCheck = muellesPermitidos.find((m) =>
@@ -2647,6 +3049,13 @@ const Operaciones: React.FC = () => {
         tipo_nave: naveObjFinal.tipo_nave,
         trb: naveObjFinal.trb || 10000,
         bandera: naveObjFinal.bandera || 'Perú',
+        placa_vehiculo: naveObjFinal.placa_vehiculo || undefined,
+        chofer_nombre: naveObjFinal.chofer_nombre || formState.chofer_nombre.trim() || undefined,
+        chofer_dni: naveObjFinal.chofer_dni || formState.chofer_dni.trim() || undefined,
+        chofer_licencia: naveObjFinal.chofer_licencia || formState.chofer_licencia.trim() || undefined,
+        chofer_telefono: naveObjFinal.chofer_telefono || formState.chofer_telefono.trim() || undefined,
+        empresa_avituallamiento: naveObjFinal.empresa_avituallamiento || formState.empresa_avituallamiento.trim() || undefined,
+        agencia_fluvial: naveObjFinal.agencia_fluvial || formState.agencia_fluvial.trim() || undefined,
       };
 
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -2727,6 +3136,21 @@ const Operaciones: React.FC = () => {
       fecha_zarpe: formState.fecha_zarpe || null,
       toneladas: toneladasNum,
       observaciones: formState.observaciones,
+      con_avituallamiento: Boolean(formState.con_avituallamiento),
+      chofer_nombre: formState.chofer_nombre.trim() || null,
+      chofer_dni: formState.chofer_dni.trim() || null,
+      chofer_licencia: formState.chofer_licencia.trim() || null,
+      chofer_telefono: formState.chofer_telefono.trim() || null,
+      empresa_avituallamiento: formState.empresa_avituallamiento.trim() || null,
+      agencia_fluvial: formState.agencia_fluvial.trim() || null,
+      peso_declarado_kg: formState.peso_declarado_kg ? Number(formState.peso_declarado_kg) : null,
+      peso_ingreso_balanza_kg: formState.peso_ingreso_balanza_kg
+        ? Number(formState.peso_ingreso_balanza_kg)
+        : null,
+      peso_salida_destare_kg: formState.peso_salida_destare_kg
+        ? Number(formState.peso_salida_destare_kg)
+        : null,
+      guardar_en_flota: true,
     };
 
     let idGenerado = -Date.now();
@@ -2776,12 +3200,12 @@ const Operaciones: React.FC = () => {
       tipo_nave: naveObjFinal?.tipo_nave || 'Carga General',
       matricula: naveObjFinal?.matricula || 'S/M',
       bandera: naveObjFinal?.bandera || 'Perú',
-      id_cliente: Number(idClienteFinal),
-      cliente: cliObj.razon_social,
-      id_tipo_carga: Number(formState.id_tipo_carga),
-      tipo_carga: cargaObj.descripcion,
-      id_estado: Number(formState.id_estado),
-      estado: estObj.nombre,
+      id_cliente: Number(idClienteFinal) || 1,
+      cliente: cliObj?.razon_social || 'Cliente General',
+      id_tipo_carga: Number(formState.id_tipo_carga) || 1,
+      tipo_carga: cargaObj?.descripcion || 'Carga General',
+      id_estado: Number(formState.id_estado) || 1,
+      estado: estObj?.nombre || 'En Proceso',
       tipo_mov: formState.tipo_operacion,
       muelle: formState.muelle,
       tm: `${toneladasNum.toLocaleString()} TM`,
@@ -2793,6 +3217,20 @@ const Operaciones: React.FC = () => {
       observaciones: formState.observaciones,
       usuario_nombre: user?.nombres_apellidos || 'Operador de Muelle',
       published_at: publishedNowMs,
+      con_avituallamiento: Boolean(formState.con_avituallamiento),
+      chofer_nombre: formState.chofer_nombre.trim(),
+      chofer_dni: formState.chofer_dni.trim(),
+      chofer_licencia: formState.chofer_licencia.trim(),
+      chofer_telefono: formState.chofer_telefono.trim(),
+      empresa_avituallamiento: formState.empresa_avituallamiento.trim(),
+      agencia_fluvial: formState.agencia_fluvial.trim(),
+      peso_declarado_kg: formState.peso_declarado_kg ? Number(formState.peso_declarado_kg) : null,
+      peso_ingreso_balanza_kg: formState.peso_ingreso_balanza_kg
+        ? Number(formState.peso_ingreso_balanza_kg)
+        : null,
+      peso_salida_destare_kg: formState.peso_salida_destare_kg
+        ? Number(formState.peso_salida_destare_kg)
+        : null,
     };
 
     if (savedOfflineCreate) {
@@ -2814,6 +3252,23 @@ const Operaciones: React.FC = () => {
     saveOpsOfflineCache({ operaciones: nextOpsList });
     if (!savedOfflineCreate) {
       void refreshMuellesFromDB();
+      if (formState.chofer_nombre.trim() || formState.chofer_dni.trim() || formState.chofer_licencia.trim() || formState.empresa_avituallamiento.trim()) {
+        setCatalogoNaves((prev) =>
+          prev.map((cn) =>
+            Number(cn.id_nave) === Number(idNaveFinal)
+              ? {
+                  ...cn,
+                  chofer_nombre: formState.chofer_nombre.trim() || cn.chofer_nombre,
+                  chofer_dni: formState.chofer_dni.trim() || cn.chofer_dni,
+                  chofer_licencia: formState.chofer_licencia.trim() || cn.chofer_licencia,
+                  chofer_telefono: formState.chofer_telefono.trim() || cn.chofer_telefono,
+                  empresa_avituallamiento: formState.empresa_avituallamiento.trim() || cn.empresa_avituallamiento,
+                  agencia_fluvial: formState.agencia_fluvial.trim() || cn.agencia_fluvial,
+                }
+              : cn
+          )
+        );
+      }
     }
     setPreviewDetailTarget(null);
     setShowCreateModal(false);
@@ -2827,6 +3282,9 @@ const Operaciones: React.FC = () => {
       fecha_atraque: nextNowPeru,
       fecha_zarpe: '',
       observaciones: '',
+      peso_declarado_kg: '',
+      peso_ingreso_balanza_kg: '',
+      peso_salida_destare_kg: '',
     });
     setQrScannedMsg(null);
 
@@ -2841,10 +3299,10 @@ const Operaciones: React.FC = () => {
   const handleUpdateOperacion = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const naveObj = catalogoNaves.find((n) => n.id_nave === Number(editFormState.id_nave)) || catalogoNaves[0];
-    const cliObj = catalogoClientes.find((c) => c.id_cliente === Number(editFormState.id_cliente)) || catalogoClientes[0];
-    const cargaObj = catalogoTiposCarga.find((tc) => tc.id_tipo_carga === Number(editFormState.id_tipo_carga)) || catalogoTiposCarga[0];
-    const estObj = catalogoEstados.find((es) => es.id_estado === Number(editFormState.id_estado)) || catalogoEstados[2];
+    const naveObj = mergedNaves.find((n) => Number(n.id_nave) === Number(editFormState.id_nave)) || mergedNaves[0];
+    const cliObj = catalogoClientes.find((c) => Number(c.id_cliente) === Number(editFormState.id_cliente)) || catalogoClientes[0];
+    const cargaObj = catalogoTiposCarga.find((tc) => Number(tc.id_tipo_carga) === Number(editFormState.id_tipo_carga)) || catalogoTiposCarga[0];
+    const estObj = catalogoEstados.find((es) => Number(es.id_estado) === Number(editFormState.id_estado)) || catalogoEstados[2] || catalogoEstados[0];
 
     const toneladasNum = parseFloat(editFormState.toneladas) || 0;
     const fechaBase = editFormState.fecha_atraque ? editFormState.fecha_atraque.split('T')[0] : new Date().toISOString().slice(0, 10);
@@ -2903,16 +3361,16 @@ const Operaciones: React.FC = () => {
       return {
         ...op,
         id_nave: Number(editFormState.id_nave),
-        nave: naveObj.nombre_nave,
-        tipo_nave: naveObj.tipo_nave,
-        matricula: naveObj.matricula,
-        bandera: naveObj.bandera,
+        nave: naveObj?.nombre_nave || op.nave,
+        tipo_nave: naveObj?.tipo_nave || op.tipo_nave,
+        matricula: naveObj?.matricula || op.matricula,
+        bandera: naveObj?.bandera || op.bandera,
         id_cliente: Number(editFormState.id_cliente),
-        cliente: cliObj.razon_social,
+        cliente: cliObj?.razon_social || op.cliente,
         id_tipo_carga: Number(editFormState.id_tipo_carga),
-        tipo_carga: cargaObj.descripcion,
+        tipo_carga: cargaObj?.descripcion || op.tipo_carga,
         id_estado: Number(editFormState.id_estado),
-        estado: estObj.nombre,
+        estado: estObj?.nombre || op.estado,
         tipo_mov: editFormState.tipo_operacion,
         muelle: editFormState.muelle,
         tm: `${toneladasNum.toLocaleString()} TM`,
@@ -2933,8 +3391,8 @@ const Operaciones: React.FC = () => {
     }
     notificar(
       savedOfflineUpdate
-        ? `Sin conexión: Edición de ${naveObj.nombre_nave} guardada para sincronizar.`
-        : `Maniobra de ${naveObj.nombre_nave} actualizada correctamente`
+        ? `Sin conexión: Edición de ${naveObj?.nombre_nave || 'operación'} guardada para sincronizar.`
+        : `Maniobra de ${naveObj?.nombre_nave || 'operación'} actualizada correctamente`
     );
   };
 
@@ -3163,12 +3621,57 @@ const Operaciones: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>{t('Operaciones Portuarias', 'Port Operations')}</IonTitle>
+          <IonTitle>
+            {opMainTab === 'visitas'
+              ? t('Control de Visitas', 'Visitor Control')
+              : opMainTab === 'avituallamiento'
+                ? t('Avituallamiento y Balanza', 'Supplies & Scale')
+                : t('Operaciones Portuarias', 'Port Operations')}
+          </IonTitle>
           <IonButtons slot="end">
+            {opMainTab === 'visitas' && (
+              <button
+                type="button"
+                onClick={() => setVisitasQrTrigger((n) => n + 1)}
+                title={tr('Escanear y validar QR de visita')}
+                style={{
+                  background: '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  color: '#0c66e4',
+                  height: '36px',
+                  padding: '0 10px',
+                  borderRadius: '8px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  cursor: 'pointer',
+                  marginRight: '8px',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                }}
+              >
+                <IonIcon icon={scanOutline} style={{ fontSize: '18px' }} />
+                <span>{tr('Escanear QR')}</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={abrirCrearModal}
-              title={tr("Nueva Operación")}
+              onClick={() => {
+                if (opMainTab === 'visitas') {
+                  setVisitasModalTrigger((n) => n + 1);
+                } else if (opMainTab === 'avituallamiento') {
+                  setAvitModalTrigger((n) => n + 1);
+                } else {
+                  void abrirCrearModal();
+                }
+              }}
+              title={
+                opMainTab === 'visitas'
+                  ? tr('Registrar Visita')
+                  : opMainTab === 'avituallamiento'
+                    ? tr('Registrar Avituallamiento')
+                    : tr('Nueva Operación')
+              }
               style={{
                 background: '#0c66e4',
                 border: '1px solid #0c66e4',
@@ -3193,6 +3696,60 @@ const Operaciones: React.FC = () => {
 
       <IonContent fullscreen className="ion-padding">
         <div className="op-page-container">
+          {opMainTab === 'visitas' ? (
+            <>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                  background: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '10px',
+                  padding: '10px 14px',
+                  marginBottom: '12px',
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>
+                    {tr('Verificador de Pases QR en Garita')}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                    {tr('Escanea el QR del visitante para validar autenticidad y detectar falsificaciones.')}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setVisitasQrTrigger((n) => n + 1)}
+                  style={{
+                    background: 'var(--enapu-primary, #0c66e4)',
+                    border: '1px solid var(--enapu-primary, #0c66e4)',
+                    color: '#ffffff',
+                    borderRadius: '8px',
+                    padding: '8px 14px',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <IonIcon icon={scanOutline} style={{ fontSize: '16px' }} />
+                  <span>{tr('Escanear QR de Visita')}</span>
+                </button>
+              </div>
+              <OperacionesVisitasPanel
+                openModalTrigger={visitasModalTrigger}
+                openQrTrigger={visitasQrTrigger}
+              />
+            </>
+          ) : opMainTab === 'avituallamiento' ? (
+            <OperacionesAvituallamientoPanel openModalTrigger={avitModalTrigger} />
+          ) : (
+            <>
           {(!isOnline || pendingQueue.length > 0 || syncingOffline || syncDoneBanner) && (
             <div
               style={{
@@ -3549,6 +4106,8 @@ const Operaciones: React.FC = () => {
               })}
             </div>
           )}
+            </>
+          )}
 
         </div>
 
@@ -3849,7 +4408,12 @@ const Operaciones: React.FC = () => {
                   <IonSegment
                     value={detailTab}
                     onIonChange={(e) => setDetailTab((e.detail.value as 'datos' | 'consumos') || 'datos')}
-                    style={{ '--background': '#e2e8f0', borderRadius: '10px' } as React.CSSProperties}
+                    style={{
+                '--background': '#e2e8f0',
+                borderRadius: '10px',
+                '--color': '#475569',
+                '--color-checked': '#ffffff',
+              } as React.CSSProperties}
                   >
                     <IonSegmentButton value="datos">
                       <IonLabel>{tr("Datos y Horarios")}</IonLabel>
@@ -3873,7 +4437,7 @@ const Operaciones: React.FC = () => {
                         );
                         const serviciosExtras = catalogoServicios.filter((s) => {
                           const desc = String(s.descripcion || '').toLowerCase();
-                          return !desc.includes('uso de muelle') && !desc.includes('amarradero');
+                          return !desc.includes('uso de amarradero');
                         });
                         const selectedSrv = serviciosExtras.find(
                           (s) => Number(s.id_servicio) === Number(consumoForm.id_servicio)
@@ -4402,6 +4966,150 @@ const Operaciones: React.FC = () => {
                         style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '4px 10px', background: '#ffffff' }}
                       />
                     </div>
+
+                    {/* AVITUALLAMIENTO Y CONTROL DE BALANZA / DESTARE EN LA MISMA OPERACIÓN */}
+                    <div style={{ marginTop: '14px', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', background: '#f8fafc' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: detailEditState.con_avituallamiento ? '10px' : '0px', flexWrap: 'wrap' }}>
+                        <div>
+                          <strong style={{ fontSize: '0.86rem', color: '#0f172a' }}>
+                            {tr("Avituallamiento y Balanza (Pesaje y Destare)")}
+                          </strong>
+                          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                            {tr("Chofer de flota, empresa proveedora y control de peso en balanza")}
+                          </div>
+                        </div>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', fontWeight: 700, color: '#0c66e4', cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={detailEditState.con_avituallamiento}
+                            onChange={(e) =>
+                              setDetailEditState({ ...detailEditState, con_avituallamiento: e.target.checked })
+                            }
+                          />
+                          <span>{tr("Incluir avituallamiento")}</span>
+                        </label>
+                      </div>
+
+                      {detailEditState.con_avituallamiento && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '8px' }}>
+                            <div>
+                              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                                {tr("Nombre Completo del Chofer")}
+                              </label>
+                              <input
+                                type="text"
+                                value={detailEditState.chofer_nombre}
+                                onChange={(e) => setDetailEditState({ ...detailEditState, chofer_nombre: e.target.value })}
+                                placeholder="Nombre completo"
+                                style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', fontSize: '0.82rem', background: '#ffffff' }}
+                              />
+                            </div>
+                            <div>
+                              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                                {tr("DNI del Chofer")}
+                              </label>
+                              <input
+                                type="text"
+                                value={detailEditState.chofer_dni}
+                                onChange={(e) => setDetailEditState({ ...detailEditState, chofer_dni: e.target.value })}
+                                placeholder="Ej. 76123456"
+                                style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', fontSize: '0.82rem', background: '#ffffff' }}
+                              />
+                            </div>
+                            <div>
+                              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                                {tr("Licencia de Conducir")}
+                              </label>
+                              <input
+                                type="text"
+                                value={detailEditState.chofer_licencia}
+                                onChange={(e) => setDetailEditState({ ...detailEditState, chofer_licencia: e.target.value })}
+                                placeholder="Ej. Q45821902"
+                                style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', fontSize: '0.82rem', background: '#ffffff' }}
+                              />
+                            </div>
+                            <div>
+                              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                                {tr("Teléfono")}
+                              </label>
+                              <input
+                                type="text"
+                                value={detailEditState.chofer_telefono}
+                                onChange={(e) => setDetailEditState({ ...detailEditState, chofer_telefono: e.target.value })}
+                                placeholder="Ej. 987654321"
+                                style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', fontSize: '0.82rem', background: '#ffffff' }}
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                              {tr("Empresa Proveedora")}
+                            </label>
+                            <EmpresaProveedoraField
+                              value={detailEditState.empresa_avituallamiento}
+                              onChange={(nextVal) =>
+                                setDetailEditState({ ...detailEditState, empresa_avituallamiento: nextVal })
+                              }
+                              extraOptions={catalogoClientes.map((c) => c.razon_social)}
+                              style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', fontSize: '0.82rem', background: '#ffffff', color: '#0f172a' }}
+                            />
+                          </div>
+
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '8px' }}>
+                            <div>
+                              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#0c66e4', display: 'block', marginBottom: '3px' }}>
+                                {tr("Peso Ingreso Balanza (kg)")}
+                              </label>
+                              <input
+                                type="number"
+                                value={detailEditState.peso_ingreso_balanza_kg}
+                                onChange={(e) => setDetailEditState({ ...detailEditState, peso_ingreso_balanza_kg: e.target.value })}
+                                placeholder="kg ingreso"
+                                style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #93c5fd', borderRadius: '8px', padding: '7px 10px', fontSize: '0.82rem', background: '#ffffff' }}
+                              />
+                            </div>
+                            <div>
+                              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                                {tr("Peso Declarado (kg)")}
+                              </label>
+                              <input
+                                type="number"
+                                value={detailEditState.peso_declarado_kg}
+                                onChange={(e) => setDetailEditState({ ...detailEditState, peso_declarado_kg: e.target.value })}
+                                placeholder="kg"
+                                style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', fontSize: '0.82rem', background: '#ffffff' }}
+                              />
+                            </div>
+                            <div>
+                              <label style={{ fontSize: '0.74rem', fontWeight: 600, color: '#059669', display: 'block', marginBottom: '3px' }}>
+                                {tr("Peso Salida Destare (kg)")}
+                              </label>
+                              <input
+                                type="number"
+                                value={detailEditState.peso_salida_destare_kg}
+                                onChange={(e) => setDetailEditState({ ...detailEditState, peso_salida_destare_kg: e.target.value })}
+                                placeholder="kg salida"
+                                style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #86efac', borderRadius: '8px', padding: '7px 10px', fontSize: '0.82rem', background: '#ffffff' }}
+                              />
+                            </div>
+                          </div>
+
+                          {detailEditState.peso_ingreso_balanza_kg && detailEditState.peso_salida_destare_kg && (
+                            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#047857', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '6px', padding: '6px 10px' }}>
+                              Peso neto entregado a la nave:{' '}
+                              {Math.max(
+                                0,
+                                Number(detailEditState.peso_ingreso_balanza_kg) -
+                                  Number(detailEditState.peso_salida_destare_kg)
+                              ).toLocaleString()}{' '}
+                              kg
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                     </>
                   )}
@@ -4450,6 +5158,99 @@ const Operaciones: React.FC = () => {
             <div style={{ maxWidth: '760px', margin: '0 auto', paddingBottom: '40px' }}>
               <form onSubmit={handleCreateOperacion}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  {(() => {
+                    const naveSel = mergedNaves.find((n) => Number(n.id_nave) === Number(formState.id_nave));
+                    const cliSel =
+                      resolveClienteForNave(naveSel, catalogoClientes) ||
+                      catalogoClientes.find((c) => Number(c.id_cliente) === Number(formState.id_cliente));
+                    const mat = String(naveSel?.matricula || '').trim().toLowerCase();
+                    const nom = String(naveSel?.nombre_nave || '').trim().toLowerCase();
+                    const emp = String(cliSel?.razon_social || naveSel?.cliente_nombre || '').trim().toLowerCase();
+                    const matchedSan = sancionesSeguridad.find(
+                      (s) =>
+                        s?.estado === 'Activa' &&
+                        (s.es_no_grata || s.inhabilitado_ingreso) &&
+                        ((mat && String(s.documento_identidad || '').trim().toLowerCase() === mat) ||
+                          (nom && String(s.nombre_sujeto || '').trim().toLowerCase() === nom) ||
+                          (emp && String(s.empresa_relacionada || s.nombre_sujeto || '').trim().toLowerCase() === emp))
+                    );
+                    const isUnvalidatedShip = Boolean(
+                      naveSel?.estado_validacion && naveSel.estado_validacion !== 'Validada'
+                    );
+                    return (
+                      <>
+                        {matchedSan && (
+                          <div
+                            style={{
+                              background: '#fef2f2',
+                              border: '1px solid #fecaca',
+                              borderLeft: '4px solid #dc2626',
+                              borderRadius: '10px',
+                              padding: '12px 14px',
+                              color: '#991b1b',
+                              fontSize: '0.82rem',
+                              lineHeight: 1.45,
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, fontSize: '0.86rem' }}>
+                              <IonIcon icon={alertCircleOutline} style={{ fontSize: '18px', color: '#dc2626' }} />
+                              <span>Esta nave o empresa ha sido marcada en Lista Negra el {formatFechaMarcada(matchedSan.fecha_registro)}</span>
+                            </div>
+                            <div style={{ marginTop: '4px' }}>
+                              <strong>{matchedSan.nombre_sujeto}</strong> · {matchedSan.articulo_manual} · Motivo: {matchedSan.motivo}
+                            </div>
+                          </div>
+                        )}
+                        {isUnvalidatedShip && naveSel && (
+                          <div
+                            style={{
+                              background: '#fffbeb',
+                              border: '1px solid #fcd34d',
+                              borderLeft: '4px solid #d97706',
+                              borderRadius: '10px',
+                              padding: '12px 14px',
+                              color: '#92400e',
+                              fontSize: '0.82rem',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '10px',
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <div>
+                              <div style={{ fontWeight: 800, fontSize: '0.86rem' }}>
+                                Nave sin autorización de atraque ({naveSel.estado_validacion})
+                              </div>
+                              <div>
+                                Activa su permiso desde el switch de validación en Clientes y Flotas para poder operar.
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowCreateModal(false);
+                                navigate('/clientes');
+                              }}
+                              style={{
+                                border: '1px solid #d97706',
+                                background: '#ffffff',
+                                color: '#b45309',
+                                borderRadius: '6px',
+                                padding: '6px 12px',
+                                fontSize: '0.76rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                flexShrink: 0,
+                              }}
+                            >
+                              Ir a Clientes y Flotas
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
 
                   {/* SECCIÓN 1: BUSCADOR SIMPLE DE NAVE (TEXTO O QR) */}
                   <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px' }}>
@@ -4487,16 +5288,40 @@ const Operaciones: React.FC = () => {
                       <div
                         style={{
                           marginBottom: '12px',
-                          padding: '9px 12px',
+                          padding: '10px 12px',
                           borderRadius: '8px',
                           fontSize: '0.8rem',
                           fontWeight: 600,
-                          background: qrScannedMsg.includes('no corresponde') ? '#fef2f2' : '#eff6ff',
-                          border: qrScannedMsg.includes('no corresponde') ? '1px solid #fecaca' : '1px solid #bfdbfe',
-                          color: qrScannedMsg.includes('no corresponde') ? '#dc2626' : '#0c66e4',
+                          background:
+                            qrSecurityAlert?.status === 'bloqueado' || qrScannedMsg.includes('no corresponde')
+                              ? '#fef2f2'
+                              : qrSecurityAlert?.status === 'advertencia'
+                                ? '#fffbeb'
+                                : '#eff6ff',
+                          border:
+                            qrSecurityAlert?.status === 'bloqueado' || qrScannedMsg.includes('no corresponde')
+                              ? '1px solid #fecaca'
+                              : qrSecurityAlert?.status === 'advertencia'
+                                ? '1px solid #fcd34d'
+                                : '1px solid #bfdbfe',
+                          color:
+                            qrSecurityAlert?.status === 'bloqueado' || qrScannedMsg.includes('no corresponde')
+                              ? '#dc2626'
+                              : qrSecurityAlert?.status === 'advertencia'
+                                ? '#b45309'
+                                : '#0c66e4',
                         }}
                       >
-                        {qrScannedMsg}
+                        <div>{qrScannedMsg}</div>
+                        {qrSecurityAlert && qrSecurityAlert.sancionesActivas.length > 0 && (
+                          <div style={{ marginTop: '6px', fontSize: '0.74rem', fontWeight: 500 }}>
+                            {qrSecurityAlert.sancionesActivas.map((san, idx) => (
+                              <div key={san.id_sancion || idx}>
+                                &bull; {san.gravedad} · {san.medida_aplicada}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -4616,11 +5441,13 @@ const Operaciones: React.FC = () => {
                                       const resolvedCli = resolveClienteForNave(n);
                                       const resolvedId = resolvedCli?.id_cliente || n.id_cliente;
                                       const suggestedCargoId = suggestTipoCargaIdForNave(n.tipo_nave, catalogoTiposCarga);
+                                      const fleetLogistics = buildFleetLogisticsDefaults(n, resolvedCli);
                                       setFormState((prev) => ({
                                         ...prev,
                                         id_nave: n.id_nave,
                                         ...(resolvedId ? { id_cliente: resolvedId } : {}),
                                         ...(suggestedCargoId ? { id_tipo_carga: suggestedCargoId } : {}),
+                                        ...fleetLogistics,
                                       }));
                                     }}
                                     style={{
@@ -4654,6 +5481,17 @@ const Operaciones: React.FC = () => {
                                       >
                                         {n.matricula}
                                       </span>
+                                      {n.estado_validacion && n.estado_validacion !== 'Validada' && (
+                                        <span
+                                          style={{
+                                            fontSize: '0.7rem',
+                                            fontWeight: 700,
+                                            color: '#dc2626',
+                                          }}
+                                        >
+                                          Sin autorización ({n.estado_validacion})
+                                        </span>
+                                      )}
                                     </div>
                                     {isSelected && (
                                       <IonIcon icon={checkmarkCircleOutline} style={{ color: '#0c66e4', fontSize: '18px', flexShrink: 0 }} />
@@ -5436,6 +6274,130 @@ const Operaciones: React.FC = () => {
                             />
                           </div>
                         </div>
+
+                        {/* SECCIÓN 7: AVITUALLAMIENTO Y BALANZA (DATOS TRAÍDOS DE LA FLOTA) */}
+                        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: formState.con_avituallamiento ? '14px' : '0px' }}>
+                            <div>
+                              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0c66e4', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                {tr("Avituallamiento y Balanza")}
+                              </div>
+                              <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>
+                                {tr("Chofer de Flota y Control de Balanza")}
+                              </strong>
+                              <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
+                                {(formState.chofer_nombre || formState.chofer_dni || formState.chofer_licencia)
+                                  ? tr("Datos del chofer cargados automáticamente desde la flota.")
+                                  : tr("Completa los datos para reutilizarlos automáticamente con esta flota.")}
+                              </div>
+                            </div>
+
+                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', fontWeight: 700, color: '#0c66e4', cursor: 'pointer' }}>
+                              <input
+                                type="checkbox"
+                                checked={formState.con_avituallamiento}
+                                onChange={(e) => setFormState({ ...formState, con_avituallamiento: e.target.checked })}
+                              />
+                              <span>{tr("Registrar Avituallamiento y Balanza")}</span>
+                            </label>
+                          </div>
+
+                          {formState.con_avituallamiento && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px' }}>
+                                <div>
+                                  <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                                    {tr("Nombre Completo del Chofer")}
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={formState.chofer_nombre}
+                                    onChange={(e) => setFormState({ ...formState, chofer_nombre: e.target.value })}
+                                    placeholder="Nombre completo del chofer"
+                                    required={formState.con_avituallamiento}
+                                    style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 12px', fontSize: '0.86rem', color: '#0f172a', background: '#ffffff' }}
+                                  />
+                                </div>
+                                <div>
+                                  <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                                    {tr("DNI del Chofer")}
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={formState.chofer_dni}
+                                    onChange={(e) => setFormState({ ...formState, chofer_dni: e.target.value })}
+                                    placeholder="Ej. 76123456"
+                                    style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 12px', fontSize: '0.86rem', color: '#0f172a', background: '#ffffff' }}
+                                  />
+                                </div>
+                                <div>
+                                  <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                                    {tr("Licencia de Conducir")}
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={formState.chofer_licencia}
+                                    onChange={(e) => setFormState({ ...formState, chofer_licencia: e.target.value })}
+                                    placeholder="Ej. Q45821902"
+                                    required={formState.con_avituallamiento}
+                                    style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 12px', fontSize: '0.86rem', color: '#0f172a', background: '#ffffff' }}
+                                  />
+                                </div>
+                                <div>
+                                  <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                                    {tr("Teléfono")}
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={formState.chofer_telefono}
+                                    onChange={(e) => setFormState({ ...formState, chofer_telefono: e.target.value })}
+                                    placeholder="Ej. 987654321"
+                                    style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 12px', fontSize: '0.86rem', color: '#0f172a', background: '#ffffff' }}
+                                  />
+                                </div>
+                              </div>
+
+                              <div>
+                                <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                                  {tr("Empresa Proveedora")}
+                                </label>
+                                <EmpresaProveedoraField
+                                  value={formState.empresa_avituallamiento}
+                                  onChange={(nextVal) => setFormState({ ...formState, empresa_avituallamiento: nextVal })}
+                                  extraOptions={catalogoClientes.map((c) => c.razon_social)}
+                                  style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 12px', fontSize: '0.86rem', color: '#0f172a', background: '#ffffff' }}
+                                />
+                              </div>
+
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                                <div>
+                                  <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#0c66e4', display: 'block', marginBottom: '4px' }}>
+                                    {tr("Peso Ingreso en Balanza (kg)")}
+                                  </label>
+                                  <input
+                                    type="number"
+                                    value={formState.peso_ingreso_balanza_kg}
+                                    onChange={(e) => setFormState({ ...formState, peso_ingreso_balanza_kg: e.target.value })}
+                                    placeholder="Peso en balanza al ingresar (kg)"
+                                    style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #93c5fd', borderRadius: '8px', padding: '9px 12px', fontSize: '0.86rem', color: '#0f172a', background: '#eff6ff' }}
+                                  />
+                                </div>
+                                <div>
+                                  <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                                    {tr("Peso Declarado (kg)")}
+                                  </label>
+                                  <input
+                                    type="number"
+                                    value={formState.peso_declarado_kg}
+                                    onChange={(e) => setFormState({ ...formState, peso_declarado_kg: e.target.value })}
+                                    placeholder="Peso declarado (kg)"
+                                    style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '9px 12px', fontSize: '0.86rem', color: '#0f172a', background: '#ffffff' }}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </>
                     );
                   })()}
@@ -5457,25 +6419,38 @@ const Operaciones: React.FC = () => {
                       }}
                     >
                       {tr("Cancelar")} </button>
-                    <button
-                      type="submit"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        padding: '10px 20px',
-                        borderRadius: '8px',
-                        border: 'none',
-                        background: '#0c66e4',
-                        color: '#ffffff',
-                        fontSize: '0.88rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <IonIcon icon={saveOutline} style={{ fontSize: '18px' }} />
-                      <span>{tr("Guardar Operación")}</span>
-                    </button>
+                    {(() => {
+                      const naveSubmitCheck = mergedNaves.find((n) => Number(n.id_nave) === Number(formState.id_nave));
+                      const blockedByShipValidation = Boolean(
+                        naveSubmitCheck?.estado_validacion && naveSubmitCheck.estado_validacion !== 'Validada'
+                      );
+                      return (
+                        <button
+                          type="submit"
+                          disabled={blockedByShipValidation}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            padding: '10px 20px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            background: blockedByShipValidation ? '#94a3b8' : '#0c66e4',
+                            color: '#ffffff',
+                            fontSize: '0.88rem',
+                            fontWeight: 700,
+                            cursor: blockedByShipValidation ? 'not-allowed' : 'pointer',
+                          }}
+                        >
+                          <IonIcon icon={saveOutline} style={{ fontSize: '18px' }} />
+                          <span>
+                            {blockedByShipValidation
+                              ? tr('Nave sin autorización')
+                              : tr('Guardar Operación')}
+                          </span>
+                        </button>
+                      );
+                    })()}
                   </div>
 
                 </div>

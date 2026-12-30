@@ -79,7 +79,7 @@ html.dark-theme ion-segment {
 html.dark-theme ion-segment-button {
   --color: #94a3b8;
   --color-checked: #f8fafc;
-  --indicator-color: #2563eb;
+  --indicator-color: var(--enapu-primary, #2563eb);
 }
 
 html.dark-theme ion-toast,
@@ -292,8 +292,8 @@ html.dark-theme .pm-form-select {
 }
 
 html.dark-theme .fact-filter-chip.active {
-  background: #0c66e4 !important;
-  border-color: #0c66e4 !important;
+  background: var(--enapu-primary, #0c66e4) !important;
+  border-color: var(--enapu-primary, #0c66e4) !important;
   color: #ffffff !important;
 }
 

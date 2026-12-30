@@ -33,6 +33,113 @@ interface ChatMessage {
 
 const NAPI_AVATAR_URL = '/napi-avatar.jpg';
 
+interface AppPrivilegeCatalogItem {
+  ruta: string;
+  modulo: string;
+  accion: string;
+  accionExterno?: string;
+}
+
+const APP_PRIVILEGE_CATALOG: AppPrivilegeCatalogItem[] = [
+  {
+    ruta: '/dashboard',
+    modulo: 'Dashboard Ejecutivo',
+    accion: 'Visualizar KPIs gerenciales, ocupación de muelles, comparativas y descargar reportes para Power BI.',
+  },
+  {
+    ruta: '/operaciones',
+    modulo: 'Operaciones Portuarias',
+    accion: 'Registrar y monitorear arribos, atraques, zarpes y movimiento de carga incluso en modo offline.',
+  },
+  {
+    ruta: '/seguridad',
+    modulo: 'Seguridad y Control de Acceso',
+    accion: 'Registrar sanciones, lista de personas no gratas, control de visitas con QR, avituallamiento y autorización de atraque.',
+  },
+  {
+    ruta: '/terminales',
+    modulo: 'Terminales Portuarios',
+    accion: 'Consultar sedes de ENAPU y disponibilidad de muelles.',
+  },
+  {
+    ruta: '/clientes',
+    modulo: 'Clientes y Flotas',
+    accion: 'Gestionar empresas navieras registradas y sus embarcaciones vinculadas.',
+  },
+  {
+    ruta: '/rutas-flotas',
+    modulo: 'Recorridos de Naves',
+    accion: 'Revisar el historial de puertos visitados, rutas marítimas y escalas de cada nave.',
+  },
+  {
+    ruta: '/facturas',
+    modulo: 'Facturación Portuaria',
+    accion: 'Emitir comprobantes electrónicos SUNAT, revisar liquidaciones y validar capturas o pagos Culqi.',
+    accionExterno: 'Consultar comprobantes propios y liquidar pagos con Culqi o constancia de transferencia o Yape.',
+  },
+  {
+    ruta: '/solicitudes-flota',
+    modulo: 'Notificaciones y Solicitudes',
+    accion: 'Revisar alertas de movimientos, solicitudes de acceso y validaciones de flota o empresa.',
+    accionExterno: 'Consultar notificaciones de aprobaciones y estado de tus solicitudes.',
+  },
+  {
+    ruta: '/validacion-empresa',
+    modulo: 'Validación de Empresa',
+    accion: 'Enviar, actualizar o reenviar documentos legales de verificación empresarial.',
+  },
+  {
+    ruta: '/mis-flotas',
+    modulo: 'Mis Flotas',
+    accion: 'Administrar las naves asociadas a la empresa y aprobar o revisar sus documentos.',
+  },
+  {
+    ruta: '/documento-flota',
+    modulo: 'Documentos de Flota',
+    accion: 'Subir y actualizar la documentación de la nave para su aprobación.',
+  },
+  {
+    ruta: '/qr-flota',
+    modulo: 'Código QR de Flota',
+    accion: 'Visualizar y descargar la credencial QR oficial de identificación de la nave.',
+  },
+  {
+    ruta: '/tienda',
+    modulo: 'Catálogo de Servicios',
+    accion: 'Explorar el tarifario vigente de servicios portuarios.',
+  },
+  {
+    ruta: '/usuarios',
+    modulo: 'Gestión de Usuarios',
+    accion: 'Crear cuentas del sistema y asignar roles, sedes y menús permitidos.',
+  },
+  {
+    ruta: '/servicios',
+    modulo: 'Servicios y Tarifas',
+    accion: 'Administrar servicios portuarios y tarifas en USD y soles.',
+  },
+  {
+    ruta: '/tipo_carga',
+    modulo: 'Tipos de Carga',
+    accion: 'Gestionar el catálogo de tipos de carga portuaria.',
+  },
+  {
+    ruta: '/estado_operacion',
+    modulo: 'Estados de Operación',
+    accion: 'Configurar estados del flujo operativo de naves.',
+  },
+  {
+    ruta: '/perfil',
+    modulo: 'Mi Perfil',
+    accion: 'Consultar y editar los datos de tu cuenta.',
+  },
+  {
+    ruta: '/configuracion',
+    modulo: 'Configuración',
+    accion: 'Cambiar el tema visual, idioma y preferencias permitidas.',
+  },
+];
+
 const QUICK_PROMPTS_INTERNO = [
   {
     prompt: 'Resumen operativo actual',
@@ -105,7 +212,7 @@ const formatHoraActual = (iso?: string): string => {
   });
 };
 
-const renderInlineMarkdown = (text: string, keyPrefix: string): React.ReactNode[] => {
+const renderInlineSegment = (text: string, keyPrefix: string): React.ReactNode[] => {
   const nodes: React.ReactNode[] = [];
   const regex = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\n]+\*)/g;
   let lastIndex = 0;
@@ -148,6 +255,23 @@ const renderInlineMarkdown = (text: string, keyPrefix: string): React.ReactNode[
     nodes.push(text.slice(lastIndex));
   }
   return nodes;
+};
+
+const renderInlineMarkdown = (text: string, keyPrefix: string): React.ReactNode[] => {
+  const parts = text.split(/<br\s*\/?>/gi);
+  if (parts.length === 1) {
+    return renderInlineSegment(text, keyPrefix);
+  }
+  const result: React.ReactNode[] = [];
+  parts.forEach((part, idx) => {
+    if (idx > 0) {
+      result.push(<br key={`${keyPrefix}-br-${idx}`} />);
+    }
+    if (part) {
+      result.push(...renderInlineSegment(part, `${keyPrefix}-seg-${idx}`));
+    }
+  });
+  return result;
 };
 
 const parseTableCells = (line: string): string[] =>
@@ -506,17 +630,42 @@ const IaAsistente: React.FC = () => {
               : [])
         : [];
 
+    const terminalesNombres =
+      user?.terminales_nombres && user.terminales_nombres.length > 0
+        ? user.terminales_nombres
+        : user?.terminal_nombre
+          ? [user.terminal_nombre]
+          : [];
+
+    const usuarioNombre = (
+      user?.nombres_apellidos ||
+      user?.nombre_usuario ||
+      user?.razon_social ||
+      user?.empresa_nombre ||
+      ''
+    ).trim();
+
+    const privilegios = APP_PRIVILEGE_CATALOG.filter((item) => hasAccessToRoute(item.ruta)).map((item) => ({
+      ruta: item.ruta,
+      modulo: item.modulo,
+      accion: isExterno && item.accionExterno ? item.accionExterno : item.accion,
+    }));
+
     try {
       const resp = await fetch(ENDPOINTS.IA_CHAT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt: text,
-          history: messages.slice(-8).map((m) => ({ role: m.role, text: m.text })),
+          history: messages.slice(-12).map((m) => ({ role: m.role, text: m.text })),
           terminalIds,
           rol: user?.rol,
           tipoCuenta: user?.tipo_cuenta,
           canViewFacturas,
+          usuarioNombre,
+          accesoSedes: user?.acceso_sedes || '',
+          terminalesNombres,
+          privilegios,
         }),
       });
       const json = await resp.json();
@@ -657,7 +806,7 @@ const IaAsistente: React.FC = () => {
               <div
                 style={{
                   height: '92px',
-                  background: 'linear-gradient(135deg, #0f172a 0%, #0c66e4 58%, #38bdf8 100%)',
+                  background: 'linear-gradient(135deg, #0f172a 0%, var(--enapu-primary) 58%, var(--enapu-primary-tint) 100%)',
                   position: 'relative',
                   overflow: 'hidden',
                 }}
@@ -796,7 +945,7 @@ const IaAsistente: React.FC = () => {
                     <div
                       style={{
                         maxWidth: '82%',
-                        background: 'linear-gradient(135deg, #0c66e4 0%, #1d4ed8 100%)',
+                        background: 'linear-gradient(135deg, var(--enapu-primary) 0%, var(--enapu-primary-shade) 100%)',
                         color: '#ffffff',
                         borderRadius: '18px 18px 4px 18px',
                         padding: '11px 15px',
@@ -938,7 +1087,7 @@ const IaAsistente: React.FC = () => {
                 padding: '0 15px',
                 borderRadius: '10px',
                 border: 'none',
-                background: 'linear-gradient(135deg, #0c66e4 0%, #1d4ed8 100%)',
+                background: 'linear-gradient(135deg, var(--enapu-primary) 0%, var(--enapu-primary-shade) 100%)',
                 color: '#ffffff',
                 fontSize: '0.84rem',
                 fontWeight: 600,

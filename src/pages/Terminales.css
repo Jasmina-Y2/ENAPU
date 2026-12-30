@@ -18,9 +18,9 @@
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
   color: #ffffff;
-  border: 1px solid #0c66e4;
+  border: 1px solid var(--enapu-primary, #0c66e4);
   font-size: 19px;
   cursor: pointer;
   margin-right: 6px;
@@ -29,8 +29,8 @@
 }
 
 .term-header-add-btn:hover {
-  background: #0055cc;
-  border-color: #0055cc;
+  background: var(--enapu-primary-shade, #0055cc);
+  border-color: var(--enapu-primary-shade, #0055cc);
   transform: scale(1.05);
 }
 
@@ -59,13 +59,13 @@
 }
 
 .pm-term-card:hover {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   box-shadow: 0 12px 32px rgba(12, 102, 228, 0.16);
   transform: translateY(-3px);
 }
 
 .pm-term-card.is-expanded {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   box-shadow: 0 14px 36px rgba(12, 102, 228, 0.2);
 }
 
@@ -169,7 +169,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 6px;
@@ -182,7 +182,7 @@
 }
 
 .pm-term-toggle-muelles-btn:hover {
-  background: #0055cc;
+  background: var(--enapu-primary-shade, #0055cc);
   box-shadow: 0 3px 10px rgba(12, 102, 228, 0.5);
 }
 
@@ -254,8 +254,8 @@
 }
 
 .pm-popover-item:hover {
-  background: #eff6ff;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .pm-popover-icon {
@@ -265,7 +265,7 @@
 }
 
 .pm-popover-item:hover .pm-popover-icon {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .pm-popover-divider {
@@ -318,8 +318,8 @@
 }
 
 .pm-btn-add-muelle-header {
-  background: #0c66e4;
-  border: 1px solid #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border: 1px solid var(--enapu-primary, #0c66e4);
   color: #ffffff;
   font-size: 0.78rem;
   font-weight: 700;
@@ -333,8 +333,8 @@
 }
 
 .pm-btn-add-muelle-header:hover {
-  background: #0052cc;
-  border-color: #0052cc;
+  background: var(--enapu-primary-shade, #0052cc);
+  border-color: var(--enapu-primary-shade, #0052cc);
 }
 
 .pm-muelles-drawer-title-group {
@@ -347,9 +347,9 @@
   width: 30px;
   height: 30px;
   border-radius: 6px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
+  color: var(--enapu-primary, #0c66e4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -387,7 +387,7 @@
 }
 
 .pm-muelle-card:hover {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   box-shadow: 0 2px 6px rgba(12, 102, 228, 0.08);
 }
 
@@ -438,7 +438,7 @@
 }
 
 .pm-muelle-status-pill.busy {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .pm-muelle-status-pill.maintenance {
@@ -458,7 +458,7 @@
 }
 
 .pm-muelle-status-pill.busy .pm-status-dot {
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
   box-shadow: 0 0 0 2px rgba(12, 102, 228, 0.2);
 }
 
@@ -489,9 +489,9 @@
 }
 
 .pm-muelle-dots-btn:hover {
-  background: #eff6ff;
-  border-color: #0c66e4;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  border-color: var(--enapu-primary, #0c66e4);
+  color: var(--enapu-primary, #0c66e4);
 }
 
 /* Fichas de Especificaciones del Muelle */
@@ -528,7 +528,7 @@
 }
 
 .pm-muelle-spec-chip .spec-val.highlight {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
 }
 
 /* Pie del Desplegable */
@@ -555,7 +555,7 @@
 
 .pm-muelles-collapse-btn:hover {
   background: #e2e8f0;
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
 }
 
 /* ========================================================
@@ -588,9 +588,9 @@
   width: 38px;
   height: 38px;
   border-radius: 8px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
+  color: var(--enapu-primary, #0c66e4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -658,7 +658,7 @@
 
 .pm-form-input:focus,
 .pm-form-select:focus {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   box-shadow: 0 0 0 2px rgba(12, 102, 228, 0.15);
 }
 
@@ -699,8 +699,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #0c66e4;
-  border: 1px solid #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border: 1px solid var(--enapu-primary, #0c66e4);
   color: #ffffff;
   font-size: 0.84rem;
   font-weight: 600;
@@ -711,8 +711,8 @@
 }
 
 .pm-btn-submit:hover {
-  background: #0055cc;
-  border-color: #0055cc;
+  background: var(--enapu-primary-shade, #0055cc);
+  border-color: var(--enapu-primary-shade, #0055cc);
 }
 
 /* Modal Detalle Ficha con Foto Grande */
@@ -811,8 +811,8 @@
 }
 
 .pm-min-status-badge.busy {
-  background: #eff6ff;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .pm-min-modal-sub {
@@ -891,7 +891,7 @@
 }
 
 .pm-min-spec-val.highlight {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   font-weight: 700;
 }
 
@@ -901,8 +901,8 @@
 }
 
 .pm-min-btn-close {
-  background: #0c66e4;
-  border: 1px solid #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border: 1px solid var(--enapu-primary, #0c66e4);
   color: #ffffff;
   font-size: 0.84rem;
   font-weight: 600;
@@ -914,8 +914,8 @@
 }
 
 .pm-min-btn-close:hover {
-  background: #0055cc;
-  border-color: #0055cc;
+  background: var(--enapu-primary-shade, #0055cc);
+  border-color: var(--enapu-primary-shade, #0055cc);
 }
 
 @media (max-width: 640px) {

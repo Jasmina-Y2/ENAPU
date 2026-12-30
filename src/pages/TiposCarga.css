@@ -10,8 +10,8 @@
 
 /* 1. Botón "+" en el Header */
 .cargas-header-add-btn {
-  background: #0c66e4;
-  border: 1px solid #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border: 1px solid var(--enapu-primary, #0c66e4);
   color: #ffffff;
   width: 36px;
   height: 36px;
@@ -31,8 +31,8 @@
 }
 
 .cargas-header-add-btn:hover {
-  background: #0052cc;
-  border-color: #0052cc;
+  background: var(--enapu-primary-shade, #0052cc);
+  border-color: var(--enapu-primary-shade, #0052cc);
   transform: translateY(-1px);
 }
 
@@ -74,7 +74,7 @@
 }
 
 .cargas-searchbar-wrap ion-searchbar:focus-within .searchbar-input {
-  border-color: #0c66e4 !important;
+  border-color: var(--enapu-primary, #0c66e4) !important;
   box-shadow: 0 0 0 3px rgba(12, 102, 228, 0.15) !important;
 }
 
@@ -105,13 +105,13 @@
 
 .cargas-filter-chip:hover {
   border-color: #93c5fd;
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   background: #f8fafc;
 }
 
 .cargas-filter-chip.active {
-  background: #0c66e4;
-  border-color: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border-color: var(--enapu-primary, #0c66e4);
   color: #ffffff;
   font-weight: 700;
   box-shadow: 0 2px 6px rgba(12, 102, 228, 0.28);
@@ -244,8 +244,8 @@
 }
 
 .carga-card-dots-btn:hover {
-  background: #0c66e4;
-  border-color: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border-color: var(--enapu-primary, #0c66e4);
   color: #ffffff;
   transform: scale(1.08);
 }
@@ -291,7 +291,7 @@
 }
 
 .carga-ios-value.blue {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   font-weight: 800;
 }
 
@@ -344,12 +344,12 @@
 }
 
 .carga-popover-item:hover {
-  background: #eff6ff;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .carga-popover-item:hover ion-icon {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .carga-popover-item.danger {

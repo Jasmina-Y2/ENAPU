@@ -24,11 +24,14 @@ import {
   checkmarkDoneOutline,
   closeOutline,
   createOutline,
+  downloadOutline,
   funnelOutline,
   locationOutline,
   notificationsOutline,
   pulseOutline,
+  qrCodeOutline,
   refreshOutline,
+  shieldCheckmarkOutline,
   timeOutline,
   trashOutline,
 } from 'ionicons/icons';
@@ -36,6 +39,11 @@ import { ENDPOINTS } from '../config/api';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { NotificacionLlegada, useFleet } from '../context/FleetContext';
+import {
+  SeguridadVisita,
+  downloadVisitPassCard,
+  generateVisitQrDataUrl,
+} from '../utils/visitPassCard';
 
 export interface NotificacionLogItem {
   id_log: number;
@@ -104,22 +112,25 @@ const SolicitudesFlota: React.FC = () => {
   const { user } = useAuth();
   const { t, tr } = useLanguage();
   const location = useLocation();
-  const { getLlegadasEmpresa, marcarLlegadaLeida } = useFleet();
+  const { getLlegadasEmpresa, marcarLlegadaLeida, naves: fleetNaves } = useFleet();
 
   const isAdmin =
     user?.rol === 'Administrador' ||
     user?.rol === 'ADMIN' ||
     user?.rol === 'SuperAdmin';
 
-  const [mainTab, setMainTab] = useState<'log' | 'arribos'>(isAdmin ? 'log' : 'arribos');
+  const [mainTab, setMainTab] = useState<'log' | 'pases' | 'arribos'>(
+    isAdmin ? 'log' : 'pases'
+  );
 
   useEffect(() => {
-    if (!isAdmin && mainTab !== 'arribos') {
-      setMainTab('arribos');
+    if (!isAdmin && mainTab === 'log') {
+      setMainTab('pases');
     }
   }, [isAdmin, mainTab]);
 
-  const activeTab: 'log' | 'arribos' = isAdmin ? mainTab : 'arribos';
+  const activeTab: 'log' | 'pases' | 'arribos' =
+    !isAdmin && mainTab === 'log' ? 'pases' : mainTab;
 
   const [logItems, setLogItems] = useState<NotificacionLogItem[]>([]);
   const [unreadLogCount, setUnreadLogCount] = useState<number>(0);
@@ -128,8 +139,34 @@ const SolicitudesFlota: React.FC = () => {
   const [logSearch, setLogSearch] = useState<string>('');
   const [selectedLog, setSelectedLog] = useState<NotificacionLogItem | null>(null);
 
+  const [pasesVisita, setPasesVisita] = useState<SeguridadVisita[]>([]);
+  const [dbNaves, setDbNaves] = useState<any[]>([]);
+  const [loadingPases, setLoadingPases] = useState<boolean>(false);
+  const [selectedPase, setSelectedPase] = useState<SeguridadVisita | null>(null);
+  const [selectedPaseQrImg, setSelectedPaseQrImg] = useState<string>('');
+
   const [selectedLlegada, setSelectedLlegada] = useState<NotificacionLlegada | null>(null);
   const [filterTab, setFilterTab] = useState<'todas' | 'no_leidas'>('todas');
+
+  const cargarPasesVisita = async () => {
+    setLoadingPases(true);
+    try {
+      const [visRes, navesRes] = await Promise.all([
+        fetch(`${ENDPOINTS.SEGURIDAD}/visitas`).then((r) => r.json()).catch(() => null),
+        fetch(ENDPOINTS.NAVE).then((r) => r.json()).catch(() => null),
+      ]);
+      if (visRes?.success && Array.isArray(visRes.data)) {
+        setPasesVisita(visRes.data);
+      }
+      if (navesRes?.success && Array.isArray(navesRes.data)) {
+        setDbNaves(navesRes.data);
+      }
+    } catch {
+      // Sin conexión
+    } finally {
+      setLoadingPases(false);
+    }
+  };
 
   const cargarNotificacionesLog = async () => {
     if (!isAdmin) return;
@@ -148,11 +185,14 @@ const SolicitudesFlota: React.FC = () => {
   };
 
   useEffect(() => {
-    if (location.pathname === '/solicitudes-flota' && isAdmin) {
-      void cargarNotificacionesLog();
-    } else if (!isAdmin) {
-      setLogItems([]);
-      setUnreadLogCount(0);
+    if (location.pathname === '/solicitudes-flota') {
+      void cargarPasesVisita();
+      if (isAdmin) {
+        void cargarNotificacionesLog();
+      } else {
+        setLogItems([]);
+        setUnreadLogCount(0);
+      }
     }
   }, [location.pathname, isAdmin]);
 
@@ -194,6 +234,64 @@ const SolicitudesFlota: React.FC = () => {
     });
   }, [logItems, accionFilter, logSearch]);
 
+  const misPasesVisita = useMemo(() => {
+    if (isAdmin) return pasesVisita;
+    const norm = (s?: string | null) => String(s || '').trim().toLowerCase();
+    const userEmpresa = norm(user?.empresa_nombre);
+    const userNombre = norm(user?.nombres_apellidos);
+    const userUsername = norm(user?.nombre_usuario);
+    const userDoc = norm(user?.dni || user?.numero_documento || user?.ruc);
+
+    const misNaves = new Set<string>();
+    fleetNaves.forEach((fn) => {
+      if (
+        (userUsername && norm(fn.propietario_usuario) === userUsername) ||
+        (userDoc && norm(fn.propietario_dni) === userDoc) ||
+        (userNombre && norm(fn.propietario_nombre) === userNombre) ||
+        (userEmpresa && norm(fn.empresa_nombre) === userEmpresa)
+      ) {
+        if (fn.nombre) misNaves.add(norm(fn.nombre));
+        if (fn.flota_nombre) misNaves.add(norm(fn.flota_nombre));
+      }
+    });
+    dbNaves.forEach((n) => {
+      const cli = norm(n.cliente_nombre);
+      const nom = norm(n.nombre_nave);
+      if ((userEmpresa && cli === userEmpresa) || (userDoc && norm(n.matricula).includes(userDoc))) {
+        if (nom) misNaves.add(nom);
+      }
+    });
+
+    const tokens = Array.from(
+      new Set([userEmpresa, userNombre, userUsername, userDoc, ...Array.from(misNaves)].filter(Boolean))
+    );
+
+    if (tokens.length === 0) return [];
+    return pasesVisita.filter((p) => {
+      const empDest = norm(p.empresa_destino || p.empresa_procedencia);
+      const flDest = norm(p.flota_destino);
+      const visDoc = norm(p.documento_identidad);
+      const visNom = norm(p.nombres_apellidos);
+      return tokens.some(
+        (tk) =>
+          (empDest && (empDest.includes(tk) || tk.includes(empDest))) ||
+          (flDest && (flDest.includes(tk) || tk.includes(flDest))) ||
+          (visDoc && visDoc === tk) ||
+          (visNom && (visNom.includes(tk) || tk.includes(visNom)))
+      );
+    });
+  }, [pasesVisita, isAdmin, user, fleetNaves, dbNaves]);
+
+  const abrirPaseQrModal = async (vis: SeguridadVisita) => {
+    setSelectedPase(vis);
+    try {
+      const qr = await generateVisitQrDataUrl(vis);
+      setSelectedPaseQrImg(qr);
+    } catch {
+      setSelectedPaseQrImg('');
+    }
+  };
+
   const llegadas = getLlegadasEmpresa(user);
   const unreadCount = useMemo(() => llegadas.filter((item) => !item.leida).length, [llegadas]);
   const visibleLlegadas = useMemo(
@@ -225,6 +323,25 @@ const SolicitudesFlota: React.FC = () => {
           </IonButtons>
           <IonTitle>{t('Notificaciones', 'Notifications')}</IonTitle>
           <IonButtons slot="end">
+            {activeTab === 'pases' && (
+              <button
+                type="button"
+                onClick={() => void cargarPasesVisita()}
+                title={tr("Actualizar pases")}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#475569',
+                  padding: '6px 10px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  fontSize: '20px',
+                }}
+              >
+                <IonIcon icon={refreshOutline} />
+              </button>
+            )}
             {activeTab === 'log' && unreadLogCount > 0 && (
               <button
                 type="button"
@@ -269,24 +386,179 @@ const SolicitudesFlota: React.FC = () => {
 
       <IonContent fullscreen className="ion-padding" style={{ '--background': '#f8fafc' } as React.CSSProperties}>
         <div style={{ maxWidth: '820px', margin: '0 auto', paddingBottom: '40px' }}>
-          {isAdmin && (
-            <div style={{ marginBottom: '12px' }}>
-              <IonSegment
-                value={mainTab}
-                onIonChange={(e) => setMainTab((e.detail.value as 'log' | 'arribos') || 'log')}
-                style={{ '--background': '#e2e8f0', borderRadius: '10px' } as React.CSSProperties}
-              >
+          <div style={{ marginBottom: '12px' }}>
+            <IonSegment
+              value={activeTab}
+              onIonChange={(e) => setMainTab((e.detail.value as 'log' | 'pases' | 'arribos') || (isAdmin ? 'log' : 'pases'))}
+              style={{ '--background': '#e2e8f0', borderRadius: '10px' } as React.CSSProperties}
+            >
+              {isAdmin && (
                 <IonSegmentButton value="log">
                   <IonLabel>{tr("Movimientos (")}{logItems.length})</IonLabel>
                 </IonSegmentButton>
-                <IonSegmentButton value="arribos">
-                  <IonLabel>{tr("Arribos (")}{llegadas.length})</IonLabel>
-                </IonSegmentButton>
-              </IonSegment>
-            </div>
-          )}
+              )}
+              <IonSegmentButton value="pases">
+                <IonLabel>{tr("Pases de Visita (")}{misPasesVisita.length})</IonLabel>
+              </IonSegmentButton>
+              <IonSegmentButton value="arribos">
+                <IonLabel>{tr("Arribos (")}{llegadas.length})</IonLabel>
+              </IonSegmentButton>
+            </IonSegment>
+          </div>
 
-          {activeTab === 'log' ? (
+          {activeTab === 'pases' ? (
+            <>
+              <div
+                style={{
+                  background: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderLeft: '4px solid var(--enapu-primary, #0c66e4)',
+                  borderRadius: '10px',
+                  padding: '12px 14px',
+                  marginBottom: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a' }}>
+                    {tr('Pases de Visita Autorizados con QR Digital')}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                    {tr('Descarga el pase oficial con sello criptográfico para entregarlo a tu personal o visitante antes de ingresar al puerto.')}
+                  </div>
+                </div>
+              </div>
+
+              {loadingPases ? (
+                <div style={{ textAlign: 'center', padding: '40px 16px' }}>
+                  <IonSpinner name="crescent" color="primary" />
+                </div>
+              ) : misPasesVisita.length === 0 ? (
+                <div
+                  style={{
+                    textAlign: 'center',
+                    padding: '44px 20px',
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '12px',
+                    color: '#64748b',
+                  }}
+                >
+                  <IonIcon icon={qrCodeOutline} style={{ fontSize: '28px', color: '#94a3b8' }} />
+                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a', marginTop: '6px' }}>
+                    {tr('Sin pases de visita emitidos todavía')}
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '4px' }}>
+                    {tr('Cuando ENAPU emita un pase dirigido a tu empresa o flota, aparecerá aquí listo para descargar.')}
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {misPasesVisita.map((vis) => {
+                    const isRejected = String(vis.estado_pase || '').toLowerCase().includes('rechazado');
+                    const isClosed = Boolean(vis.fecha_salida);
+                    const statusColor = isRejected ? '#dc2626' : isClosed ? '#64748b' : '#059669';
+                    return (
+                      <div
+                        key={vis.id_visita}
+                        style={{
+                          background: '#ffffff',
+                          border: '1px solid #e2e8f0',
+                          borderLeft: `4px solid ${statusColor}`,
+                          borderRadius: '12px',
+                          padding: '14px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                          <div>
+                            <div style={{ fontSize: '0.94rem', fontWeight: 800, color: '#0f172a' }}>
+                              {vis.nombres_apellidos}
+                            </div>
+                            <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '2px' }}>
+                              Doc: {vis.documento_identidad} &bull; {vis.tipo_visitante} &bull; Pase {vis.numero_pase || 'S/N'}
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: '0.72rem',
+                              fontWeight: 800,
+                              color: statusColor,
+                            }}
+                          >
+                            {vis.estado_pase}
+                          </span>
+                        </div>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '6px', fontSize: '0.76rem', color: '#475569' }}>
+                          <span><strong>Terminal:</strong> {vis.terminal_nombre || 'ENAPU'}</span>
+                          <span><strong>Puerta:</strong> {vis.puerta_acceso}</span>
+                          <span><strong>Área:</strong> {vis.area_visitada}</span>
+                          {(vis.empresa_destino || vis.empresa_procedencia) && (
+                            <span><strong>Empresa:</strong> {vis.empresa_destino || vis.empresa_procedencia}</span>
+                          )}
+                          {vis.flota_destino && (
+                            <span><strong>Flota:</strong> {vis.flota_destino}</span>
+                          )}
+                        </div>
+
+                        {!isRejected && (
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px solid #f1f5f9' }}>
+                            <button
+                              type="button"
+                              onClick={() => void abrirPaseQrModal(vis)}
+                              style={{
+                                background: '#ffffff',
+                                border: '1px solid #cbd5e1',
+                                color: '#334155',
+                                borderRadius: '8px',
+                                padding: '7px 12px',
+                                fontSize: '0.78rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                              }}
+                            >
+                              <IonIcon icon={qrCodeOutline} />
+                              <span>{tr('Ver QR')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void downloadVisitPassCard(vis)}
+                              style={{
+                                background: 'var(--enapu-primary, #0c66e4)',
+                                border: '1px solid var(--enapu-primary, #0c66e4)',
+                                color: '#ffffff',
+                                borderRadius: '8px',
+                                padding: '7px 12px',
+                                fontSize: '0.78rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                              }}
+                            >
+                              <IonIcon icon={downloadOutline} />
+                              <span>{tr('Descargar Pase QR')}</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          ) : activeTab === 'log' ? (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -570,6 +842,80 @@ const SolicitudesFlota: React.FC = () => {
             </>
           )}
         </div>
+
+        {/* MODAL QR DEL PASE DE VISITA */}
+        <IonModal
+          isOpen={Boolean(selectedPase)}
+          onDidDismiss={() => setSelectedPase(null)}
+          initialBreakpoint={0.78}
+          breakpoints={[0, 0.78, 0.95]}
+          style={{ '--border-radius': '18px' }}
+        >
+          {selectedPase && (
+            <div style={{ padding: '20px', background: '#ffffff', height: '100%', overflowY: 'auto' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '12px', borderBottom: '1px solid #f1f5f9', marginBottom: '14px' }}>
+                <div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--enapu-primary, #0c66e4)', textTransform: 'uppercase' }}>
+                    {selectedPase.codigo_visita} &bull; {selectedPase.numero_pase || 'PASE ACTIVO'}
+                  </div>
+                  <div style={{ fontSize: '1.02rem', fontWeight: 800, color: '#0f172a' }}>
+                    {selectedPase.nombres_apellidos}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPase(null)}
+                  style={{ width: '32px', height: '32px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#f8fafc', color: '#475569', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                  aria-label={tr('Cerrar')}
+                >
+                  <IonIcon icon={closeOutline} style={{ fontSize: '18px' }} />
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '14px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', marginBottom: '14px' }}>
+                {selectedPaseQrImg ? (
+                  <img src={selectedPaseQrImg} alt="QR Pase de Visita" style={{ width: '210px', height: '210px', borderRadius: '8px', background: '#ffffff', padding: '8px', border: '1px solid #cbd5e1' }} />
+                ) : (
+                  <IonSpinner name="crescent" />
+                )}
+                <div style={{ marginTop: '10px', fontSize: '0.74rem', fontWeight: 700, color: '#047857', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <IonIcon icon={shieldCheckmarkOutline} />
+                  <span>Sello Digital: {selectedPase.qr_token || 'ENAPU-VERIFICADO'}</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '0.8rem', color: '#334155', marginBottom: '16px' }}>
+                <div><strong>Documento:</strong> {selectedPase.documento_identidad}</div>
+                <div><strong>Puerta:</strong> {selectedPase.puerta_acceso}</div>
+                <div><strong>Área:</strong> {selectedPase.area_visitada}</div>
+                <div><strong>Estado:</strong> {selectedPase.estado_pase}</div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void downloadVisitPassCard(selectedPase)}
+                style={{
+                  width: '100%',
+                  background: 'var(--enapu-primary, #0c66e4)',
+                  border: '1px solid var(--enapu-primary, #0c66e4)',
+                  color: '#ffffff',
+                  borderRadius: '10px',
+                  padding: '11px 14px',
+                  fontSize: '0.86rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                }}
+              >
+                <IonIcon icon={downloadOutline} />
+                <span>{tr('Descargar Credencial QR PNG')}</span>
+              </button>
+            </div>
+          )}
+        </IonModal>
 
         {/* MODAL MINIMALISTA DE DETALLE DEL MOVIMIENTO */}
         <IonModal

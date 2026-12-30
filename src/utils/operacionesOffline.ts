@@ -105,6 +105,7 @@ export interface OpsOfflineCache {
   tiposCarga?: any[];
   estados?: any[];
   servicios?: any[];
+  usuarios?: any[];
   cachedUserId?: number | null;
   userMuelleAccess?: {
     acceso_sedes: 'TODAS_SEDES' | 'MULTIPLES_SEDES' | 'SOLO_UNA_SEDE';
@@ -113,6 +114,21 @@ export interface OpsOfflineCache {
   } | null;
   cachedAt?: number;
 }
+
+export const OFFLINE_CACHE_UPDATED_EVENT = 'enapu:offline-cache-updated';
+
+export const DEFAULT_OFFLINE_MUELLES = [
+  { id_muelle: 1, id_terminal: 1, nombre: 'Muelle 1', terminal_nombre: 'Terminal Portuario de Ilo', estado: 'Disponible' },
+  { id_muelle: 2, id_terminal: 1, nombre: 'Muelle 2', terminal_nombre: 'Terminal Portuario de Ilo', estado: 'Disponible' },
+  { id_muelle: 3, id_terminal: 2, nombre: 'Muelle Fluvial 1', terminal_nombre: 'Terminal Portuario de Iquitos', estado: 'Disponible' },
+  { id_muelle: 4, id_terminal: 2, nombre: 'Muelle Fluvial 2', terminal_nombre: 'Terminal Portuario de Iquitos', estado: 'Disponible' },
+  { id_muelle: 5, id_terminal: 3, nombre: 'Muelle Fluvial 1', terminal_nombre: 'Terminal Portuario de Yurimaguas', estado: 'Disponible' },
+  { id_muelle: 6, id_terminal: 3, nombre: 'Muelle Fluvial 2', terminal_nombre: 'Terminal Portuario de Yurimaguas', estado: 'Disponible' },
+  { id_muelle: 7, id_terminal: 4, nombre: 'Muelle 1', terminal_nombre: 'Terminal Portuario Huacho-Supe', estado: 'Disponible' },
+  { id_muelle: 8, id_terminal: 5, nombre: 'Muelle 1', terminal_nombre: 'Terminal Portuario Callao', estado: 'Disponible' },
+  { id_muelle: 9, id_terminal: 6, nombre: 'Muelle 1', terminal_nombre: 'Terminal Portuario Salaverry', estado: 'Disponible' },
+  { id_muelle: 10, id_terminal: 7, nombre: 'Muelle Norte', terminal_nombre: 'Terminal Portuario de Arica', estado: 'Disponible' },
+];
 
 export function isLikelyNetworkError(err: unknown): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -152,9 +168,189 @@ export function saveOpsOfflineCache(patch: Partial<OpsOfflineCache>): void {
       cachedAt: Date.now(),
     };
     localStorage.setItem(OPS_CACHE_KEY, JSON.stringify(next));
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent(OFFLINE_CACHE_UPDATED_EVENT));
+    }
   } catch {
     // Ignorar si supera cuota de almacenamiento
   }
+}
+
+export function dedupeEstadosCatalogo<T extends { id_estado: number; nombre: string }>(list: T[]): T[] {
+  const seenIds = new Set<number>();
+  const seenNames = new Set<string>();
+  return list.filter((item) => {
+    const idNum = Number(item.id_estado);
+    const nameKey = (item.nombre || '').trim().toLowerCase();
+    if (!nameKey || seenIds.has(idNum) || seenNames.has(nameKey)) return false;
+    seenIds.add(idNum);
+    seenNames.add(nameKey);
+    return true;
+  });
+}
+
+export function mapRawOperacionesToItems(
+  opsRows: any[],
+  facturasDB: any[] = [],
+  fallbackUserName = 'Operador de Muelle'
+): any[] {
+  return opsRows.map((row: any) => {
+    const rawFecha = row.fecha_atraque || row.fecha_arribo || '';
+    const fechaCorta = rawFecha.includes('T') ? rawFecha.split('T')[0] : rawFecha;
+    const ton = parseFloat(row.toneladas) || 0;
+    const matchedFac = facturasDB.find((f: any) => Number(f.id_operacion) === Number(row.id_operacion));
+    const isFacturado = Boolean(matchedFac);
+    const facTotal = matchedFac
+      ? `USD ${parseFloat(matchedFac.total || '0').toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      : undefined;
+
+    return {
+      id: row.id_operacion,
+      id_terminal: row.id_terminal,
+      terminal: row.terminal_nombre || 'Terminal General',
+      terminal_departamento: row.terminal_departamento || '',
+      terminal_tipo_via: row.terminal_tipo_via || '',
+      id_nave: row.id_nave,
+      nave: row.nombre_nave || 'Nave Portuaria',
+      tipo_nave: row.tipo_nave || 'Carga General',
+      matricula: row.matricula || 'S/M',
+      bandera: row.bandera || 'Perú',
+      id_cliente: row.id_cliente,
+      cliente: row.cliente_nombre || 'Cliente General',
+      id_tipo_carga: row.id_tipo_carga,
+      tipo_carga: row.tipo_carga_nombre || 'Carga General',
+      id_estado: row.id_estado,
+      estado: row.estado_nombre
+        ? row.estado_nombre === 'Cancelado'
+          ? 'Facturado'
+          : row.estado_nombre === 'En Operación'
+            ? 'En Proceso'
+            : row.estado_nombre
+        : 'En Proceso',
+      tipo_mov: row.tipo_operacion || 'Descarga',
+      muelle: row.muelle || 'Muelle 1',
+      tm: `${ton.toLocaleString()} TM`,
+      toneladas_num: ton,
+      fecha: fechaCorta || '2026-11-06',
+      fecha_arribo: row.fecha_arribo ? String(row.fecha_arribo).slice(0, 16) : '',
+      fecha_atraque: row.fecha_atraque ? String(row.fecha_atraque).slice(0, 16) : '',
+      fecha_zarpe: row.fecha_zarpe ? String(row.fecha_zarpe).slice(0, 16) : '',
+      observaciones: row.observaciones || '',
+      usuario_nombre: row.usuario_nombre || fallbackUserName,
+      facturado: isFacturado,
+      factura_numero: matchedFac?.serie_numero,
+      factura_estado: matchedFac?.estado_cobranza || 'Pendiente',
+      factura_total: facTotal,
+      id_factura: matchedFac?.id_factura,
+      servicios_count: Number(row.servicios_count || 0),
+      servicios_total: Number(row.servicios_total || 0),
+    };
+  });
+}
+
+export async function checkBackendReachable(healthEndpoint: string, timeoutMs = 4000): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
+  }
+  try {
+    const resp = await fetchWithTimeout(healthEndpoint, { cache: 'no-store' }, timeoutMs);
+    return resp.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function prefetchEnapuOfflineData(params: {
+  endpoints: {
+    HEALTH: string;
+    TERMINAL: string;
+    MUELLE: string;
+    NAVE: string;
+    CLIENTE: string;
+    TIPO_CARGA: string;
+    ESTADO_OPERACION: string;
+    OPERACION_PORTUARIA: string;
+    FACTURA: string;
+    USUARIO: string;
+    SERVICIO: string;
+    MENU: string;
+  };
+  user?: {
+    id_usuario?: number;
+    rol?: string;
+    id_terminal?: number;
+    nombres_apellidos?: string;
+  } | null;
+}): Promise<boolean> {
+  const onlineOk = await checkBackendReachable(params.endpoints.HEALTH, 4500);
+  if (!onlineOk) return false;
+
+  const safeJson = (url: string) =>
+    fetchWithTimeout(url, { cache: 'no-store' }, 9000)
+      .then((r) => r.json())
+      .catch(() => null);
+
+  const [termRes, muelleRes, naveRes, cliRes, cargaRes, estRes, opsRes, facRes, usuRes, servRes, sedesRes] =
+    await Promise.all([
+      safeJson(params.endpoints.TERMINAL),
+      safeJson(params.endpoints.MUELLE),
+      safeJson(params.endpoints.NAVE),
+      safeJson(params.endpoints.CLIENTE),
+      safeJson(params.endpoints.TIPO_CARGA),
+      safeJson(params.endpoints.ESTADO_OPERACION),
+      safeJson(params.endpoints.OPERACION_PORTUARIA),
+      safeJson(params.endpoints.FACTURA),
+      safeJson(params.endpoints.USUARIO),
+      safeJson(params.endpoints.SERVICIO),
+      params.user?.id_usuario ? safeJson(`${params.endpoints.MENU}/sedes/${params.user.id_usuario}`) : Promise.resolve(null),
+    ]);
+
+  const patch: Partial<OpsOfflineCache> = {};
+  if (termRes?.success && Array.isArray(termRes.data) && termRes.data.length > 0) patch.terminales = termRes.data;
+  if (muelleRes?.success && Array.isArray(muelleRes.data) && muelleRes.data.length > 0) patch.muelles = muelleRes.data;
+  if (naveRes?.success && Array.isArray(naveRes.data)) patch.naves = naveRes.data;
+  if (cliRes?.success && Array.isArray(cliRes.data) && cliRes.data.length > 0) patch.clientes = cliRes.data;
+  if (cargaRes?.success && Array.isArray(cargaRes.data) && cargaRes.data.length > 0) patch.tiposCarga = cargaRes.data;
+  if (estRes?.success && Array.isArray(estRes.data) && estRes.data.length > 0) {
+    patch.estados = dedupeEstadosCatalogo(estRes.data);
+  }
+  if (servRes?.success && Array.isArray(servRes.data) && servRes.data.length > 0) patch.servicios = servRes.data;
+  if (usuRes?.success && Array.isArray(usuRes.data)) patch.usuarios = usuRes.data;
+
+  if (sedesRes?.success && sedesRes.data?.usuario) {
+    const sedesArr: number[] = Array.isArray(sedesRes.data.sedesAsignadas)
+      ? sedesRes.data.sedesAsignadas.map((id: unknown) => Number(id)).filter((id: number) => Number.isInteger(id) && id > 0)
+      : [];
+    const rawAcceso =
+      sedesRes.data.usuario.acceso_sedes ||
+      (params.user?.rol === 'Administrador' && !sedesRes.data.usuario.id_terminal && sedesArr.length === 0
+        ? 'TODAS_SEDES'
+        : 'SOLO_UNA_SEDE');
+    patch.cachedUserId = params.user?.id_usuario ?? null;
+    patch.userMuelleAccess = {
+      acceso_sedes:
+        rawAcceso === 'TODAS_SEDES'
+          ? 'TODAS_SEDES'
+          : sedesArr.length > 1
+            ? 'MULTIPLES_SEDES'
+            : 'SOLO_UNA_SEDE',
+      id_terminal: sedesRes.data.usuario.id_terminal ?? params.user?.id_terminal ?? null,
+      sedesAsignadas: sedesArr,
+    };
+  }
+
+  if (opsRes?.success && Array.isArray(opsRes.data)) {
+    const facturasDB = facRes?.success && Array.isArray(facRes.data) ? facRes.data : [];
+    const mapped = mapRawOperacionesToItems(opsRes.data, facturasDB, params.user?.nombres_apellidos || 'Operador de Muelle');
+    const prevCachedOps = loadOpsOfflineCache()?.operaciones;
+    patch.operaciones = applyPendingQueueToOpsList(mapped, prevCachedOps, loadOpsSyncQueue());
+  }
+
+  if (Object.keys(patch).length > 0) {
+    saveOpsOfflineCache(patch);
+    return true;
+  }
+  return false;
 }
 
 export function loadAllConsumosCache(): Record<string, any[]> {

@@ -29,7 +29,9 @@ import {
   eyeOffOutline,
   checkmarkCircleOutline,
   alertCircleOutline,
+  saveOutline,
 } from 'ionicons/icons';
+import EmpresaProveedoraField from '../components/EmpresaProveedoraField';
 import { useAuth } from '../context/AuthContext';
 import { useFleet } from '../context/FleetContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -99,6 +101,7 @@ const Perfil: React.FC = () => {
   const {
     user,
     updateUserPhoto,
+    updateUserProfile,
     activateFlotaAccountByEmpresa,
     refreshCurrentUser,
   } = useAuth();
@@ -106,7 +109,7 @@ const Perfil: React.FC = () => {
   useEffect(() => {
     refreshCurrentUser();
   }, [user?.id_usuario]);
-  const { getSolicitudesEnviadas } = useFleet();
+  const { getSolicitudesEnviadas, refreshFleetsFromDB } = useFleet();
 
   const isAdmin =
     user?.rol === 'ADMIN' ||
@@ -189,6 +192,82 @@ const Perfil: React.FC = () => {
 
   // Seguridad Biométrica / Huella Dactilar
   const [biometricActive, setBiometricActive] = useState<boolean>(true);
+
+  // Datos editables de Flota / Conductor para Autorización y Operaciones
+  const [savingFlotaProfile, setSavingFlotaProfile] = useState<boolean>(false);
+  const [flotaProfileForm, setFlotaProfileForm] = useState({
+    nombres_apellidos: user?.nombres_apellidos || '',
+    dni: user?.dni || user?.numero_documento || '',
+    licencia_conducir: user?.licencia_conducir || '',
+    telefono: user?.telefono || '',
+    empresa_proveedora: user?.empresa_proveedora || '',
+  });
+
+  useEffect(() => {
+    if (!user) return;
+    setFlotaProfileForm({
+      nombres_apellidos: user.nombres_apellidos || '',
+      dni: user.dni || user.numero_documento || '',
+      licencia_conducir: user.licencia_conducir || '',
+      telefono: user.telefono || '',
+      empresa_proveedora: user.empresa_proveedora || '',
+    });
+  }, [
+    user?.id_usuario,
+    user?.nombres_apellidos,
+    user?.dni,
+    user?.numero_documento,
+    user?.licencia_conducir,
+    user?.telefono,
+    user?.empresa_proveedora,
+  ]);
+
+  const handleSaveFlotaProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user?.id_usuario) return;
+    if (!flotaProfileForm.nombres_apellidos.trim() || !flotaProfileForm.dni.trim()) {
+      notificar(tr('Completa tu nombre completo y número de DNI'));
+      return;
+    }
+
+    setSavingFlotaProfile(true);
+    try {
+      const payload = {
+        nombres_apellidos: flotaProfileForm.nombres_apellidos.trim(),
+        dni: flotaProfileForm.dni.trim(),
+        numero_documento: flotaProfileForm.dni.trim(),
+        licencia_conducir: flotaProfileForm.licencia_conducir.trim(),
+        telefono: flotaProfileForm.telefono.trim(),
+        empresa_proveedora: flotaProfileForm.empresa_proveedora.trim(),
+      };
+      const res = await fetch(`${ENDPOINTS.USUARIO}/${user.id_usuario}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        notificar(json?.message || tr('No se pudieron guardar tus datos en el servidor'));
+        return;
+      }
+
+      updateUserProfile({
+        nombres_apellidos: payload.nombres_apellidos,
+        dni: payload.dni,
+        numero_documento: payload.dni,
+        licencia_conducir: payload.licencia_conducir || undefined,
+        telefono: payload.telefono || undefined,
+        empresa_proveedora: payload.empresa_proveedora || undefined,
+      });
+      void refreshCurrentUser();
+      void refreshFleetsFromDB();
+      notificar(tr('Datos de conductor y flota actualizados correctamente'));
+    } catch {
+      notificar(tr('Error de conexión al guardar datos de flota'));
+    } finally {
+      setSavingFlotaProfile(false);
+    }
+  };
 
   const handleToggleBiometric = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.checked;
@@ -601,10 +680,16 @@ const Perfil: React.FC = () => {
 
               {!isEmpresa && isExternalAccount && (
                 <>
-                  {user?.dni && (
+                  {(user?.dni || user?.numero_documento) && (
                     <div className="pm-item">
                       <div className="pm-label">{tr("DNI / Documento")}</div>
-                      <div className="pm-value">{user.dni}</div>
+                      <div className="pm-value">{user.dni || user.numero_documento}</div>
+                    </div>
+                  )}
+                  {user?.licencia_conducir && (
+                    <div className="pm-item">
+                      <div className="pm-label">{tr("Licencia de Conducir")}</div>
+                      <div className="pm-value">{user.licencia_conducir}</div>
                     </div>
                   )}
                   {user?.telefono && (
@@ -613,10 +698,113 @@ const Perfil: React.FC = () => {
                       <div className="pm-value">{user.telefono}</div>
                     </div>
                   )}
+                  {user?.empresa_proveedora && (
+                    <div className="pm-item">
+                      <div className="pm-label">{tr("Empresa Proveedora")}</div>
+                      <div className="pm-value">{user.empresa_proveedora}</div>
+                    </div>
+                  )}
                 </>
               )}
             </div>
           </div>
+
+          {/* 2B. Tarjeta Editable para Usuario Flota: DNI, Licencia, Teléfono y Autorización */}
+          {!isEmpresa && isExternalAccount && (
+            <form className="pm-card" onSubmit={handleSaveFlotaProfile}>
+              <div className="pm-card-header">
+                <IonIcon icon={shieldCheckmarkOutline} />
+                <span>{tr("Datos de Conductor y Flota para Autorización")}</span>
+              </div>
+
+              <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                      {tr("Nombre Completo del Chofer")}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={flotaProfileForm.nombres_apellidos}
+                      onChange={(e) => setFlotaProfileForm({ ...flotaProfileForm, nombres_apellidos: e.target.value })}
+                      placeholder="Nombre completo"
+                      style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '9px 11px', fontSize: '0.86rem', color: '#0f172a', background: '#ffffff' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                      {tr("DNI / Documento de Identidad")}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={flotaProfileForm.dni}
+                      onChange={(e) => setFlotaProfileForm({ ...flotaProfileForm, dni: e.target.value })}
+                      placeholder="Ej. 76246738"
+                      style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '9px 11px', fontSize: '0.86rem', color: '#0f172a', background: '#ffffff' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                      {tr("Número de Licencia de Conducir")}
+                    </label>
+                    <input
+                      type="text"
+                      value={flotaProfileForm.licencia_conducir}
+                      onChange={(e) => setFlotaProfileForm({ ...flotaProfileForm, licencia_conducir: e.target.value })}
+                      placeholder="Ej. Q76246738"
+                      style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '9px 11px', fontSize: '0.86rem', color: '#0f172a', background: '#ffffff' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                      {tr("Teléfono de Contacto")}
+                    </label>
+                    <input
+                      type="text"
+                      value={flotaProfileForm.telefono}
+                      onChange={(e) => setFlotaProfileForm({ ...flotaProfileForm, telefono: e.target.value })}
+                      placeholder="Ej. 9645231854"
+                      style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '9px 11px', fontSize: '0.86rem', color: '#0f172a', background: '#ffffff' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: '0.76rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                      {tr("Empresa Proveedora Habitual")}
+                    </label>
+                    <EmpresaProveedoraField
+                      value={flotaProfileForm.empresa_proveedora}
+                      onChange={(nextVal) => setFlotaProfileForm({ ...flotaProfileForm, empresa_proveedora: nextVal })}
+                      placeholderSelect={tr("Seleccionar empresa proveedora...")}
+                      placeholderInput={tr("Escribir nombre de empresa...")}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', paddingTop: '6px', borderTop: '1px solid #f1f5f9' }}>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                    {tr("Empresa naviera vinculada:")}{' '}
+                    <strong style={{ color: '#0f172a' }}>
+                      {user?.empresa_nombre || acceptedFlotaSol?.empresaNombre || tr('Pendiente de vinculación')}
+                    </strong>
+                  </span>
+                  <button
+                    type="submit"
+                    className="pm-btn-primary"
+                    disabled={savingFlotaProfile}
+                  >
+                    <IonIcon icon={saveOutline} />
+                    <span>{savingFlotaProfile ? tr('Guardando...') : tr('Guardar Datos de Flota')}</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
 
           {/* 3. Tarjeta: Sedes Disponibles (Exclusivo para personal interno de la organización) */}
           {!isExternalAccount && (() => {

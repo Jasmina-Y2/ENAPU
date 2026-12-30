@@ -58,14 +58,14 @@
 }
 
 .fact-filter-chip:hover {
-  border-color: #0c66e4;
-  color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
+  color: var(--enapu-primary, #0c66e4);
   background: #f8fafc;
 }
 
 .fact-filter-chip.active {
-  background: #0c66e4;
-  border-color: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border-color: var(--enapu-primary, #0c66e4);
   color: #ffffff;
   font-weight: 700;
   box-shadow: 0 2px 8px rgba(12, 102, 228, 0.22);
@@ -182,7 +182,7 @@
 }
 
 .fact-card-bonito:hover {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   box-shadow: 0 4px 14px rgba(12, 102, 228, 0.08);
   transform: translateY(-1px);
 }
@@ -198,8 +198,8 @@
 }
 
 .fact-card-bonito.is-por-facturar {
-  border-color: #bfdbfe;
-  background: linear-gradient(120deg, #eff6ff 0%, #f7faff 48%, #ffffff 100%);
+  border-color: var(--enapu-primary-border, #bfdbfe);
+  background: linear-gradient(120deg, var(--enapu-primary-soft, #eff6ff) 0%, #f7faff 48%, #ffffff 100%);
 }
 
 .fact-card-bonito.is-por-validar {
@@ -446,9 +446,9 @@
 }
 
 .fact-pdf-mini-btn.primary {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  border-color: var(--enapu-primary-border, #bfdbfe);
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .fact-detail-btn-liquidar {
@@ -627,15 +627,15 @@
 
 .fact-detail-btn-primary {
   width: 100%;
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(12, 102, 228, 0.22);
 }
 
 .fact-detail-btn-edit {
-  background: #eff6ff;
-  color: #0c66e4;
-  border-color: #bfdbfe;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary, #0c66e4);
+  border-color: var(--enapu-primary-border, #bfdbfe);
 }
 
 .fact-detail-btn-delete {

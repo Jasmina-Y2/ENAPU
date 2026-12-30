@@ -3,6 +3,7 @@
 // Rediseño Minimalista Postman Azul con Cards Representativas, Ficha y Simulador
 // ========================================================
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   IonButtons,
   IonContent,
@@ -34,6 +35,10 @@ import {
   pricetagsOutline,
 } from 'ionicons/icons';
 import { CULQI_CONFIG, ENDPOINTS } from '../config/api';
+import {
+  TARIFARIO_OFICIAL_ENAPU,
+  getDefaultDetalleFromTarifario,
+} from '../config/tarifarioEnapu';
 import { useLanguage } from '../context/LanguageContext';
 import './Servicios.css';
 
@@ -54,17 +59,33 @@ export interface Servicio {
 
 // Catálogo fotográfico representativo de alta calidad para cada labor portuaria
 const SERVICIO_IMAGES: Record<string, string> = {
+  lancha: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=600&q=80',
+  embarcaciones: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=600&q=80',
+  agua: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=600&q=80',
+  oleosos: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=600&q=80',
+  energ: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=600&q=80',
+  reefer: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=600&q=80',
+  barrera: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80',
+  seguridad: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80',
+  pasajero: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80',
+  equipo: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=600&q=80',
+  desglose: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=600&q=80',
+  tarja: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=600&q=80',
+  consolidaci: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
+  barrido: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
+  lavado: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
   remolcaje: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80',
+  practicaje: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80',
+  amarradero: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=600&q=80',
+  'uso de muelle': 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=600&q=80',
+  'uso del muelle': 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=600&q=80',
   muelle: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=600&q=80',
-  practicaje: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80',
-  practico: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=600&q=80',
-  estiba: 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=600&q=80',
-  desestiba: 'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=600&q=80',
-  almacenamiento: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
-  teu: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
   amarre: 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=600&q=80',
   desamarre: 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=600&q=80',
-  agua: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&w=600&q=80',
+  transferencia: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
+  manipuleo: 'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=600&q=80',
+  almacenaje: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
+  almacenamiento: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
 };
 
 const getServicioImage = (s: Servicio): string => {
@@ -92,18 +113,45 @@ const parseTarifa = (s: Servicio) => {
   };
 };
 
-const serviciosDemoIniciales: Servicio[] = [
-  { id: 1, codigo: 'SERV-01', nombre: 'Uso de Muelle por Eslora', tarifa: 'USD 0.85 / metro / hora', aplicacion: 'Por Nave', estado: 'Vigente', tarifa_base: 0.85, tarifa_pen: 3.19 },
-  { id: 2, codigo: 'SERV-02', nombre: 'Servicio de Remolcaje Portuario', tarifa: 'USD 450.00 / maniobra', aplicacion: 'Por Maniobra', estado: 'Vigente', tarifa_base: 450, tarifa_pen: 1687.5 },
-  { id: 3, codigo: 'SERV-03', nombre: 'Servicio de Prácticos de Puerto', tarifa: 'USD 280.00 / maniobra', aplicacion: 'Por Maniobra', estado: 'Vigente', tarifa_base: 280, tarifa_pen: 1050 },
-  { id: 4, codigo: 'SERV-04', nombre: 'Estiba y Desestiba de Granel', tarifa: 'USD 4.20 / TM', aplicacion: 'Por Carga', estado: 'Vigente', tarifa_base: 4.2, tarifa_pen: 15.75 },
-  { id: 5, codigo: 'SERV-05', nombre: 'Almacenamiento Temporal de TEUs', tarifa: 'USD 12.00 / día', aplicacion: 'Por Contenedor', estado: 'Vigente', tarifa_base: 12, tarifa_pen: 45 },
-];
+const serviciosDemoIniciales: Servicio[] = TARIFARIO_OFICIAL_ENAPU.map((item) => ({
+  id: item.id,
+  codigo: item.codigo,
+  nombre: item.nombre,
+  tarifa: `USD ${item.tarifa_base.toFixed(2)} / ${item.unidad_cobro}`,
+  aplicacion: item.unidad_cobro,
+  estado: 'Vigente',
+  tarifa_base: item.tarifa_base,
+  tarifa_pen: item.tarifa_pen,
+  unidad_cobro: item.unidad_cobro,
+  categoria: item.codigo,
+  descripcion: item.detalle,
+  imagen_url: item.imagen_url,
+}));
 
 const Servicios: React.FC = () => {
   const { t, tr } = useLanguage();
+  const location = useLocation();
+  const catParam = new URLSearchParams(location.search).get('categoria');
+  const resolveCategoriaFiltro = (
+    param: string | null
+  ): 'Todos' | 'Servicios a la Nave' | 'Servicios a la Carga' | 'Servicios Complementarios' =>
+    param === 'nave'
+      ? 'Servicios a la Nave'
+      : param === 'carga'
+        ? 'Servicios a la Carga'
+        : param === 'complementarios'
+          ? 'Servicios Complementarios'
+          : 'Todos';
+
   const [servicios, setServicios] = useState<Servicio[]>(serviciosDemoIniciales);
+  const [categoriaFiltro, setCategoriaFiltro] = useState<
+    'Todos' | 'Servicios a la Nave' | 'Servicios a la Carga' | 'Servicios Complementarios'
+  >(() => resolveCategoriaFiltro(catParam));
   const [loading, setLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    setCategoriaFiltro(resolveCategoriaFiltro(catParam));
+  }, [catParam]);
 
   // Estados de Modales y Popover
   const [selectedServicio, setSelectedServicio] = useState<Servicio | null>(null);
@@ -178,7 +226,7 @@ const Servicios: React.FC = () => {
       tarifa_pen: pen,
       unidad_cobro: item.unidad_cobro,
       categoria: item.categoria,
-      descripcion: item.descripcion,
+      descripcion: item.detalle || getDefaultDetalleFromTarifario(item.descripcion || item.nombre || ''),
     };
   };
 
@@ -393,12 +441,25 @@ const Servicios: React.FC = () => {
           <IonButtons slot="start">
             <IonMenuButton />
           </IonButtons>
-          <IonTitle>{t('Servicios y Tarifas', 'Services & Rates')}</IonTitle>
+          <IonTitle>
+            {categoriaFiltro === 'Servicios a la Nave'
+              ? t('Servicios a la Nave', 'Vessel Services')
+              : categoriaFiltro === 'Servicios a la Carga'
+                ? t('Servicios a la Carga', 'Cargo Services')
+                : categoriaFiltro === 'Servicios Complementarios'
+                  ? t('Servicios Complementarios', 'Complementary Services')
+                  : t('Servicios y Tarifas', 'Services & Rates')}
+          </IonTitle>
           <IonButtons slot="end">
             <button
               type="button"
               className="serv-header-add-btn"
-              onClick={() => setShowCreateModal(true)}
+              onClick={() => {
+                if (categoriaFiltro !== 'Todos') {
+                  setFormData((prev) => ({ ...prev, codigo: categoriaFiltro }));
+                }
+                setShowCreateModal(true);
+              }}
               title={tr("Nuevo Servicio")}
             >
               <IonIcon icon={addOutline} />
@@ -421,7 +482,9 @@ const Servicios: React.FC = () => {
           {/* Grilla de Cards Rectangulares de Servicios */}
           {!loading && (
             <div className="serv-grid">
-              {servicios.map((s) => {
+              {servicios
+                .filter((s) => categoriaFiltro === 'Todos' || (s.categoria || s.codigo) === categoriaFiltro)
+                .map((s) => {
                 const fotoServicio = getServicioImage(s);
                 const { monto, unidad } = parseTarifa(s);
 
@@ -456,6 +519,44 @@ const Servicios: React.FC = () => {
                           </span>
                         </div>
                       </div>
+                    </div>
+
+                    {/* Categoría y descripción oficial del servicio */}
+                    <div style={{ padding: '12px 14px 4px 14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <span
+                        style={{
+                          alignSelf: 'flex-start',
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          background:
+                            (s.categoria || s.codigo) === 'Servicios a la Carga'
+                              ? '#ecfdf5'
+                              : (s.categoria || s.codigo) === 'Servicios Complementarios'
+                                ? '#f5f3ff'
+                                : '#eff6ff',
+                          color:
+                            (s.categoria || s.codigo) === 'Servicios a la Carga'
+                              ? '#047857'
+                              : (s.categoria || s.codigo) === 'Servicios Complementarios'
+                                ? '#6d28d9'
+                                : '#0c66e4',
+                          border:
+                            (s.categoria || s.codigo) === 'Servicios a la Carga'
+                              ? '1px solid #a7f3d0'
+                              : (s.categoria || s.codigo) === 'Servicios Complementarios'
+                                ? '1px solid #ddd6fe'
+                                : '1px solid #bfdbfe',
+                        }}
+                      >
+                        {s.categoria || s.codigo}
+                      </span>
+                      {s.descripcion && s.descripcion !== s.nombre && (
+                        <div style={{ fontSize: '0.8rem', lineHeight: 1.48, color: '#475569', whiteSpace: 'pre-line' }}>
+                          {s.descripcion}
+                        </div>
+                      )}
                     </div>
 
                     {/* Fila Inferior: Botón Simular Sutil y Tres Puntos */}
@@ -626,6 +727,21 @@ const Servicios: React.FC = () => {
                   <span className="serv-spec-label">{tr("Moneda Regulatoria")}</span>
                   <span className="serv-spec-val">{t('USD y Soles (PEN)', 'USD & Soles (PEN)')}</span>
                 </div>
+
+                {selectedServicio.descripcion && selectedServicio.descripcion !== selectedServicio.nombre && (
+                  <div style={{ padding: '12px 0 4px', borderTop: '1px solid #f1f5f9', marginTop: '4px' }}>
+                    <span className="serv-spec-label" style={{ display: 'block', marginBottom: '6px' }}>
+                      {tr("Descripción del Servicio")}
+                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      {selectedServicio.descripcion.split('\n').map((linea, li) => (
+                        <p key={li} style={{ margin: 0, fontSize: '0.85rem', lineHeight: 1.52, color: '#334155' }}>
+                          {linea}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Botón Cerrar */}

@@ -1,14 +1,22 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { IonApp, IonRouterOutlet, IonSplitPane, setupIonicReact } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
+import { App as CapacitorApp } from '@capacitor/app';
 import { Navigate, Route } from 'react-router-dom';
 
 import Menu from './components/Menu';
 import { AuthProvider, ENAPU_SIDEBAR_MENUS, useAuth } from './context/AuthContext';
-import { CartProvider } from './context/CartContext';
-import { FleetProvider } from './context/FleetContext';
+import { FleetProvider, useFleet } from './context/FleetContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { ENDPOINTS } from './config/api';
+import {
+  checkBackendReachable,
+  getAutoSyncableQueueCount,
+  loadOpsSyncQueue,
+  prefetchEnapuOfflineData,
+  syncOperacionesOfflineQueue,
+} from './utils/operacionesOffline';
 
 // Importación de las páginas creadas para el sistema SIGEP-ENAPU
 import Login from './pages/Login';
@@ -28,13 +36,12 @@ import DocumentoFlota from './pages/DocumentoFlota';
 import QrFlota from './pages/QrFlota';
 import ValidacionEmpresa from './pages/ValidacionEmpresa';
 import Tienda from './pages/Tienda';
-import Carrito from './pages/Carrito';
-import MisPedidos from './pages/MisPedidos';
 import SolicitudesFlota from './pages/SolicitudesFlota';
 import MisFlotas from './pages/MisFlotas';
 import IaAsistente from './pages/IaAsistente';
 import Configuracion from './pages/Configuracion';
 import RutasFlotas from './pages/RutasFlotas';
+import SeguridadPortuaria from './pages/SeguridadPortuaria';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -52,9 +59,10 @@ import '@ionic/react/css/text-transformation.css';
 import '@ionic/react/css/flex-utils.css';
 import '@ionic/react/css/display.css';
 
-/* Theme variables: Postman White & Blue + Dark Mode */
+/* Theme variables: Postman White & Blue + Dark Mode + Role Primary Colors */
 import './theme/variables.css';
 import './theme/dark-theme.css';
+import './theme/role-colors.css';
 
 // Configuración global de Ionic en modo iOS
 setupIonicReact({
@@ -88,7 +96,62 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, path }) => {
 };
 
 const AppContent: React.FC = () => {
-  const { isAuthenticated, homeRoute } = useAuth();
+  const { isAuthenticated, homeRoute, user } = useAuth();
+  const { refreshFleetsFromDB } = useFleet();
+  const syncingGlobalRef = useRef<boolean>(false);
+
+  // Precargar clientes, flotas, muelles, servicios y operaciones al iniciar o recuperar conexión
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id_usuario) return;
+
+    const runGlobalSyncAndPrefetch = async () => {
+      if (syncingGlobalRef.current) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      syncingGlobalRef.current = true;
+      try {
+        const reachable = await checkBackendReachable(ENDPOINTS.HEALTH, 4500);
+        if (!reachable) return;
+
+        if (getAutoSyncableQueueCount(loadOpsSyncQueue()) > 0) {
+          await syncOperacionesOfflineQueue({
+            OPERACION_PORTUARIA: ENDPOINTS.OPERACION_PORTUARIA,
+            OPERACION_SERVICIO: ENDPOINTS.OPERACION_SERVICIO,
+            NAVE: ENDPOINTS.NAVE,
+          });
+        }
+
+        await Promise.all([
+          prefetchEnapuOfflineData({ endpoints: ENDPOINTS, user }),
+          refreshFleetsFromDB(),
+        ]);
+      } finally {
+        syncingGlobalRef.current = false;
+      }
+    };
+
+    void runGlobalSyncAndPrefetch();
+
+    const handleOnline = () => {
+      void runGlobalSyncAndPrefetch();
+    };
+    window.addEventListener('online', handleOnline);
+
+    let capHandle: { remove: () => Promise<void> } | null = null;
+    try {
+      void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) {
+          void runGlobalSyncAndPrefetch();
+        }
+      }).then((h) => {
+        capHandle = h;
+      });
+    } catch {}
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      void capHandle?.remove();
+    };
+  }, [isAuthenticated, user?.id_usuario]);
 
   return (
     <IonSplitPane contentId="main" when={isAuthenticated ? 'lg' : false}>
@@ -252,22 +315,6 @@ const AppContent: React.FC = () => {
           }
         />
         <Route
-          path="/carrito"
-          element={
-            <ProtectedRoute path="/carrito">
-              <Carrito />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/pedidos"
-          element={
-            <ProtectedRoute path="/pedidos">
-              <MisPedidos />
-            </ProtectedRoute>
-          }
-        />
-        <Route
           path="/ia"
           element={
             <ProtectedRoute path="/ia">
@@ -291,6 +338,14 @@ const AppContent: React.FC = () => {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/seguridad"
+          element={
+            <ProtectedRoute path="/seguridad">
+              <SeguridadPortuaria />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Captura de rutas no coincidentes */}
         <Route
@@ -305,19 +360,17 @@ const AppContent: React.FC = () => {
 const App: React.FC = () => {
   return (
     <IonApp>
-      <ThemeProvider>
-        <LanguageProvider>
-          <AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <ThemeProvider>
             <FleetProvider>
-              <CartProvider>
-                <IonReactRouter>
-                  <AppContent />
-                </IonReactRouter>
-              </CartProvider>
+              <IonReactRouter>
+                <AppContent />
+              </IonReactRouter>
             </FleetProvider>
-          </AuthProvider>
-        </LanguageProvider>
-      </ThemeProvider>
+          </ThemeProvider>
+        </AuthProvider>
+      </LanguageProvider>
     </IonApp>
   );
 };

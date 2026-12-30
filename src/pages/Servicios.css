@@ -14,8 +14,8 @@
 
 /* Botón Agregar (+) en el Header */
 .serv-header-add-btn {
-  background: #0c66e4;
-  border: 1px solid #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border: 1px solid var(--enapu-primary, #0c66e4);
   color: #ffffff;
   width: 34px;
   height: 34px;
@@ -30,8 +30,8 @@
 }
 
 .serv-header-add-btn:hover {
-  background: #0055cc;
-  border-color: #0055cc;
+  background: var(--enapu-primary-shade, #0055cc);
+  border-color: var(--enapu-primary-shade, #0055cc);
   transform: translateY(-1px);
 }
 
@@ -56,7 +56,7 @@
 }
 
 .serv-card:hover {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   box-shadow: 0 4px 14px rgba(12, 102, 228, 0.1);
   transform: translateY(-2px);
 }
@@ -174,13 +174,13 @@
 
 .serv-btn-simular-subtle ion-icon {
   font-size: 14px;
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .serv-btn-simular-subtle:hover {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  border-color: var(--enapu-primary-border, #bfdbfe);
+  color: var(--enapu-primary, #0c66e4);
 }
 
 /* Botón Tres Puntos */
@@ -246,7 +246,7 @@
 
 .serv-popover-item:hover {
   background: #f1f5f9;
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .serv-popover-item.danger {
@@ -361,7 +361,7 @@
 }
 
 .serv-spec-val.highlight {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   font-weight: 800;
 }
 
@@ -371,8 +371,8 @@
 }
 
 .serv-btn-close {
-  background: #0c66e4;
-  border: 1px solid #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
+  border: 1px solid var(--enapu-primary, #0c66e4);
   color: #ffffff;
   font-size: 0.84rem;
   font-weight: 600;
@@ -384,8 +384,8 @@
 }
 
 .serv-btn-close:hover {
-  background: #0055cc;
-  border-color: #0055cc;
+  background: var(--enapu-primary-shade, #0055cc);
+  border-color: var(--enapu-primary-shade, #0055cc);
 }
 
 /* ========================================================
@@ -393,7 +393,7 @@
    ======================================================== */
 .serv-sim-card {
   background: #f0f7ff;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
   border-radius: 8px;
   padding: 14px;
   margin-bottom: 18px;
@@ -432,8 +432,8 @@
 
 .serv-sim-chip {
   background: #ffffff;
-  border: 1px solid #bfdbfe;
-  color: #0c66e4;
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
+  color: var(--enapu-primary, #0c66e4);
   font-size: 0.72rem;
   font-weight: 700;
   padding: 3px 10px;
@@ -443,12 +443,12 @@
 }
 
 .serv-sim-chip:hover {
-  background: #dbeafe;
+  background: var(--enapu-primary-border, #dbeafe);
 }
 
 .serv-sim-result-box {
   background: #ffffff;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
   border-radius: 6px;
   padding: 12px 14px;
   display: flex;
@@ -470,5 +470,5 @@
   margin-top: 4px;
   font-size: 0.96rem;
   font-weight: 800;
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
 }

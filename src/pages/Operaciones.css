@@ -41,7 +41,7 @@
 }
 
 .op-primary-action-btn {
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
   color: #ffffff;
   border: none;
   font-size: 0.84rem;
@@ -57,7 +57,7 @@
 }
 
 .op-primary-action-btn:hover {
-  background: #0052cc;
+  background: var(--enapu-primary-shade, #0052cc);
   box-shadow: 0 4px 10px rgba(12, 102, 228, 0.35);
 }
 
@@ -263,7 +263,7 @@
 }
 
 .op-field-value.highlight {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   font-size: 1.05rem;
   font-weight: 800;
 }
@@ -351,14 +351,14 @@
 }
 
 .op-billing-strip.is-facturado {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: var(--enapu-primary-soft, #eff6ff);
+  border-color: var(--enapu-primary-border, #bfdbfe);
 }
 
 .op-btn-facturar {
-  background: #0c66e4;
+  background: var(--enapu-primary, #0c66e4);
   color: #ffffff;
-  border: 1px solid #0c66e4;
+  border: 1px solid var(--enapu-primary, #0c66e4);
   padding: 5px 14px;
   border-radius: 6px;
   font-size: 0.78rem;
@@ -369,7 +369,7 @@
 }
 
 .op-btn-facturar:hover {
-  background: #0052cc;
+  background: var(--enapu-primary-shade, #0052cc);
 }
 
 .op-invoice-status {
@@ -408,9 +408,9 @@
   display: inline-block;
   font-size: 0.7rem;
   font-weight: 700;
-  color: #0c66e4;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--enapu-primary, #0c66e4);
+  background: var(--enapu-primary-soft, #eff6ff);
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
   border-radius: 999px;
   padding: 2px 9px;
   margin-bottom: 6px;
@@ -458,7 +458,7 @@
   align-items: center;
   gap: 5px;
   background: rgba(255, 255, 255, 0.95);
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 8px;
   padding: 6px 14px;
@@ -510,7 +510,7 @@
 }
 
 .op-time-box.is-atraque .op-time-label {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
 }
 
 .op-time-val {

@@ -154,7 +154,7 @@ ion-searchbar {
 }
 
 ion-searchbar:focus-within {
-  border-color: #0c66e4 !important;
+  border-color: var(--enapu-primary, #0c66e4) !important;
   box-shadow: 0 0 0 2px rgba(12, 102, 228, 0.15) !important;
 }
 
@@ -195,9 +195,9 @@ ion-button {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.8px;
-  color: #0c66e4;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--enapu-primary, #0c66e4);
+  background: var(--enapu-primary-soft, #eff6ff);
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
   padding: 3px 8px;
   border-radius: 6px;
   width: fit-content;
@@ -242,7 +242,7 @@ ion-button {
 }
 
 .min-kpi-card:hover {
-  border-color: #0c66e4;
+  border-color: var(--enapu-primary, #0c66e4);
   box-shadow: 0 2px 8px rgba(12, 102, 228, 0.08);
 }
 
@@ -286,7 +286,7 @@ ion-button {
 }
 
 .min-terminal-card:hover {
-  border-color: #0c66e4 !important;
+  border-color: var(--enapu-primary, #0c66e4) !important;
   box-shadow: 0 4px 14px rgba(12, 102, 228, 0.1) !important;
   transform: translateY(-2px);
 }
@@ -295,14 +295,14 @@ ion-button {
   width: 42px;
   height: 42px;
   border-radius: 10px;
-  background: #eff6ff;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary, #0c66e4);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 20px;
   flex-shrink: 0;
-  border: 1px solid #dbeafe;
+  border: 1px solid var(--enapu-primary-border, #dbeafe);
 }
 
 .min-card-header-row {
@@ -336,9 +336,9 @@ ion-button {
 }
 
 .min-chip-blue {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  border-color: var(--enapu-primary-border, #bfdbfe);
+  color: var(--enapu-primary, #0c66e4);
   font-weight: 600;
 }
 
@@ -395,9 +395,9 @@ ion-button {
 }
 
 .min-badge-blue {
-  background: #eff6ff;
-  color: #0c66e4;
-  border: 1px solid #bfdbfe;
+  background: var(--enapu-primary-soft, #eff6ff);
+  color: var(--enapu-primary, #0c66e4);
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
 }
 
 .min-badge-green {
@@ -444,9 +444,9 @@ ion-button {
 .hub-title-count {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #0c66e4;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--enapu-primary, #0c66e4);
+  background: var(--enapu-primary-soft, #eff6ff);
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
   padding: 3px 9px;
   border-radius: 12px;
 }
@@ -479,14 +479,14 @@ ion-button {
 }
 
 .hub-searchbar:focus-within {
-  border-color: #0c66e4 !important;
+  border-color: var(--enapu-primary, #0c66e4) !important;
   box-shadow: 0 0 0 2px rgba(12, 102, 228, 0.15) !important;
 }
 
 /* Botón Primario estilo "+ New project" de Unity Hub */
 .hub-primary-btn {
-  --background: #0c66e4 !important;
-  --background-hover: #0052cc !important;
+  --background: var(--enapu-primary, #0c66e4) !important;
+  --background-hover: var(--enapu-primary-shade, #0052cc) !important;
   --color: #ffffff !important;
   --border-radius: 6px !important;
   --box-shadow: 0 1px 3px rgba(12, 102, 228, 0.2) !important;
@@ -635,9 +635,9 @@ ion-button {
   width: 38px;
   height: 38px;
   border-radius: 8px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #0c66e4;
+  background: var(--enapu-primary-soft, #eff6ff);
+  border: 1px solid var(--enapu-primary-border, #bfdbfe);
+  color: var(--enapu-primary, #0c66e4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -704,11 +704,11 @@ ion-button {
 }
 
 .hub-action-btn-edit {
-  color: #0c66e4 !important;
+  color: var(--enapu-primary, #0c66e4) !important;
 }
 
 .hub-action-btn-edit:hover {
-  background: #eff6ff !important;
+  background: var(--enapu-primary-soft, #eff6ff) !important;
 }
 
 .hub-action-btn-delete {
@@ -796,7 +796,7 @@ ion-toast {
   --border-color: #cbd5e1 !important;
   --box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(12, 102, 228, 0.08) !important;
   --max-width: 440px !important;
-  --button-color: #0c66e4 !important;
+  --button-color: var(--enapu-primary, #0c66e4) !important;
   margin-bottom: var(--ion-safe-area-bottom, 0px);
 }
 
@@ -804,7 +804,7 @@ ion-toast::part(container) {
   background: #ffffff;
   color: #0f172a;
   border: 1px solid #cbd5e1;
-  border-left: 4px solid #0c66e4;
+  border-left: 4px solid var(--enapu-primary, #0c66e4);
   border-radius: 12px;
   padding: 4px 6px;
 }
@@ -822,7 +822,7 @@ ion-toast[color="warning"]::part(container) {
 }
 
 ion-toast::part(icon) {
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   font-size: 20px;
 }
 
@@ -844,7 +844,7 @@ ion-toast::part(message) {
 ion-toast::part(button) {
   font-weight: 700;
   font-size: 0.8rem;
-  color: #0c66e4;
+  color: var(--enapu-primary, #0c66e4);
   text-transform: none;
 }
 
