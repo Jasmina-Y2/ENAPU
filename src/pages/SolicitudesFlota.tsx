@@ -459,9 +459,11 @@ const SolicitudesFlota: React.FC = () => {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {misPasesVisita.map((vis) => {
-                    const isRejected = String(vis.estado_pase || '').toLowerCase().includes('rechazado');
+                    const epLower = String(vis.estado_pase || '').toLowerCase();
+                    const isRejected = epLower.includes('rechazado') || epLower.includes('cancelado') || epLower.includes('anulado');
+                    const isUsed = Boolean(vis.fecha_uso_qr || epLower.includes('usado'));
                     const isClosed = Boolean(vis.fecha_salida);
-                    const statusColor = isRejected ? '#dc2626' : isClosed ? '#64748b' : '#059669';
+                    const statusColor = isRejected ? '#dc2626' : isUsed ? '#d97706' : isClosed ? '#64748b' : '#059669';
                     return (
                       <div
                         key={vis.id_visita}
@@ -505,6 +507,9 @@ const SolicitudesFlota: React.FC = () => {
                           )}
                           {vis.flota_destino && (
                             <span><strong>Flota:</strong> {vis.flota_destino}</span>
+                          )}
+                          {vis.fecha_uso_qr && (
+                            <span><strong>Ingreso QR:</strong> {formatLogShortDate(vis.fecha_uso_qr)}</span>
                           )}
                         </div>
 

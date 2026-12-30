@@ -236,53 +236,7 @@ const OperacionesVisitasPanel: React.FC<OperacionesVisitasPanelProps> = ({
       } catch {}
     }, 320);
 
-    const handleReportForgery = async (visitRes: VisitQrVerificationResult) => {
-    const sujeto =
-      visitRes.visita?.nombres_apellidos ||
-      visitRes.datosQrLeidos.nombre ||
-      'Visitante con QR Inválido';
-    const doc =
-      visitRes.visita?.documento_identidad ||
-      visitRes.datosQrLeidos.documento ||
-      'SIN-DOC';
-    const empresa =
-      visitRes.visita?.empresa_destino ||
-      visitRes.visita?.empresa_procedencia ||
-      '';
-
-    try {
-      const resp = await fetch(`${ENDPOINTS.SEGURIDAD}/sanciones`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id_terminal: user?.id_terminal ? Number(user.id_terminal) : null,
-          terminal_nombre: user?.terminal_nombre || 'Terminal Portuario',
-          tipo_sujeto: 'Persona',
-          nombre_sujeto: sujeto,
-          documento_identidad: doc,
-          empresa_relacionada: empresa || null,
-          articulo_manual: '4.1.c Documento de Identidad o Fotocontrol Falso (P.N.P.)',
-          gravedad: 'Muy Grave',
-          medida_aplicada: 'Inhabilitado permanente y Lista No Grata (4.2.4.c y 4.2.7.f)',
-          es_no_grata: true,
-          inhabilitado_ingreso: true,
-          motivo: `Intento de ingreso con Pase QR inválido o falsificado (${visitRes.estadoVerificacion}): ${visitRes.motivoInvalidez || 'Firma QR rechazada'}.`,
-          registrado_por: user?.nombres_apellidos || 'Control de Visitas',
-        }),
-      });
-      if (resp.ok) {
-        setShowQrVerifier(false);
-        notify('Sanción Art. 4.1.c registrada en Lista No Grata.');
-        void cargarVisitasYCatalogos();
-      } else {
-        notify('No se pudo registrar la sanción automática.');
-      }
-    } catch {
-      notify('Error de conexión al registrar la sanción.');
-    }
-  };
-
-  return () => clearTimeout(timer);
+    return () => clearTimeout(timer);
   }, [showModal, visitaForm.documento_identidad, visitaForm.nombres_apellidos, visitaForm.empresa_procedencia]);
 
   const activeBlacklistAlert = localBlockMatch || remoteBlockMatch;
@@ -356,21 +310,36 @@ const OperacionesVisitasPanel: React.FC<OperacionesVisitasPanelProps> = ({
       .slice(0, 10);
   }, [personaSuggestions, visitaForm.nombres_apellidos]);
 
+  const isPaseInactive = (v: SeguridadVisita) => {
+    const ep = String(v.estado_pase || '').toLowerCase();
+    return Boolean(
+      v.fecha_uso_qr ||
+        v.fecha_salida ||
+        ep.includes('usado') ||
+        ep.includes('rechazado') ||
+        ep.includes('cancelado') ||
+        ep.includes('anulado') ||
+        ep.includes('devuelto') ||
+        ep.includes('perdido') ||
+        ep.includes('malogrado')
+    );
+  };
+
   const counts = useMemo(
     () => ({
       todas: visitas.length,
-      activas: visitas.filter((v) => !v.fecha_salida && !v.estado_pase.includes('Rechazado')).length,
+      activas: visitas.filter((v) => !isPaseInactive(v)).length,
       listanegra: visitas.filter((v) => v.estado_pase.includes('Lista Negra')).length,
-      finalizadas: visitas.filter((v) => Boolean(v.fecha_salida)).length,
+      finalizadas: visitas.filter((v) => isPaseInactive(v) && !v.estado_pase.includes('Rechazado')).length,
     }),
     [visitas]
   );
 
   const visitasFiltradas = useMemo(() => {
     return visitas.filter((v) => {
-      if (filterSeg === 'activas') return !v.fecha_salida && !v.estado_pase.includes('Rechazado');
+      if (filterSeg === 'activas') return !isPaseInactive(v);
       if (filterSeg === 'listanegra') return v.estado_pase.includes('Lista Negra');
-      if (filterSeg === 'finalizadas') return Boolean(v.fecha_salida);
+      if (filterSeg === 'finalizadas') return isPaseInactive(v) && !v.estado_pase.includes('Rechazado');
       return true;
     });
   }, [visitas, filterSeg]);
@@ -498,6 +467,25 @@ const OperacionesVisitasPanel: React.FC<OperacionesVisitasPanelProps> = ({
     } catch {}
   };
 
+  const handleCancelarVisita = async (id: number) => {
+    if (!window.confirm('¿Cancelar este pase? Ya no podrá utilizarse al escanear el QR.')) return;
+    try {
+      const resp = await fetch(`${ENDPOINTS.SEGURIDAD}/visitas/${id}/cancelar`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ motivo: `Anulado por ${user?.nombres_apellidos || 'Administrador'}` }),
+      });
+      if (resp.ok) {
+        notify('Pase cancelado correctamente.');
+        void cargarVisitasYCatalogos();
+      } else {
+        notify('No se pudo cancelar el pase.');
+      }
+    } catch {
+      notify('Error de conexión al cancelar el pase.');
+    }
+  };
+
   const handleEliminarVisita = async (id: number) => {
     if (!window.confirm('¿Eliminar este registro de visita?')) return;
     try {
@@ -521,53 +509,7 @@ const OperacionesVisitasPanel: React.FC<OperacionesVisitasPanelProps> = ({
   };
 
   const renderAvatar = (nombre: string, fotoUrl?: string | null) => {
-    const handleReportForgery = async (visitRes: VisitQrVerificationResult) => {
-    const sujeto =
-      visitRes.visita?.nombres_apellidos ||
-      visitRes.datosQrLeidos.nombre ||
-      'Visitante con QR Inválido';
-    const doc =
-      visitRes.visita?.documento_identidad ||
-      visitRes.datosQrLeidos.documento ||
-      'SIN-DOC';
-    const empresa =
-      visitRes.visita?.empresa_destino ||
-      visitRes.visita?.empresa_procedencia ||
-      '';
-
-    try {
-      const resp = await fetch(`${ENDPOINTS.SEGURIDAD}/sanciones`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id_terminal: user?.id_terminal ? Number(user.id_terminal) : null,
-          terminal_nombre: user?.terminal_nombre || 'Terminal Portuario',
-          tipo_sujeto: 'Persona',
-          nombre_sujeto: sujeto,
-          documento_identidad: doc,
-          empresa_relacionada: empresa || null,
-          articulo_manual: '4.1.c Documento de Identidad o Fotocontrol Falso (P.N.P.)',
-          gravedad: 'Muy Grave',
-          medida_aplicada: 'Inhabilitado permanente y Lista No Grata (4.2.4.c y 4.2.7.f)',
-          es_no_grata: true,
-          inhabilitado_ingreso: true,
-          motivo: `Intento de ingreso con Pase QR inválido o falsificado (${visitRes.estadoVerificacion}): ${visitRes.motivoInvalidez || 'Firma QR rechazada'}.`,
-          registrado_por: user?.nombres_apellidos || 'Control de Visitas',
-        }),
-      });
-      if (resp.ok) {
-        setShowQrVerifier(false);
-        notify('Sanción Art. 4.1.c registrada en Lista No Grata.');
-        void cargarVisitasYCatalogos();
-      } else {
-        notify('No se pudo registrar la sanción automática.');
-      }
-    } catch {
-      notify('Error de conexión al registrar la sanción.');
-    }
-  };
-
-  return (
+    return (
       <div className="pm-sec-avatar-wrap">
         {fotoUrl ? (
           <img
@@ -653,13 +595,13 @@ const OperacionesVisitasPanel: React.FC<OperacionesVisitasPanelProps> = ({
           <IonLabel>Todas ({counts.todas})</IonLabel>
         </IonSegmentButton>
         <IonSegmentButton value="activas">
-          <IonLabel>En terminal ({counts.activas})</IonLabel>
+          <IonLabel>Vigentes ({counts.activas})</IonLabel>
         </IonSegmentButton>
         <IonSegmentButton value="listanegra">
           <IonLabel>Lista Negra ({counts.listanegra})</IonLabel>
         </IonSegmentButton>
         <IonSegmentButton value="finalizadas">
-          <IonLabel>Salidas ({counts.finalizadas})</IonLabel>
+          <IonLabel>Usados y Anulados ({counts.finalizadas})</IonLabel>
         </IonSegmentButton>
       </IonSegment>
 
@@ -674,55 +616,14 @@ const OperacionesVisitasPanel: React.FC<OperacionesVisitasPanelProps> = ({
       ) : (
         <div className="pm-sec-grid">
           {visitasFiltradas.map((v) => {
+            const epLower = String(v.estado_pase || '').toLowerCase();
             const isBlacklistRecord = v.estado_pase.includes('Lista Negra');
-            const isRejected = v.estado_pase.includes('Rechazado');
-            const handleReportForgery = async (visitRes: VisitQrVerificationResult) => {
-    const sujeto =
-      visitRes.visita?.nombres_apellidos ||
-      visitRes.datosQrLeidos.nombre ||
-      'Visitante con QR Inválido';
-    const doc =
-      visitRes.visita?.documento_identidad ||
-      visitRes.datosQrLeidos.documento ||
-      'SIN-DOC';
-    const empresa =
-      visitRes.visita?.empresa_destino ||
-      visitRes.visita?.empresa_procedencia ||
-      '';
+            const isRejected = epLower.includes('rechazado');
+            const isCancelled = epLower.includes('cancelado') || epLower.includes('anulado');
+            const isUsed = Boolean(v.fecha_uso_qr || epLower.includes('usado'));
+            const canUsePass = !isUsed && !v.fecha_salida && !isRejected && !isCancelled;
 
-    try {
-      const resp = await fetch(`${ENDPOINTS.SEGURIDAD}/sanciones`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id_terminal: user?.id_terminal ? Number(user.id_terminal) : null,
-          terminal_nombre: user?.terminal_nombre || 'Terminal Portuario',
-          tipo_sujeto: 'Persona',
-          nombre_sujeto: sujeto,
-          documento_identidad: doc,
-          empresa_relacionada: empresa || null,
-          articulo_manual: '4.1.c Documento de Identidad o Fotocontrol Falso (P.N.P.)',
-          gravedad: 'Muy Grave',
-          medida_aplicada: 'Inhabilitado permanente y Lista No Grata (4.2.4.c y 4.2.7.f)',
-          es_no_grata: true,
-          inhabilitado_ingreso: true,
-          motivo: `Intento de ingreso con Pase QR inválido o falsificado (${visitRes.estadoVerificacion}): ${visitRes.motivoInvalidez || 'Firma QR rechazada'}.`,
-          registrado_por: user?.nombres_apellidos || 'Control de Visitas',
-        }),
-      });
-      if (resp.ok) {
-        setShowQrVerifier(false);
-        notify('Sanción Art. 4.1.c registrada en Lista No Grata.');
-        void cargarVisitasYCatalogos();
-      } else {
-        notify('No se pudo registrar la sanción automática.');
-      }
-    } catch {
-      notify('Error de conexión al registrar la sanción.');
-    }
-  };
-
-  return (
+            return (
               <article key={v.id_visita} className="pm-sec-card">
                 <div className="pm-sec-header">
                   {renderAvatar(v.nombres_apellidos, v.foto_url)}
@@ -754,7 +655,7 @@ const OperacionesVisitasPanel: React.FC<OperacionesVisitasPanelProps> = ({
 
                 <div className="pm-sec-stats-bar">
                   <div className="pm-sec-stat-item">
-                    <span className={`pm-sec-stat-value ${isRejected ? 'danger' : isBlacklistRecord ? 'warn' : 'primary'}`}>
+                    <span className={`pm-sec-stat-value ${isRejected || isCancelled ? 'danger' : isBlacklistRecord || isUsed ? 'warn' : 'primary'}`}>
                       {v.estado_pase}
                     </span>
                     <span className="pm-sec-stat-label">Estado</span>
@@ -782,13 +683,14 @@ const OperacionesVisitasPanel: React.FC<OperacionesVisitasPanelProps> = ({
                     </div>
                   )}
                   <div className="pm-sec-detail-sub">
-                    Ingreso: {new Date(v.fecha_ingreso).toLocaleString('es-PE')}
-                    {v.fecha_salida ? ` · Salida: ${new Date(v.fecha_salida).toLocaleString('es-PE')}` : ''}
+                    Emisión: {new Date(v.fecha_ingreso).toLocaleString('es-PE')}
+                    {v.fecha_uso_qr ? ` · Escaneo QR: ${new Date(v.fecha_uso_qr).toLocaleString('es-PE')}` : ''}
+                    {v.fecha_salida ? ` · Cierre: ${new Date(v.fecha_salida).toLocaleString('es-PE')}` : ''}
                   </div>
                 </div>
 
                 <div className="pm-sec-footer">
-                  {!isRejected ? (
+                  {!isRejected && !isCancelled ? (
                     <>
                       <button
                         type="button"
@@ -809,10 +711,20 @@ const OperacionesVisitasPanel: React.FC<OperacionesVisitasPanelProps> = ({
                     </>
                   ) : (
                     <div className="pm-sec-btn-outline" style={{ flex: 1, cursor: 'default', color: '#dc2626' }}>
-                      Intento Rechazado
+                      {isCancelled ? 'Pase Cancelado' : 'Intento Rechazado'}
                     </div>
                   )}
-                  {!v.fecha_salida && !isRejected && (
+                  {canUsePass && (
+                    <button
+                      type="button"
+                      className="pm-sec-btn-outline"
+                      style={{ color: '#dc2626', borderColor: '#fecaca' }}
+                      onClick={() => void handleCancelarVisita(v.id_visita)}
+                    >
+                      Cancelar pase
+                    </button>
+                  )}
+                  {isUsed && !v.fecha_salida && !isCancelled && (
                     <>
                       <button
                         type="button"
@@ -843,8 +755,10 @@ const OperacionesVisitasPanel: React.FC<OperacionesVisitasPanelProps> = ({
         onDidDismiss={() => setShowQrVerifier(false)}
         title="Validar QR de Pase de Visita"
         mode="visita"
+        escaneadoPor={user?.nombres_apellidos || ''}
         localSanciones={sanciones}
         onReportForgery={(res) => void handleReportForgery(res)}
+        onPassValidated={() => void cargarVisitasYCatalogos()}
       />
 
       {/* MODAL REGISTRAR VISITA CON ALERTA EN TIEMPO REAL DE LISTA NEGRA */}

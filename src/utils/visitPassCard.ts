@@ -25,6 +25,8 @@ export interface SeguridadVisita {
   foto_url?: string | null;
   observaciones?: string | null;
   qr_token?: string | null;
+  fecha_uso_qr?: string | null;
+  escaneado_por?: string | null;
   fecha_ingreso: string;
   fecha_salida?: string | null;
 }

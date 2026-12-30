@@ -30,6 +30,7 @@ export interface VisitQrVerificationResult {
   posibleFalsificacion: boolean;
   estadoVerificacion: string;
   motivoInvalidez: string | null;
+  horaIngresoRegistrada?: string | null;
   visita: SeguridadVisita | null;
   datosQrLeidos: {
     codigo_visita: string;
@@ -55,10 +56,12 @@ interface QrCameraVerifierModalProps {
   onDidDismiss: () => void;
   title?: string;
   mode?: 'general' | 'visita';
+  escaneadoPor?: string;
   localSanciones?: SeguridadSancionItem[];
   quickSamples?: QrQuickSample[];
   onOpenSanciones?: (sancion: SeguridadSancionItem) => void;
   onReportForgery?: (visitRes: VisitQrVerificationResult) => void;
+  onPassValidated?: (visita: SeguridadVisita) => void;
 }
 
 const QrCameraVerifierModal: React.FC<QrCameraVerifierModalProps> = ({
@@ -66,10 +69,12 @@ const QrCameraVerifierModal: React.FC<QrCameraVerifierModalProps> = ({
   onDidDismiss,
   title = 'Verificar QR y Sanciones',
   mode = 'general',
+  escaneadoPor = '',
   localSanciones = [],
   quickSamples = [],
   onOpenSanciones,
   onReportForgery,
+  onPassValidated,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -207,11 +212,15 @@ const QrCameraVerifierModal: React.FC<QrCameraVerifierModalProps> = ({
         const resp = await fetch(`${ENDPOINTS.SEGURIDAD}/visitas/verificar-qr`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ raw: rawText }),
+          body: JSON.stringify({ raw: rawText, escaneado_por: escaneadoPor || '' }),
         });
         const json = await resp.json().catch(() => null);
         if (resp.ok && json?.success && json.data) {
-          setVisitResult(json.data as VisitQrVerificationResult);
+          const verifiedData = json.data as VisitQrVerificationResult;
+          setVisitResult(verifiedData);
+          if (verifiedData.qrValido && verifiedData.visita) {
+            onPassValidated?.(verifiedData.visita);
+          }
           setChecking(false);
           return;
         }
@@ -911,7 +920,7 @@ const QrCameraVerifierModal: React.FC<QrCameraVerifierModalProps> = ({
                 <span>
                   {visitResult.estadoVerificacion === 'OBSERVADO_PERO_VALIDO'
                     ? 'PASE QR AUTÉNTICO · INGRESO BAJO OBSERVACIÓN'
-                    : 'PASE QR VÁLIDO Y AUTÉNTICO · AUTORIZADO'}
+                    : 'PASE QR VÁLIDO · INGRESO REGISTRADO'}
                 </span>
               </div>
               <p
@@ -922,7 +931,12 @@ const QrCameraVerifierModal: React.FC<QrCameraVerifierModalProps> = ({
                     visitResult.estadoVerificacion === 'OBSERVADO_PERO_VALIDO' ? '#78350f' : '#065f46',
                 }}
               >
-                Firma digital verificada en servidor. El pase está vigente para acceso al recinto portuario.
+                Hora de ingreso registrada:{' '}
+                <strong>
+                  {visitResult.horaIngresoRegistrada ||
+                    formatFechaSancionPeru(visitResult.visita?.fecha_uso_qr || visitResult.visita?.fecha_ingreso)}
+                </strong>
+                . Este pase quedó marcado como USADO y no podrá volver a utilizarse.
               </p>
             </div>
           ) : visitResult.estadoVerificacion === 'PASE_USADO_O_CERRADO' ? (
@@ -941,7 +955,26 @@ const QrCameraVerifierModal: React.FC<QrCameraVerifierModalProps> = ({
                 <span>EL PASE YA HA SIDO USADO</span>
               </div>
               <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: '#78350f', lineHeight: 1.45 }}>
-                {visitResult.motivoInvalidez || 'Este pase ya registró salida anteriormente y no está habilitado para reingreso.'}
+                {visitResult.motivoInvalidez || 'Este pase ya registró uso anteriormente y no está habilitado para reingreso.'}
+              </p>
+            </div>
+          ) : visitResult.estadoVerificacion === 'PASE_CANCELADO' ? (
+            <div
+              style={{
+                border: '1.5px solid #fca5a5',
+                borderLeft: '5px solid #dc2626',
+                background: '#fef2f2',
+                borderRadius: '8px',
+                padding: '14px 16px',
+                marginBottom: '14px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#b91c1c', fontWeight: 800, fontSize: '0.95rem' }}>
+                <IonIcon icon={closeCircleOutline} style={{ fontSize: '21px' }} />
+                <span>PASE CANCELADO · ACCESO DENEGADO</span>
+              </div>
+              <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: '#7f1d1d', lineHeight: 1.45 }}>
+                {visitResult.motivoInvalidez || 'Este pase fue cancelado por administración y no puede utilizarse.'}
               </p>
             </div>
           ) : (

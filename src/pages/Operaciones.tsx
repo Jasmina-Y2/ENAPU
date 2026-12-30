@@ -3629,31 +3629,6 @@ const Operaciones: React.FC = () => {
                 : t('Operaciones Portuarias', 'Port Operations')}
           </IonTitle>
           <IonButtons slot="end">
-            {opMainTab === 'visitas' && (
-              <button
-                type="button"
-                onClick={() => setVisitasQrTrigger((n) => n + 1)}
-                title={tr('Escanear y validar QR de visita')}
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid #cbd5e1',
-                  color: '#0c66e4',
-                  height: '36px',
-                  padding: '0 10px',
-                  borderRadius: '8px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  cursor: 'pointer',
-                  marginRight: '8px',
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                }}
-              >
-                <IonIcon icon={scanOutline} style={{ fontSize: '18px' }} />
-                <span>{tr('Escanear QR')}</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={() => {
